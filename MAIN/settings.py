@@ -60,8 +60,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'UserInterface.middleware.require_login_middleware.LoginRequiredMiddleware',
-    # 'UserInterface.middleware.menus.MenuMiddleware', # Middleware for menus list
-    # 'UserInterface.middleware.page404.RedirectToLoginMiddleware', # Middleware for redirect on login if incorrect url
+    'UserInterface.middleware.menus.MenuMiddleware', # Middleware for menus list
+    'UserInterface.middleware.page404.RedirectToLoginMiddleware', # Middleware for redirect on login if incorrect url
 ]
 LOGIN_URL = '/LoginPage/'  # Replace with the actual URL pattern name of your login view
 
