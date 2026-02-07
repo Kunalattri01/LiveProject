@@ -1,0 +1,126 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Management | Permission Report {% endblock Title %}
+{% block pageName %} Permissions Report {% endblock pageName %}
+
+{% block titleRight %}
+<div class="flex flex-wrap sm:text-sm">
+    <!-- <div class="p-1 sm:w-auto w-3/4">
+        <label for="report">report :</label>
+        <select name="report" id="report" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4" onchange="reportsdate()">
+            <option value="">Select an option</option>
+            <option value="MTD" {% if request.GET.report == 'MTD' %} selected {% endif %}>MTD</option>
+            <option value="FYD" {% if request.GET.report == 'FYD' %} selected {% endif %}>FYD</option>
+            <option value="YTD" {% if request.GET.report == 'YTD' %} selected {% endif %}>YTD</option>
+        </select>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>     -->
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="user">User :</label>
+        <select name="user" id="user" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4">
+            <option value="">Select an option</option>
+            {% for row in user_dropdown %}
+                <option value="{{ row.empcode }}" {% if request.GET.user == row.empcode %} selected {% endif %}>{{ row.empcode }}-[ {{ row.empname }} ]</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+
+{% endblock titleRight %}
+
+{% block thead %}
+<tr>
+    <th>Menu Name</th>
+    <th>Perm Type</th>
+    <th>Emp Name</th>
+    <th>Dept Name</th>
+    <th>Permission Name</th>
+    <th>Buyer Name</th>
+    <th>Unit</th>
+</tr>
+<tr>
+    {% for i in search_indices %}
+        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+    {% endfor %}
+</tr>
+
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in results %}
+<tr>
+    <td>{{ row.MenuName }}</td>
+    <td>{{ row.Perm_Type }}</td>
+    <td>{{ row.EmpName }}</td>
+    <td>{{ row.Dept_Name }}</td>
+    <td>{{ row.Perm_Names }}</td>
+    <td>{{ row.BUYER_NAME }}</td>
+    <td>{{ row.UNIT_NAME }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    // function showReport(){
+    //     var user_id = $('#user').val()
+    //     console.log(user_id)
+    //     if (user_id){
+    //         $.ajax({
+    //             url: '',
+    //             data: {
+    //                 'call': 'get_data',
+    //                 'user': user_id,                
+    //             },success: function(response){
+    //                 console.log(response)
+    //             },error: function (xhr, data, error){
+    //                 console.log('Error:', error)
+    //             }
+    //         })
+    //     }
+    // }
+
+    // Datatable Function 
+    $(document).ready(function() {
+        $('#example').DataTable({
+            scrollX: true, // Enables horizontal scrolling
+            "pageLength": 10,  // Default page length
+            "lengthMenu": [ [10, 10, 20, 50, -1], [10, 10, 20, 50, "All"] ],  // Options for page length
+            ordering: false,  // Disables sorting for all columns
+            fixedHeader: true, // Enables fixed header
+            initComplete: function () {
+                // Apply the search for each column
+                this.api().columns().every(function () {
+                    var that = this;
+                    // Select the search input in the second header row
+                    $('input', this.header()).on('keyup change clear', function () {
+                        if (that.search() !== this.value) {
+                            that
+                                .search(this.value)
+                                .draw();
+                        }
+                    });
+                });
+            }
+        });
+    });
+
+    // function to send the the selected option into url 
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            window.location = ""+"?user="+$('#user').val()
+        })
+    })
+</script>
+{% endblock extraJs %}

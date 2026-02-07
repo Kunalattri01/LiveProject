@@ -1,0 +1,239 @@
+{% extends './base/base-form-table-new.html' %}
+{% block Title %} TNA | IMPORT FARBIC APPROVALS {% endblock Title %}
+{% block pageName %} IMPORT FARBIC APPROVALS {% endblock pageName %}
+
+{% block bodyContent %}
+<style>
+    th, td {
+        padding: 3px 10px !important;  /* (Y-axis X-axis) */
+        font-weight: 500 !important;
+    }
+    .dtls-input{
+        max-width: 50px;
+    }
+    .separation{
+        box-shadow: inset 0px -4px 0px rgba(19, 121, 255, 0.8);
+    }
+    .disable-row{
+        opacity: 0.6;
+        pointer-events: none;
+    }
+</style>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+
+    <!-- <input type="text" class="form-input hidden" name="cmt_person" id="cmt_person" value="{{ cmt_person.0.user_desg }}"> -->
+
+    <label for="buyer_code" class="form-labels">Buyer Name :</label>
+    <select id="buyer_code" name="buyer_code" class="form-input select-2" onchange="bind_styles()">
+    <option value="">Select an option</option>
+    {% for row in dropdown_buyer %}
+        <option value="{{ row.apps_buyer_code }}">{{ row.buyer_name }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="style_no" class="form-labels">Style No ( Entry Exists ) :</label>
+    <select id="style_no" name="style_no" class="form-input select-2" onchange="bind_order()">
+        <option value="">Select an option</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="order_no" class="form-labels">Order No :</label>
+    <select id="order_no" name="order_no" class="form-input select-2" onchange="bind_item()">
+        <option value="">Select an option</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="item_code" class="form-labels">Item Code :</label>
+    <select id="item_code" name="item_code" class="form-input select-2" onchange="bind_export_styles()">
+        <option value="">Select an option</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="export_style" class="form-labels">Export to :</label>
+    <select id="export_style" name="export_style" class="form-input select-2" multiple>
+        <option value="">Select an option</option>
+    </select>
+</div>
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+ 
+    function bind_styles() {
+
+        let buyer_code = $('#buyer_code').val()
+
+        $.ajax({
+            url: '',
+            data : {
+                'call': 'get_styles',
+                'buyer_code': buyer_code,
+            }, success : function (response) { 
+                // console.log('response : ', response)
+
+                let dropdown_options = response.dropdown_styleNo // result from response context 
+
+                // Clearing the dropdown options
+                let dropdown_arr = ['style_no', 'order_no', 'item_code']
+                dropdown_arr.forEach(ids => {
+                    let dropdown = $(`#${ids}`)
+                    dropdown.empty()
+                    dropdown.append(`<option value=''> Select an option </option>`)
+                })
+
+                // Assigning the values to the drodown
+                if (dropdown_options && dropdown_options.length > 0) {
+                    dropdown_options.forEach(element => {
+                        $('#style_no').append(
+                            `<option value='${element.STYLE_NO}'>${element.STYLE_NO} </option>`
+                        )
+                    });
+                }
+
+             }, error : function(xhr, status, error) {
+
+                console.error('alert unable to fetch the data : ', error)
+             }
+        })
+    }
+
+
+    function bind_order() {
+
+        let buyer_code = $('#buyer_code').val()
+        let style_no = $('#style_no').val()
+
+        $.ajax({
+            url: '',
+            data : {
+                'call': 'get_order',
+                'buyer_code': buyer_code,
+                'style_no': style_no,
+            }, success : function (response) { 
+                // console.log('response : ', response)
+
+                let dropdown_options = response.dropdown_OrderNo // result from response context 
+
+                // Clearing the dropdown options
+                let dropdown_arr = ['order_no', 'item_code']
+                dropdown_arr.forEach(ids => {
+                    let dropdown = $(`#${ids}`)
+                    dropdown.empty()
+                    dropdown.append(`<option value=''> Select an option </option>`)
+                })
+
+                // Assigning the values to the drodown
+                if (dropdown_options && dropdown_options.length > 0) {
+                    dropdown_options.forEach(element => {
+                        $('#order_no').append(
+                            `<option value='${element.ORDER_NO}'>${element.ORDER_NO} </option>`
+                        )
+                    });
+                }
+
+             }, error : function(xhr, status, error) {
+                console.error('alert unable to fetch the data : ', error)
+             }
+        })
+    }
+    
+    function bind_item() {
+
+        let buyer_code = $('#buyer_code').val()
+        let style_no = $('#style_no').val()
+        let order_no = $('#order_no').val()
+
+        $.ajax({
+            url: '',
+            data : {
+                'call': 'get_item',
+                'buyer_code': buyer_code,
+                'style_no': style_no,
+                'order_no': order_no,
+            }, success : function (response) { 
+                // console.log('response : ', response)
+
+                let dropdown_options = response.dropdown_Item
+
+                let dropdown = $('#item_code')
+                dropdown.empty()
+                dropdown.append(`<option value=''> Select an option </option>`)
+
+                if (dropdown_options && dropdown_options.length > 0) {
+                    dropdown_options.forEach(element => {
+                        dropdown.append(
+                            `<option value='${element.ITEM_CODE}'>${element.ITEM_CODE} </option>`
+                        )
+                    });
+                }
+
+             }, error : function(xhr, status, error) {
+                console.error('alert unable to fetch the data : ', error)
+                
+             }
+        })
+    }
+
+    function bind_export_styles() {
+
+        let buyer_code = $('#buyer_code').val()
+        let style_no = $('#style_no').val()
+        let order_no = $('#order_no').val()
+        let item_code = $('#item_code').val()
+
+        $.ajax({
+            url: '',
+            data : {
+                'call': 'get_export_styles',
+                'buyer_code': buyer_code,
+                'style_no': style_no,
+                'order_no': order_no,
+                'item_code': item_code,
+            }, success : function (response) { 
+                console.log('response : ', response)
+
+                let dropdown_options = response.final_export_style
+
+                let dropdown = $('#export_style')
+                dropdown.empty()
+                dropdown.append(`<option value=''> Select an option </option>`)
+
+                if (dropdown_options && dropdown_options.length > 0) {
+                    dropdown_options.forEach(element => {
+                        dropdown.append(
+                            `<option value='${element.STYLE_NO},${element.ORDER_NO}'>${element.STYLE_NO} [ ${element.ORDER_NO} ]</option>`
+                        )
+                    });
+                }
+
+             }, error : function(xhr, status, error) {
+                console.error('alert unable to fetch the data : ', error)
+
+             }
+        })
+    }
+
+// form save conditional function 
+    $('#form-save-btn').on('click',function(){
+
+        let buyer_code = $("#buyer_code").val()
+        let style_no = $("#style_no").val()
+        let order_no = $("#order_no").val()
+        let item_code = $("#item_code").val()
+        let export_style = $("#export_style").val()
+
+        if (style_no && buyer_code && order_no && item_code && export_style){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+</script>
+{% endblock extraJs %}

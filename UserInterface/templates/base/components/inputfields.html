@@ -1,0 +1,54 @@
+
+<!-- formInput Starts -->
+<form class="main h-screen overflow-auto h-64 custom-scrollbar">
+  
+  <div class="icons flex flex-wrap w-full justify-between">
+    <!-- Pagename -->
+    <div class="flex items-center px-4 text-md font-bold">hello world</div>
+
+      <!-- button Starts -->
+      <div class="flex items-center">
+        <button class="bg-green-400 hover:bg-green-600 text-white font-bold rounded-md mx-1 text-xs px-8 py-1">Save</button>
+        <button class="bg-yellow-400 hover:bg-yellow-600 text-white font-bold rounded-md mx-1 text-xs px-8 py-1">Clear</button>
+        <button class="bg-red-400 hover:bg-red-600 text-white font-bold rounded-md mx-1 text-xs px-8 py-1">Delete</button>
+      </div>
+      <!-- button ends -->
+    </div>
+
+  <!-- InputFields Starts --> 
+    <div class="form-input px-2 py-2 flex justify-between align-center ">
+      <fieldset class="border rounded-md border-blue-400 p-2 w-full">
+        <legend class="text-sm font-medium text-gray-700 mb-2 px-2">{% block bodyTitle %}Information{% endblock bodyTitle %}</legend>
+          <!-- Containing Inputfields -->
+          <div class="flex">
+            <!-- TextField Starts -->
+              <div class="mb-4 px-2">
+                <label for="BuyerName" class="block text-sm font-medium text-gray-700 mb-2">Emp ID :</label>
+                <input id="inputExample" type="text" name="empid"  placeholder="Type here" class="block w-full px-3 py-1 text-sm border border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-300" />
+              </div>
+              <div class="mb-4 px-2">
+                <label for="BuyerName" class="block text-sm font-medium text-gray-700 mb-2">Employee Name :</label>
+                <input id="inputExample" type="text" name="empname"  placeholder="Type here" class="block w-full px-3 py-1 text-sm border border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-300" />
+              </div>
+              <div class="mb-4 px-2">
+                <label for="BuyerName" class="block text-sm font-medium text-gray-700 mb-2">Password :</label>
+                <input id="inputExample" type="text" name="password"  placeholder="Type here" class="block w-full px-3 py-1 text-sm border border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-300" />
+              </div>
+              <!-- TextField Ends -->
+
+              <!-- Select With Search Functionality -->
+              <div class="mb-4 px-2">
+                <label for="AppsBuyerCode" class="block text-sm font-medium text-gray-700 mb-2">Apps Buyer Code :</label>
+                <select id="AppsBuyerCode" name="  " id="  " class="select-2">
+                  <option value="">Select an option</option>
+                  <option value="AL">Alabama</option>
+                  <option value="WY">Wyoming</option>
+                  <!-- <option value="WY">Wadughi;udhg;adihgadyoming</option> -->
+                  <!-- Add more options as needed -->
+                </select>
+              </div>
+            <!-- Select Ends Here -->
+          </div>
+        </fieldset>
+    </div>
+   </form>

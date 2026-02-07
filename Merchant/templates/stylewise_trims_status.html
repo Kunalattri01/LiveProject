@@ -1,0 +1,405 @@
+{% extends './base/base-form-table-new.html' %}
+{% load custom_filters %}
+{% block Title %} Merchant | Trims PO & Approval Status {% endblock Title %}
+{% block pageName %} Trims PO & Approval Status {% endblock pageName %}
+
+{% block titleRight %}
+<style>
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #93c5fd;
+      display: flex;
+      padding: 0rem 0.75rem 0.25rem 0.25rem; /* top right bottom left */
+      /* align-items: center; Align the items vertically in the middle */
+      height: auto; /* Keep height consistent */
+      overflow-y: auto; /* Prevent vertical overflow */
+    }
+
+    .dt-orderable-none {
+      padding: 0;
+    }
+
+    .select2-container--default {
+      /* width: 100%; */
+      max-width: 100%; /* Prevent select2 from expanding too wide */
+    }
+
+    .select2-container--default .select2-dropdown {
+      z-index: 20; /* Adjust as necessary to be higher than other components */
+    }
+
+    /* Make the Select2 selection look like a regular dropdown */
+    .select2-container--default .select2-selection--single {
+      border: 1px solid #b6b6b6; /* Default border */
+      border-radius: 0.375rem; /* Rounded corners */
+      height: 24px; /* Height similar to default select */
+      width: auto;
+      background-color: white; /* Background color */
+      padding: 0.25rem;
+      display: flex; /* Use flex for alignment */
+      align-items: center; /* Center items vertically */
+      font-family: cursive;
+    }
+
+    /* Make the placeholder and selected text look similar */
+    .select2-container--default
+      .select2-selection--single
+      .select2-selection__rendered {
+      color: #555; /* Text color */
+      line-height: 36px; /* Align text vertically */
+    }
+
+    .select2-results__option {
+        font-size: small; /* You can adjust the size as needed */
+    }
+
+    .select2-container {
+        width: 100% !important; /* Ensure it remains within the parent */
+        max-width: 200px !important; /* Set a reasonable max width */
+        min-width: 200px !important;
+    }
+
+    .select2-container--default .select2-selection--single {
+        width: 100% !important;
+        text-overflow: ellipsis;
+        white-space: nowrap; /* Prevent text from wrapping */
+        overflow: hidden;
+    }
+
+    td.placeholder {
+        background-color: #f5f5f5;
+        min-width: 80px;
+        border: 1px solid #ddd;
+    }
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+
+    <input type="text" id="row_count" name="row_count" value="{{total_rows}}" class="hidden">
+
+    <!-- Order Date From -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="from_date" class="font-semibold mr-2 whitespace-nowrap">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered w-full sm:w-auto" 
+        value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <!-- Order Date To -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="to_date" class="font-semibold mr-2 whitespace-nowrap">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered w-full sm:w-auto"
+        value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <!-- Buyer -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="buyer_code" class="font-semibold mr-2 whitespace-nowrap">Buyer Name :</label>
+        <select name="buyer_code" id="buyer_code" class="border rounded text-sm input-xs w-full sm:w-40 select-2">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyer %}
+                <option value="{{ row.apps_buyer_code }}" {% if request.GET.buyer_code == row.apps_buyer_code %} selected {% endif %}>{{ row.buyer_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Show Button -->
+    <div class="p-1 sm:w-auto w-full flex justify-end items-center gap-2">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1 w-full sm:w-auto" id="go-btn">Show</label>
+        {% if 'W' in request.base_rights %}
+            <label class="text-white bg-gradient-to-br from-green-400 to-blue-600 hover:bg-gradient-to-bl focus:ring-4 
+                focus:outline-none focus:ring-green-200 font-medium rounded-lg text-sm px-4 py-0.5 text-center" id="save-unique">Save</label>
+        {% endif %}
+    </div>
+</div>
+{% endblock titleRight %}
+
+{% block thead %}
+    <tr>
+        <th>Style No</th>
+        <th>Order No</th>
+        <th>Order Date</th>
+        <th>Trims Approved/PO Make</th>
+    </tr>
+
+    <tr>
+        {% for row in search_indices %}
+            <th>
+                <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search...">
+            </th>
+        {% endfor %}
+    </tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% if report_data %}
+    {% for row in report_data %}
+        {% with outer_counter=forloop.counter %}
+            <tr id="row-{{ forloop.counter }}" class="search_tr {% if forloop.counter|divisibleby:2 %}bg-gray-100{% endif %} border-b hover:bg-gray-200">
+                <td>
+                    <input type="text" id="Style_No_{{forloop.counter}}" name="Style_No_{{forloop.counter}}" class="w-full px-2 bg-transparent focus:outline-none" value="{{ row.STYLE_NO }}" readonly>
+                </td>
+                <td>
+                    <input type="text" id="Order_No_{{forloop.counter}}" name="Order_No_{{forloop.counter}}" class="w-full px-2 bg-transparent focus:outline-none" value="{{ row.ORDER_NO }}" readonly>
+                </td>
+                <td>
+                    {{ row.ORDER_DATE|date:'d-M-y' }}
+                </td>
+                <td class="border border-black px-4 !py-0.5">
+                    <div class="w-full border rounded-md overflow-hidden">
+                        <div class="accordion-item border-b">
+                            <label class="w-full flex justify-between items-center px-4 py-0.5 text-left text-sm font-medium text-gray-700 
+                                bg-white focus:outline-none" onclick="toggleRowDetails(this)">
+                                <span>trims PO & Approval Status 
+                                {% if row.PO_Pending %} <span class="bg-red-600 text-white px-2 font-bold rounded-lg text-xs"> {{row.PO_Pending}} </span> {% endif %}
+                                {% if row.PO_Updated %} <span class="bg-green-600 text-white px-2 font-bold rounded-lg text-xs ml-2"> {{row.PO_Updated}} </span> {% endif %} </span>
+                                <svg class="w-4 h-4 transition-transform transform rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </label>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+
+            <tr class="row-details hidden">
+                <td colspan="6">
+                    <div class="p-1 rounded-md border-2 border-gray-300 shadow-sm">
+                        {% for approval, po in row.trims.items %}
+
+                            <h3 class="font-semibold text-gray-700 bg-pink-200 py-1 px-2 text-md mb-1"> {{forloop.counter}}. {{ approval }}</h3>
+                            <table class="w-full text-sm" id="new_">
+
+                                <thead class="bg-teal-100">
+                                    <tr class="text-center text-black">
+                                        {% for key, value in po.0.items %}
+                                            <th class="border border-teal-400 p-1">
+                                                {{ key }}
+                                            </th>
+                                        {% endfor %}
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    <input type="text" id="inner_rows_{{outer_counter}}" name="inner_rows_{{outer_counter}}" value="{{po|length}}" class="hidden">
+
+                                    {% for data in po %}
+                                        {% with accordion_counter=forloop.counter %}
+                                            <tr class="text-center hover:bg-teal-50 bg-white">
+                                                {% for key, value in data.items %}
+                                                    <td class="!border !border-teal-400{% if key == 'PO_NO' and not data.PO_NO or key == 'PO_DATE' and not data.PO_NO or key == 'ITEM_GROUP' and not data.PO_NO %} bg-red-300{% endif %} {% if key == 'PO_NO' %} min-w-36 {% elif key == 'ITEM_CODE' %} min-w-56 {% endif %}">
+                                                        {% if value|stringformat:"f"|default_if_none:"" != "" %}
+                                                            <input type="text" id="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" name="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" 
+                                                                    class="w-full px-1 bg-transparent focus:outline-none" value="{{ value|format_number }}" readonly>
+                                                        
+                                                        {% elif key == 'Remarks' %}
+                                                            {% if not data.PO_NO %}
+                                                                <textarea id="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" name="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" 
+                                                                    class="border border-gray-700 rounded px-2" placeholder="Remarks here..." cols="20" rows="1"
+                                                                    {% if value or not rights_data|has_permission:'Perm0437' %} readonly {% endif %}>{{value}}</textarea>
+                                                            {% endif %}
+
+                                                        {% elif not data.PO_NO and key == 'PO_Reason' %}
+                                                                <select id="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" name="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" 
+                                                                        class="w-full px-3 border rounded-md text-sm text-gray-700 bg-white focus:outline-none border-black" 
+                                                                        {% if value == 'Stock' or not rights_data|has_permission:'Perm0437' %}disabled{% endif %}
+                                                                        onchange="auto_select('{{outer_counter}}','{{accordion_counter}}','{{po|length}}','po_reason')"> 
+
+                                                                    <option value="">Select an option </option>
+                                                                    <option value="Stock" {% if value == 'Stock' %} selected {% endif %}>Used from Stock</option>
+                                                                </select>
+
+                                                                {% if value %}
+                                                                    <input type="text" id="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" name="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" class="hidden" value="{{value}}">
+                                                                {% endif %}
+
+                                                        {% elif key == 'APPROVAL_STATUS' %}
+                                                                {{ value }}
+                                                                <!-- <select id="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" name="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" 
+                                                                        class="w-full px-3 border rounded-md text-sm text-gray-700 bg-white focus:outline-none border-black" 
+                                                                        {% if value == 'APPROVED' or not rights_data|has_permission:'Perm0436' %}disabled{% endif %}
+                                                                        onchange="auto_select('{{outer_counter}}','{{accordion_counter}}','{{po|length}}','approval_status'); ">
+                                                                    
+                                                                    <option value="">Select an option </option>
+                                                                    <option value="APPROVED" {% if value == 'APPROVED' %} selected {% endif %}>APPROVED</option>
+                                                                </select>
+
+                                                                {% if value %}
+                                                                    <input type="text" id="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" name="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" class="hidden" value="{{value}}">
+                                                                {% endif %} -->
+
+                                                       
+
+                                                        {% elif not key == 'APPROVAL_DATE' and not key == 'APPROVAL_STATUS' and not key == 'PO_Reason' and not key == 'Remarks' %}
+                                                            <input type="text" id="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" name="{{key|lower}}_{{outer_counter}}_{{accordion_counter}}" 
+                                                                    class="w-full px-1 bg-transparent focus:outline-none" value="{{ value }}" readonly>
+                                                        {% endif %}
+                                                    </td>
+                                                {% endfor %}
+                                            </tr>
+                                        {% endwith %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% endfor %}
+                    </div>
+                </td>
+            </tr>
+        {% endwith %}
+    {% endfor %}
+{% else %}
+    <tr class=" font-semibold text-center">
+        <td colspan="4">No Data in the Table</td>
+    </tr>
+{% endif %}
+{% endblock tbody %}
+
+
+{% block extraJs %}
+<script>
+
+    // ------------------- [ TOGGLE DRILLDOWN ] ----------------
+    // function toggleRowDetails(button) {
+    //     const row = button.closest('tr');
+    //     const detailsRow = row.nextElementSibling;
+
+    //     if (detailsRow.classList.contains('hidden')) {
+    //         detailsRow.classList.remove('hidden');
+    //         button.querySelector('svg').classList.add('rotate-180');
+    //     } else {
+    //         detailsRow.classList.add('hidden');
+    //         button.querySelector('svg').classList.remove('rotate-180');
+    //     }
+    // }
+
+
+    // ---------------- [ AUTO SELECT DROPDOWN VALUE/DATE FOR SIMILAR ITEM_GROUP OF THE TRIMS OF A STYLE ] --------------------------
+    function auto_select(outer_count, accordion_count, total_inner_rows, prefix) {
+
+        let selected_value = $(`#${prefix}_${outer_count}_${accordion_count}`).val()
+        let item_grp = $(`#item_group_${outer_count}_${accordion_count}`).val()
+
+        for (let i = 0; i < total_inner_rows; i++) {
+            let iterate_item_grp = $(`#item_group_${outer_count}_${i}`).val()
+
+            if (iterate_item_grp === item_grp) {
+
+                let value_exists = $(`#${prefix}_${outer_count}_${i}`).val()
+
+                if (!value_exists) {
+                    $(`#${prefix}_${outer_count}_${i}`).val(selected_value)
+                }
+            }
+
+        }
+    }
+
+    // ------------------- [ TOGGLE DRILLDOWN ] ----------------
+    function toggleRowDetails(button) {
+        const row = button.closest('tr');
+        const detailsRow = row.nextElementSibling;
+
+        if (detailsRow.classList.contains('hidden')) {
+            // Show details
+            detailsRow.classList.remove('hidden');
+            button.querySelector('svg').classList.add('rotate-180');
+
+            // Add green background to the row
+            row.classList.add('bg-green-100');
+        } else {
+            // Hide details
+            detailsRow.classList.add('hidden');
+            button.querySelector('svg').classList.remove('rotate-180');
+
+            // Remove green background from the row
+            row.classList.remove('bg-green-100');
+        }
+    }
+
+
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            let from_date = $('#from_date').val()
+            let to_date = $('#to_date').val()
+            let buyer_code = $('#buyer_code').val()
+
+            if (from_date && to_date && buyer_code) {
+                window.location = ""+"?from_date="+from_date+'&to_date='+to_date+'&buyer_code='+buyer_code
+            } else {
+                alert('Kindly Select all the filters')
+            }
+        })
+
+        document.getElementById('inner_table_div').classList.remove('max-h-[62vh]')
+        document.getElementById('inner_table_div').classList.add('max-h-[83vh]')
+    })
+
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+    $('#save-unique').on('click',function(){
+        var from_date = $("#from_date").val()
+        var to_date = $("#to_date").val()
+        var buyer_code =$("#buyer_code").val()
+
+        if (from_date && to_date && buyer_code) {
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill all input fields properly.')
+        }
+    })
+
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        if (!table) return;
+
+        // Grab the inputs inside the second thead row of the specific table
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbody = table.querySelector('tbody');
+
+        // Only rows with class 'search_tr' will be filtered
+        const mainRows = Array.from(tbody.querySelectorAll('tr.search_tr'));
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+            const filters = Array.from(inputs).map(inp => inp.value.trim().toLowerCase());
+
+            mainRows.forEach((row, idx) => {
+                const cells = Array.from(row.querySelectorAll('td'));
+                let show = true;
+
+                filters.forEach((filter, i) => {
+                if (!filter) return;
+
+                const cell = cells[i];
+                if (!cell) return;
+
+                const inputElem = cell.querySelector('input');
+                const cellText = inputElem ? inputElem.value.toLowerCase() : cell.textContent.toLowerCase();
+
+                if (!cellText.includes(filter)) {
+                    show = false;
+                }
+                });
+
+                // Show/hide main row
+                row.style.display = show ? '' : 'none';
+
+                // Show/hide associated detail row immediately after if exists
+                const nextRow = row.nextElementSibling;
+                if (nextRow && nextRow.classList.contains('row-details')) {
+                nextRow.style.display = show ? '' : 'none';
+                }
+            });
+            });
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        enableColumnSearch('example');  // Only #example table filtered
+    });
+
+</script>
+{% endblock extraJs %}

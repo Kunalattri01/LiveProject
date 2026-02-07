@@ -1,0 +1,108 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Master | BID Vendor Subcategories {% endblock Title %}
+{% block pageName %} BID Vendor Subcategories {% endblock pageName %}
+
+{% block bodyContent %}
+<div class="w-full">
+
+    <input type="text" name="Vendor_Code" id="Vendor_Code" value="{{ vendor_data.0.Vendor_Code }}" class="hidden"> 
+    <input type="text" name="Cat_Code" id="Cat_Code" value="{{ vendor_data.0.Category }}" class="hidden">
+    <input type="text" name="category_id" id="category_id" value="{{ selected_data.0.Id }}" class="">
+
+    <!-- Add SubCategory Section (Initially Hidden) -->
+    <div id="addSubCategory">
+        <div class="flex flex-wrap space-x-4">
+            <div class="w-1/5">
+                <!-- Vendor Category Section -->
+                <div id="vendorCategory" class="p-4 bg-white shadow-md rounded-lg border">
+                    <h2 class="text-lg font-bold text-green-600">{{ vendor_data.0.Vendor_Name }}</h2>
+                    <p class="text-blue-500 font-semibold">{{ vendor_data.0.Cat_Name }}</p>
+                    <hr class="my-2 border-red-400">
+                    <p><span class="font-semibold">Contact:</span> <span class="font-bold text-gray-700">{{ vendor_data.0.Mobile_No }}</span></p>
+                    <p><span class="font-semibold">Email:</span> <span class="text-gray-700">{{ vendor_data.0.Email }}</span></p>
+                    <p><span class="font-semibold">State:</span> <span class="text-gray-700">{{ vendor_data.0.State_Name }}</span></p>
+                    <p class="text-gray-500 text-sm mt-2">Post: {{ vendor_data.0.Entry_On }}</p>
+                </div>
+            </div>
+            <div class="w-3/4 p-4 bg-white shadow-md rounded-lg border">
+                
+                <h3 class="text-gray-700 font-semibold">
+                    <span class="text-gray-500">VENDOR CODE :</span> 
+                    <span class="text-red-600 font-bold">{{ vendor_data.0.Vendor_Code }}</span>
+                </h3>
+    
+                <hr class="my-2 border-gray-300">
+
+                <div class="flex flex-wrap">
+                    <div class="p-1 w-1/2">
+                        <label class="text-gray-600 font-semibold" id="subcategory">Sub Category</label>
+                        <select id="subcategory" name="subcategory" class="select-2">
+                        <option value="">Select an Option</option>
+                        {% for row in result %}
+                            <option value="{{ row.Sub_Cat_Code }}" {% if selected_data.0.Sub_Cat_Code == row.Sub_Cat_Code  %} selected {% endif %}>{{ row.Sub_Cat_Name }}</option>
+                        {% endfor %}
+                        </select>
+                    </div>
+    
+                    <div class="p-1 w-1/2">
+                        <label for="active" class="text-gray-600 font-semibold">Active :</label>
+                        <select name="active" id="active" class="form-input select-2" required>
+                          <option value="">Select an option</option>
+                          <option value="1" {% if selected_data.0.active == 1 %} selected {% endif %}>True</option>
+                          <option value="0" {% if selected_data.0.active == 0 %} selected {% endif %}>False</option> 
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+    <th>S No</th>
+    <th>Category</th>
+    <th>Sub Category</th>
+    <th>Active</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ..."></th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% if data %}
+    {% for row in data %}
+    <tr class="hover {% if request.GET.subcategory_id == row.Sub_Cat_Code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+        <td><a href="/master/bid_vendor_subcategories/?vendor_code={{ row.Vendor_Code }}&sub_category={{ row.Sub_Cat_Code }}" class="link link-primary">{{ row.Id }}</a></td>
+        <td>{{ row.Cat_Name }}</td>
+        <td>{{ row.Sub_Cat_Name }}</td>
+        <td>{{ row.Active }}</td>
+    </tr>
+    {% endfor %}
+{% else %}
+<tr class="text-center font-semibold">
+    <td colspan="4">No Record Exists</td>
+</tr>
+{% endif %}
+
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+$('#form-save-btn').on('click',function(){
+
+    var Vendor_Code = $("#Vendor_Code").val();
+    var Cat_Code = $("#Cat_Code").val();
+
+    if (Vendor_Code && Cat_Code){
+        $('input[type="submit"]').trigger('click')
+    }else{
+        alert('Kindly fill data properly.')
+    }
+})
+</script>
+{% endblock extraJs %}

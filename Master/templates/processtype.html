@@ -1,0 +1,72 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} ProcessType {% endblock Title %}
+{% block pageName %}Process_Type {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+
+<input type="text" name="process_type_code" value="{{request.GET.process_type_code}}"  placeholder="Type here" class="hidden"/>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="seq_no" class="form-labels">Seq No :</label>
+  <input id="seq_no" type="number" name="seq_no" {% if selected_data.seq_no %} value="{{selected_data.seq_no}}" {% endif %} placeholder="Seq No here" min="0" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="process_type_name" class="form-labels">Process Type Name :</label>
+  <input id="process_type_name" type="text" name="process_type_name" value="{{selected_data.process_type_name}}"  placeholder="Type here" class="form-input" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="screen_name" class="form-labels">Screen Name :</label>
+  <input id="screen_name" type="text" name="screen_name" value="{{selected_data.process_type}}" placeholder="Screen Name here" class="form-input" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="active" class="form-labels">Active :</label>
+  <select name="active" id="active" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+  </select>
+</div>
+{% endblock bodyContent %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <th>Process Type Code</th>
+  <th>Seq No</th>
+  <th>Screen Name</th>
+  <th>Process Type Name</th>
+  <th>Active</th>
+  <!-- <th>Created by</th>
+  <th>Modified by</th> -->
+</tr>
+{% endblock thead %}
+{% block tbody %}
+{% for row in process_data %}
+<tr class="hover {% if request.GET.process_type_code == row.process_type_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+  <td><a href="/master/processtype/?process_type_code={{ row.process_type_code }}" class="link link-primary">{{ row.process_type_code }}</a></td>
+  <td>{{ row.seq_no }}</td>
+  <td>{{ row.process_type }}</td>
+  <td>{{ row.process_type_name }}</td>
+  <td>{{ row.active }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+  $('#form-save-btn').on('click',function(){
+        var process_type_name = $("#process_type_name").val()
+        var active =$("#active").val()
+
+        if (process_type_name && active){
+          $('input[type="submit"]').trigger('click')
+        }else{
+          alert('Kindly fill data properly.')
+        }
+  })
+</script>
+{% endblock extraJs %}

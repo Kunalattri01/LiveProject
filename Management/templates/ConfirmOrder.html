@@ -1,0 +1,907 @@
+{% extends './base/base_report.html' %}
+{% load custom_filters %}
+{% block Title %} Management | Confirm Order {% endblock Title %}
+{% block pageName %} Confirm Order {% endblock pageName %}
+
+{% block titleRight %}
+<style>
+    .dt-search {
+        display: none !important;
+    }
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="report">Report :</label>
+        <select name="report" id="report" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4" onchange="reportsdate()">
+            <option value="">Select an option</option>
+            <option value="MTD" {% if request.GET.report == 'MTD' %} selected {% endif %}>MTD</option>
+            <option value="FYD" {% if request.GET.report == 'FYD' %} selected {% endif %}>FYD</option>
+            <option value="YTD" {% if request.GET.report == 'YTD' %} selected {% endif %}>YTD</option>
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="buyer">Buyer :</label>
+        <select name="buyer" id="buyer" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+                <option value="{{ row.apps_buyer_code }}" {% if request.GET.buyer == row.apps_buyer_code %} selected {% endif %}>{{ row.buyer_name }} [ {{row.apps_buyer_code}} ]</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-2 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+<!-- first table Starts Here  -->
+{% block thead %}
+<tr>
+    <th class="report_thead border border-black p-1">S No.</th>
+    <th class="report_thead border border-black p-1">BUYER NAME</th>
+    <th class="report_thead border border-black p-1">STYLE NO</th>
+    <th class="report_thead border border-black p-1">ORDER NO</th>
+    <th class="report_thead border border-black p-1">STYLE TYPE</th>
+    <th class="report_thead border border-black p-1">DELIVERY DATE</th>
+    <th class="report_thead border border-black p-1">MERCHANDISER</th>
+    <th class="report_thead border border-black p-1">DUE SEASON</th>
+    <th class="report_thead border border-black p-1">DUE YEAR</th>
+    <th class="report_thead border border-black p-1">Order Date</th>
+    <th class="report_thead border border-black p-1">CANCEL DATE</th>
+    <th class="report_thead border border-black p-1">QUANTITY</th>
+    <th class="report_thead border border-black p-1">CURRENCY CODE</th>
+    <th class="report_thead border border-black p-1">RATE</th>
+    <th class="report_thead border border-black p-1">FOB VALUE</th>
+    <th class="report_thead border border-black p-1">CONVERSION RATE</th>
+    <th class="report_thead border border-black p-1">INR VALUE</th>
+</tr>
+
+<tr class="p-0">
+    {% for i in search_indices %}
+        <th class="report_thead border border-black p-1">
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>        
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in data %}
+    {% if row.BUYER_NAME != 'Grand Total' %}
+        <tr class="text-center {% if row.BUYER_NAME != 'Grand Total' %}hover:bg-gray-200{% else %}bg-pink-100 font-bold text-pink-800 text-sm sticky bottom-0{% endif %}{% if forloop.counter|divisibleby:2 %} bg-gray-100{% endif %}">
+            <td class="border border-black px-2 py-0.5"> {% if row.BUYER_NAME != 'Grand Total' %} {{ forloop.counter }} {% endif %}</td>  
+            <td class="border border-black px-2 py-0.5 text-left">{{row.BUYER_NAME|truncate_chars}}</td>
+            <td class="border border-black px-2 py-0.5 text-left"> {{row.STYLE_NO}}</td>
+            <td class="border border-black px-2 py-0.5 text-left">{{row.ORDER_NO}}</td>
+
+            <td class="border border-black px-2 py-0.5">
+                {% if row.STYLE_TYPE %}
+                    {{ row.STYLE_TYPE }}
+                {% endif %}
+            </td>
+            
+            <td data-order="{{ row.DELIVERY_DATE|date:'Y-m-d' }}" class="border border-black px-2 py-0.5">{{row.DELIVERY_DATE|date:'d-M-y'}}</td>
+            <td class="border border-black px-2 py-0.5 text-left">{{row.MERCHANDISER}}</td>
+            <td class="border border-black px-2 py-0.5">{{row.DUE_SEASON}}</td>
+            <td class="border border-black px-2 py-0.5">{{row.DUE_YEAR}}</td>
+            <td data-order="{{ row.ORDER_DATE|date:'Y-m-d' }}" class="border border-black px-2 py-0.5">{{row.ORDER_DATE|date:'d-M-y'}}</td>
+
+
+            <td class="border border-black px-2 py-0.5">{{row.CANCEL_DATE|date:'d-M-y'}}</td>
+
+            <td class="border border-black px-2 py-0.5 column-qty" data-order="{{ row.QUANTITY }}">{{row.QUANTITY|indian_format|default:0}}</td>
+            <td class="border border-black px-2 py-0.5 column-fob">{{row.CURRENCY_CODE}}</td>
+            <td class="border border-black px-2 py-0.5 column-inr" data-order="{{ row.RATE }}">{{row.RATE|floatformat:2}}</td>
+            <td class="column-to-sum border border-black px-2 py-0.5" data-order="{{ row.FOB_VALUE }}">{{row.FOB_VALUE|indian_format|default:0}}</td>
+            <td class="border border-black px-2 py-0.5">{{row.CONVERSION_RATE}}</td>
+            <td class="border border-black px-2 py-0.5" data-order="{{ row.INR_VALUE }}">{{ row.INR_VALUE|indian_format|default:0 }}</td>
+        </tr>
+    {% endif %}
+{% endfor %}
+
+<tfoot class="bg-gray-200">
+    <tr class="text-right">
+        <td colspan="11" class="font-bold">Grand Total</td>
+        <td id="totalQuantity" class="font-bold text-green-600">0</td>
+        <td></td>
+        <td></td>
+        <td id="totalFOBValue" class="font-bold text-blue-600">0</td>
+        <td></td>
+        <td id="totalINRValue" class="font-bold text-red-600">0</td>
+    </tr>
+</tfoot>
+{% endblock tbody %}
+<!-- first table ends Here  -->
+ 
+
+{% block thead1 %}
+<tr>
+    <!-- <th class="report_thead border border-black p-1">S No.</th> -->
+    <th class="report_thead border border-black p-1">MONTH</th>
+    <th class="report_thead border border-black p-1">QUANTITY</th>
+    <th class="report_thead border border-black p-1">FOB VALUE</th>
+    <th class="report_thead border border-black p-1">INR VALUE</th>
+</tr>
+<tr class="p-0">
+    {% for row in secondary_indices %}
+        <th class="report_thead border border-black p-1">
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs 
+                shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead1 %}
+
+
+{% block tbody1 %}
+
+{% if month_report %}
+    {% for row in month_report %}
+        <tr class="text-center {% if not row.Styling %} hover:bg-gray-200 {% endif %} {{ row.Styling }}">
+            <!-- <td class="border px-2 py-0.5"> {{ forloop.counter }} </td> -->
+            <td class="border px-2 py-0.5"> {{ row.FORMATTED_DATE }} </td>
+            <td class="border px-2 py-0.5"> {{ row.QTY|indian_format }} </td>
+            <td class="border px-2 py-0.5"> {{ row.FOB_VALUE|indian_format }} </td>
+            <td class="border px-2 py-0.5"> ₹ {{ row.INR_VALUE|indian_format }} </td>
+        </tr>
+    {% endfor %}
+{% else %}
+    <tr>
+        <td class="border px-2 py-0.5 text-center" colspan="17">No Records</td>
+    </tr>
+{% endif %}
+{% endblock tbody1 %}
+
+
+{% block thead2 %} 
+<tr>
+    <!-- <th class="report_thead border border-black p-1">S No.</th> -->
+    <th class="report_thead border border-black p-1">MONTH</th>
+    <th class="report_thead border border-black p-1">BUYER NAME</th>
+    <th class="report_thead border border-black p-1">QUANTITY</th>
+    <th class="report_thead border border-black p-1">FOB VALUE</th>
+    <th class="report_thead border border-black p-1">INR VALUE</th>
+</tr>
+<tr>
+    {% for row in tertiary_indices %}
+        <th class="report_thead border border-black p-1">
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs 
+                shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead2 %}
+
+
+{% block tbody2 %} 
+{% if buyer_report %}
+    {% for row in buyer_report %}
+        {% for date, buyers in row.items %}
+            <tr class="hover:bg-gray-100 border-t-4">
+                <td rowspan="{{ buyers|length }}" class="border px-2 py-0.5">{{ date }}</td>
+                {% for buyer in buyers %}
+                    {% if not buyer.IS_TOTAL %}
+                        <td class="border px-2 py-0.5">{{ buyer.BUYER_NAME }}</td>
+                        <td class="border px-2 py-0.5">{{ buyer.QUANTITY|indian_format }}</td>
+                        <td class="border px-2 py-0.5">{{ buyer.FOB_VALUE|indian_format }}</td>
+                        <td class="border px-2 py-0.5">{{ buyer.INR_VALUE|indian_format }}</td>
+                    </tr>
+                    {% else %}
+                        <tr class="bg-pink-100 font-bold text-pink-800 text-sm">
+                            <td class="border px-2 py-0.5">Total</td>
+                            <td class="border px-2 py-0.5">{{ buyer.QUANTITY|indian_format }}</td>
+                            <td class="border px-2 py-0.5">{{ buyer.FOB_VALUE|indian_format }}</td>
+                            <td class="border px-2 py-0.5"> ₹ {{ buyer.INR_VALUE|indian_format }}</td>
+                        </tr>
+                    {% endif %}
+                {% endfor %}
+        {% endfor %}
+    {% endfor %}
+{% else %}
+    <tr>
+        <td class="border px-2 py-0.5 text-center" colspan="5">No Records</td>
+    </tr>
+{% endif %}
+
+{% endblock tbody2 %}
+
+{% block extraHtml %}
+<!-- <h1>Interactive Graph</h1> -->
+<div class="flex flex-wrap p-0" id="ploty-graph">
+    <div id="chart" class="w-full md:w-1/2 sm:w-full"></div>
+    <div id="piechart" class="w-full md:w-1/2 sm:w-full sm:h-full"></div>
+    
+    <script type="application/json" id="buyer-names">{{ buyer_names|safe }}</script>
+    <script type="application/json" id="INR_sum">{{ INR_sum|safe }}</script> 
+    <script type="application/json" id="quantity_sum">{{ quantity_sum|safe }}</script> 
+</div>
+{% endblock extraHtml %}
+
+{% block extraJs %}
+<script>
+
+    // ====================== [ Graphs ] ====================================
+
+    const buyerNames = JSON.parse(document.getElementById('buyer-names').textContent);
+    const inrValues = JSON.parse(document.getElementById('INR_sum').textContent);
+    const QuantitySum = JSON.parse(document.getElementById('quantity_sum').textContent);
+
+
+    // Function to convert numbers to Indian numeric format (lakh/crore)
+    
+    function formatToIndianNumbering(val) {
+        let x = val.toFixed(2).toString().split('.'); // Ensure two decimal places
+        let lastThree = x[0].slice(-3);
+        let otherNumbers = x[0].slice(0, -3);
+        if (otherNumbers !== '') {
+            lastThree = ',' + lastThree;
+        }
+        let result = otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + lastThree;
+        result += '.' + x[1]; // Add the decimal part
+        return result;
+    }
+
+    // ==================== [ Pie Chart ] ===================================
+ 
+    var options = {
+        series: inrValues,
+        labels: buyerNames,
+        colors: ['#1fed2d', '#66B2FF', '#99FF99', '#FFCC99', '#FFD700', '#FF6347', '#66CDAA'],
+        chart: {
+            type: 'pie',
+            width: "100%",  // Set width to 100% for responsiveness
+            height: 350,  // Adjusted height for desktop view
+            toolbar: {
+                show: true,
+                tools: {
+                    download: true  // Enable download button
+                }
+            }
+        },
+        plotOptions: {
+            pie: {
+                offsetY: 10,  // Pull out all segments slightly
+                customScale: 1.02,  // Slightly scale down for desktop
+                dataLabels: {
+                    offset: -10,  // Center the labels on the pie
+                }
+            }
+        },
+        dataLabels: {
+            enabled: true,
+            style: {
+                fontSize: '14px',  // Default font size
+            }
+        },
+        tooltip: {
+            y: {
+                formatter: function (val) {
+                    // Format INR values using Indian numbering format in tooltip
+                    return "₹ " + formatToIndianNumbering(val);
+                }
+            }
+        },
+        responsive: [
+            {
+                breakpoint: 1024,  // For tablets and small desktops
+                options: {
+                    chart: {
+                        height: 350,  // Adjust height for tablets
+                    },
+                    plotOptions: {
+                        pie: {
+                            customScale: 1  // Normalize the scale for smaller screens
+                        }
+                    },
+                    dataLabels: {
+                        style: {
+                            fontSize: '12px',  // Adjust label size for readability
+                        }
+                    }
+                }
+            },
+            {
+                breakpoint: 768,  // For tablets
+                options: {
+                    chart: {
+                        height: 300,  // Use a smaller height on tablets
+                    },
+                    plotOptions: {
+                        pie: {
+                            customScale: 0.9  // Scale down the pie slightly for tablets
+                        }
+                    },
+                    legend: {
+                        position: 'bottom'  // Move legend to the bottom for smaller screens
+                    },
+                    dataLabels: {
+                        style: {
+                            fontSize: '10px'  // Adjust label size for smaller screens
+                        }
+                    }
+                }
+            },
+            {
+                breakpoint: 480,  // For mobile devices
+                options: {
+                    chart: {
+                        height: 400,  // Increased height for mobile devices
+                    },
+                    plotOptions: {
+                        pie: {
+                            customScale: 0.95  // Scale down less for mobile
+                        }
+                    },
+                    legend: {
+                        position: 'bottom',  // Move legend to the bottom on mobile
+                    },
+                    dataLabels: {
+                        style: {
+                            fontSize: '10px'  // Slightly larger label size for mobile screens
+                        }
+                    }
+                }
+            },
+            {
+                breakpoint: 1366,  // For iPad Pro devices
+                options: {
+                    chart: {
+                        height: 400,  // Increased height for iPad Pro devices
+                    },
+                    plotOptions: {
+                        pie: {
+                            customScale: 0.95  // Scale down less for iPad Pro
+                        }
+                    },
+                    legend: {
+                        position: 'bottom',  // Move legend to the bottom on iPad Pro
+                    },
+                    dataLabels: {
+                        style: {
+                            fontSize: '10px'  // Slightly larger label size for iPad Pro screens
+                        }
+                    }
+                }
+            }
+        ]
+    };
+
+    var chart = new ApexCharts(document.querySelector("#piechart"), options);
+    chart.render();
+
+// ====================== [ Bar Graph ] =============================
+
+    // Calculate the total sum of INR values and Quantity Sum
+    var totalINR = inrValues.reduce((acc, value) => acc + value, 0);
+    var totalQuantity = QuantitySum.reduce((acc, value) => acc + value, 0);
+
+    var totalINR = Number(totalINR.toFixed(2));
+    var totalQuantity = Math.round(totalQuantity);
+
+    // Format the totals for display
+    var formattedTotalINR = formatToIndianNumbering(totalINR);
+    var formattedTotalQuantity = formatToIndianNumbering(totalQuantity);
+
+    var options = {
+        series: [{
+            name: 'INR Values',
+            data: inrValues
+        }, {
+            name: 'Quantity Sum',
+            data: QuantitySum
+        }],
+        chart: {
+            type: 'bar',
+            height: "450px",  // Set a fixed height for better visibility on PC
+            width: "100%",   // Ensure width is 100% to be responsive
+            offsetX: -10, 
+            toolbar: {
+                show: true   // Enable toolbar if needed
+            }
+        },
+        title: {
+            text: 'Total INR: ₹ ' + formattedTotalINR + ' | Total Quantity: ' + formattedTotalQuantity,
+            align: 'center',
+            style: {
+                fontSize: '14px',
+                fontWeight: 'bold',
+                color: '#036ffc'
+            }
+        },
+        plotOptions: {
+            bar: {
+                horizontal: false,
+                columnWidth: '55%',  // Slightly increase column width for better visibility
+                endingShape: 'rounded',
+            }
+        },
+        dataLabels: {
+            enabled: false,
+            formatter: function (val, { seriesIndex }) {
+                // Format INR Values in Indian numeric format
+                return seriesIndex === 0 ? "₹ " + formatToIndianNumbering(val) : formatToIndianNumbering(val);
+            }
+        },
+        stroke: {
+            show: true,
+            width: 2,
+            colors: ['transparent']
+        },
+        xaxis: {
+            categories: buyerNames,
+            labels: {
+                style: {
+                    fontSize: '10px',  // Default font size for larger screens
+                }
+            }
+        },
+        yaxis: {
+            logarithmic: true,
+            min: 1,
+            max: 1000000000,
+            title: {
+                text: 'Quantity and INR'
+            },
+            labels: {
+                formatter: function (val) {
+                    if (val >= 1000000) {
+                        return (val / 1000000).toFixed(2) + 'M';
+                    } else if (val >= 1000) {
+                        return (val / 1000).toFixed(1) + 'K';
+                    } else {
+                        return val.toFixed(2);
+                    }
+                },
+                style: {
+                    fontSize: '12px',  // Font size for y-axis labels
+                    fontWeight: 'bold',
+                    colors: ['#333']
+                }
+            }
+        },
+        fill: {
+            opacity: 1
+        },
+        tooltip: {
+            y: {
+                formatter: function (val, { seriesIndex }) {
+                    return seriesIndex === 0 ? "₹ " + formatToIndianNumbering(val) : formatToIndianNumbering(val);
+                }
+            }
+        },
+        responsive: [
+            {
+                breakpoint: 1366,  // For iPad Pro
+                options: {
+                    chart: {
+                        height: 400  // Maintain height for iPad Pro
+                    },
+                    xaxis: {
+                        labels: {
+                            style: {
+                                fontSize: '12px'  // Slightly increase font size for better readability
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                breakpoint: 1024,  // For tablets
+                options: {
+                    chart: {
+                        height: 350  // Maintain height for tablets
+                    },
+                    xaxis: {
+                        labels: {
+                            style: {
+                                fontSize: '10px'
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                breakpoint: 768,  // For mobile
+                options: {
+                    chart: {
+                        height: 300  // Use a smaller height on mobile
+                    },
+                    xaxis: {
+                        labels: {
+                            style: {
+                                fontSize: '8px'
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    };
+
+    var chart = new ApexCharts(document.querySelector("#chart"), options);
+    chart.render();
+
+
+// function to send the the selected option into url 
+    $(document).ready(function(){       
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&buyer='+$('#buyer').val()+'&report='+$('#report').val()
+        })
+    })
+    
+// sum lgane k lia koi plugin use kia h kya datatable ka nhi
+// indentation
+//     function appendSumRow(tableId) {
+//         const table = document.getElementById(tableId);
+//         const numRows = table.rows.length;
+//         const numCols = table.rows[0].cells.length;
+//         let sumArr = new Array(numCols).fill(0);
+//         let countArr = new Array(numCols).fill(0);
+//         let avgIndexArr = []
+
+//         console.log(table)
+//         console.log(numRows )
+//         console.log(numCols)
+//         console.log(sumArr)
+//         console.log(countArr)
+//         console.log(avgIndexArr)
+
+//         for (let i = 0; i < numRows; i++) {
+//             for (let j = 0; j < numCols; j++) {
+//             // Check if the row exists before trying to access its properties
+//             if (table.rows[i]) {
+//                 // Get the cell at this row and column
+//                 let cell = table.rows[i].cells[j];
+
+//                 if (cell.classList.contains('column-to-sum')) {
+//                 // Check if the row is visible
+//                 if (table.rows[i].style.display !== 'none') {
+//                     // Check if the cell content is a valid number before adding it to the sum
+//                     const cellContent = cell.textContent.trim();
+//                     if (!isNaN(cellContent)) {
+//                     sumArr[j] += Number(cellContent);
+//                     countArr[j]++;
+//                     }
+//                 }
+//                 } else if (cell.classList.contains('column-to-avg')) {
+//                 if (!avgIndexArr.includes(j)){
+//                     avgIndexArr.push(j)
+//                 }
+//                 // Check if the row is visible
+//                 if (table.rows[i].style.display !== 'none') {
+//                     // Check if the cell content is a valid number before adding it to the sum
+//                     const cellContent = cell.textContent.trim();
+//                     if (!isNaN(cellContent) && Number(cellContent)>0) {
+//                     sumArr[j] += Number(cellContent);
+//                     countArr[j]++;
+//                     }
+//                 }
+//                 } else {
+//                 // If the cell itself does not have the class, check its children
+//                 let elementsWithClass = cell.querySelectorAll('.column-to-sum, .column-to-avg');
+//                 elementsWithClass.forEach(element => {
+//                     // Check if the row is visible
+//                     if (table.rows[i].style.display !== 'none') {
+//                     // Check if the element content is a valid number before adding it to the sum
+//                     const elementContent = element.textContent.trim();
+//                     if (!isNaN(elementContent)) {
+//                         sumArr[j] += Number(elementContent);
+//                         countArr[j]++;
+//                     }
+//                     }
+//                 });
+//                 }
+//             }
+//             }
+//         }
+
+//     // let newRow = table.insertRow();
+//     let newRow = null 
+//     if (table.tagName.toLowerCase() == 'tbody') {
+//         $('#' + tableId).closest('table').find('tfoot tr').remove()
+//         newRow = table.parentElement.createTFoot().insertRow();
+//     }else{
+//         $('#' + tableId).find('tfoot tr').remove()
+//         newRow = table.createTFoot().insertRow();
+//     }
+//     for (let i = 0; i < numCols; i++) {
+//         let newCell = newRow.insertCell();
+//         var sum = 0
+//         if (isFloat(sumArr[i])){
+//             sum = parseFloat(sumArr[i]).toFixed(2)
+//         }else{
+//             sum = parseInt(sumArr[i])
+//         }
+//         if (avgIndexArr.includes(i)){
+//             let count = countArr[i];
+//             let avg = count === 0 ? 0 : sum / count;
+//             sum = avg.toFixed(2)
+//         }
+//         console.log(sum)
+//         if (sum !== 0) {
+//             //   if (columnsToCustomize.includes(i)) { // Check if the current column should be customized
+//             //       // Customize the text for this column
+//             //       if (String(sum).startsWith('-')) {
+//             //           newCell.textContent = (sum == 0 ? '' : sum); // Custom text for negative values
+//             //           newCell.classList.add('text-red-600');
+//             //       } else {
+//             //           newCell.textContent = (sum == 0 ? '' : sum); // Custom text for positive values
+//             //           newCell.classList.add('text-green-600');
+//             //       }
+//             //   } else {
+//                   newCell.textContent = (sum == 0 ? '' : sum);
+//                   newCell.classList.add('text-black');
+//             //   }
+//             newCell.classList.add('font-semibold');
+//             newRow.classList.add('total-row');                   
+//             }
+//             newCell.classList.add('border');
+//             newCell.classList.add('border-gray-300');
+//     }
+// }
+
+//     function isFloat(n) {
+//         return Number(n) === n && n % 1 !== 0;
+//     }
+
+
+    // ==================================[ DataTable Initialization ] =====================================
+
+    new DataTable('#reportTable', {
+        ordering: true,
+        paging: false,
+        searching: true,  // required for column search to work
+        info: false,
+        scrollX: false,
+        scrollY: '450px',
+
+        footerCallback: function(row, data, start, end, display) {
+            const api = this.api();
+
+            function parseNumber(content) {
+                return parseFloat(String(content).replace(/,/g, '')) || 0;
+            }
+
+            // let displayedQuantity = 0;
+            // let displayedFOBValue = 0;
+            // let displayedINRValue = 0;
+
+            let totalQuantity = 0;
+            let totalFOBValue = 0;
+            let totalINRValue = 0;
+
+            api.rows({ filter: 'applied' }).nodes().each(function(row) {
+                const cells = row.querySelectorAll('td');
+                totalQuantity += parseNumber(cells[11]?.textContent);
+                totalFOBValue += parseNumber(cells[14]?.textContent);
+                totalINRValue += parseNumber(cells[16]?.textContent);
+            });
+
+            // api.rows({ page: 'current' }).nodes().each(function(row) {
+            //     const cells = row.querySelectorAll('td');
+            //     displayedQuantity += parseNumber(cells[11]?.textContent);
+            //     displayedFOBValue += parseNumber(cells[14]?.textContent);
+            //     displayedINRValue += parseNumber(cells[16]?.textContent);
+            // });
+
+            // $('#displayedQuantity').html(displayedQuantity.toLocaleString('en-IN'));
+            // $('#displayedFOBValue').html(formatToIndianNumbering(displayedFOBValue));
+            // $('#displayedINRValue').html(displayedINRValue.toLocaleString('en-IN'));
+
+            $('#totalQuantity').html(totalQuantity.toLocaleString('en-IN'));
+            $('#totalFOBValue').html(formatToIndianNumbering(totalFOBValue));
+            $('#totalINRValue').html(totalINRValue.toLocaleString('en-IN'));
+
+            $('tfoot').toggle(api.rows({ filter: 'applied' }).count() > 0);
+        },
+
+        initComplete: function () {
+            const api = this.api();
+
+            // Use the second <thead> row (index 1) for column-wise input
+            api.columns().every(function (index) {
+                const column = this;
+
+                $('thead tr:eq(1) th:eq(' + index + ') input').on('keyup change clear', function () {
+                    const value = this.value;
+
+                    if (column.search() !== value) {
+                        column.search(value).draw();
+                    }
+                });
+            });
+        }
+    });
+
+    // ========================================= [ Report Type ] ===============================================
+    function reportsdate(){
+        var reportType = $('#report').val()
+
+        const today = new Date();
+        const year = today.getFullYear();
+
+            if(reportType == 'MTD'){
+                const month = String(today.getMonth()+1).padStart(2,'0')
+                const day = String(today.getDate()).padStart(2,'0')
+                const firstday = '01'
+                const from_date = `${year}-${month}-${firstday}`
+                const to_date = `${year}-${month}-${day}`
+                $('#from_date').attr('value',from_date)
+                $('#to_date').attr('value',to_date)
+            }
+            else if (reportType == 'FYD'){
+               
+                const today = new Date();
+                const currentYear = today.getFullYear();
+                const currentMonth = today.getMonth() + 1; // getMonth() is 0-based, so adding 1
+
+                let startYear, endYear;
+
+                if (currentMonth < 4) { 
+                    // If it's Jan, Feb, or March, set previous financial year
+                    startYear = currentYear - 1;
+                    endYear = currentYear;
+                } else {
+                    // If it's April or later, set current financial year
+                    startYear = currentYear;
+                    endYear = currentYear + 1;
+                }
+
+                const from_date = `${startYear}-04-01`; // Financial year starts on April 1st
+                const to_date = `${endYear}-03-31`; // Ends on March 31st of next year
+
+                $('#from_date').attr('value', from_date);
+                $('#to_date').attr('value', to_date);
+            }
+            else if(reportType == 'YTD'){
+
+                const today = new Date(); // Get today's date
+                const year = today.getFullYear(); // Get the current year
+
+                // Set the first day of the year
+                const from_date = `${year}-01-01`; // January 1st of the current year
+                const to_date = `${year}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`; // Current date
+                $('#from_date').attr('value',from_date)
+                $('#to_date').attr('value',to_date)
+
+            }
+            else{
+                $('#from_date').attr('value',"{{from_date|date:'Y-m-d'}}")
+                $('#to_date').attr('value',"{{to_date|date:'Y-m-d'}}" )
+            }
+    }
+    
+    // Function to export the table in the excel
+    function exportTableToExcelXLSX({ tableId, fileName = 'export.xlsx', sheetName = 'Sheet1' }) {
+        const table = document.getElementById(tableId);
+        if (!table) {
+            console.error(`Table with ID "${tableId}" not found.`);
+            return;
+        }
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.table_to_sheet(table, {
+            // Add raw text to prevent date conversion (when 'raw' is true)
+            raw: true
+        });
+
+        // Check each cell and ensure that "Mar-25" stays as it is
+        for (const cell in ws) {
+            if (ws[cell].v && typeof ws[cell].v === 'string' && /\d{1,2}-[A-Za-z]{3}-\d{2}/.test(ws[cell].v)) {
+                // Force the cell to treat it as a string
+                ws[cell].t = 's'; // "s" stands for string in Excel
+            }
+        }
+
+        // Append worksheet to workbook
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+
+        // Trigger file download
+        XLSX.writeFile(wb, fileName);
+    }
+
+
+    // function to enable the column search for a table
+
+    // function enableColumnSearch(tableId) {
+    //     const table = document.getElementById(tableId);
+    //     const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+    //     const tbodyRows = table.querySelectorAll('tbody tr');
+
+    //     inputs.forEach((input, colIndex) => {
+    //         input.addEventListener('keyup', () => {
+    //             const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+    //             let totalQty = 0, totalFob = 0, totalInr = 0;
+    //             let grandTotalRow = null;
+
+    //             tbodyRows.forEach(row => {
+    //                 const cells = row.querySelectorAll('td');
+    //                 const buyerName = (cells[1]?.textContent || '').trim();
+
+    //                 // Identify the Grand Total row
+    //                 const isGrandTotal = buyerName === 'Grand Total';
+    //                 if (isGrandTotal) {
+    //                     grandTotalRow = row;
+    //                     row.style.display = ''; // Always show Grand Total row
+    //                     return;
+    //                 }
+
+    //                 let show = true;
+    //                 filters.forEach((filter, i) => {
+    //                     const cellText = (cells[i]?.textContent || '').toLowerCase();
+    //                     if (filter && !cellText.includes(filter)) {
+    //                         show = false;
+    //                     }
+    //                 });
+
+    //                 row.style.display = show ? '' : 'none';
+
+    //                 if (show) {
+    //                     totalQty += parseFloat(cells[11]?.textContent.replace(/,/g, '') || 0);
+    //                     totalFob += parseFloat(cells[14]?.textContent.replace(/,/g, '') || 0);
+    //                     totalInr += parseFloat(cells[16]?.textContent.replace(/,/g, '') || 0);
+    //                 }
+    //             });
+
+    //             // Update the values in the Grand Total row (if found)
+    //             if (grandTotalRow) {
+    //                 const cells = grandTotalRow.querySelectorAll('td');
+    //                 cells[11].textContent = totalQty.toLocaleString('en-IN');
+    //                 cells[14].textContent = totalFob.toLocaleString('en-IN', {
+    //                     minimumFractionDigits: 2,
+    //                     maximumFractionDigits: 2
+    //                 });
+    //                 cells[16].textContent = totalInr.toLocaleString('en-IN', {
+    //                     minimumFractionDigits: 2,
+    //                     maximumFractionDigits: 2
+    //                 });
+    //             }
+    //         });
+    //     });
+    // }
+
+
+    // -------------------------- [ Excel Export ] -----------------------
+    document.addEventListener('DOMContentLoaded', function () {
+        // enableColumnSearch('reportTable');
+
+        document.getElementById('primary_export').addEventListener('click', function () {
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('call', 'get_primary');
+            window.open(url.toString(), '_blank');
+        });
+
+        document.getElementById('secondary_export').addEventListener('click', function () {
+        
+            const url = new URL(window.location.href);
+            url.searchParams.set('call', 'get_secondary');
+            window.open(url.toString(), '_blank');
+        });
+
+        document.getElementById('tertiary_export').addEventListener('click', function () {
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('call', 'get_tertiary');
+            window.open(url.toString(), '_blank');
+        });
+    });
+
+</script>
+{% endblock extraJs %}

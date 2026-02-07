@@ -1,0 +1,334 @@
+{% extends '../base/base_report.html' %}
+{% load custom_filters %}
+{% block Title %} Design | Sampling Performance {% endblock Title %}
+{% block pageName %} Sampling Performance {% endblock pageName %}
+
+{% block report_label %} BuyerWise {% endblock report_label %}
+{% block report_label1 %} DesignerWise {% endblock report_label1 %}
+{% block report_label2 %} MerchantWise {% endblock report_label2 %}
+
+{% block primary_export %} PRINT {% endblock primary_export %}
+{% block secondary_export %} PRINT {% endblock secondary_export %}
+{% block tertiary_export %} PRINT {% endblock tertiary_export %}
+
+{% block titleRight %}
+<div class="flex flex-wrap sm:text-sm">
+
+    <div class="p-1 sm:w-auto w-full font-semibold">
+        <label for="from_date">Entry From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    
+    <div class="p-1 sm:w-auto w-full font-semibold">
+        <label for="to_date">Entry To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>    
+
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-2 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+
+{% block thead %} 
+<tr>
+    {% for row in main_thead %}
+        <th class="report_thead border-2 border-black">{{ row }}</th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+<!-- Primary Report  -->
+{% block tbody %}
+    {% for row in default_report %}
+        <tr class="{% if row.Buyer_Name == 'Grand Total' %} bg-gray-300 font-bold {% endif %} hover:bg-gray-200">
+            <td class="border border-black px-2"> {{ row.Buyer_Name }} </td>
+            <td class="text-center border border-black"> {{ row.Total_Style }} </td>
+            <td class="text-center border border-black"> {{ row.DELETED_STYLES|default:'-' }} </td>
+            <td class="text-center border border-black"> {{ row.SELECTED_STYLES|default:'-' }}
+                {% if row.SELECTED_STYLES and not row.Buyer_Name == 'Grand Total' %}
+                    <span class="{% if row.Selected_Percentage > 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                        ( {{ row.Selected_Percentage|floatformat:2 }} % )
+                    </span>
+                {% endif %}
+            </td>
+            <td class="text-center border border-black"> {{ row.UpCommingOverdue|default:'-' }} </td>
+            <td class="text-center border border-black"> 
+                {{ row.Ready_Target_Not_Meet|default:'-' }}
+                {% if row.Ready_Target_Not_Meet and not row.Buyer_Name == 'Grand Total' %}
+                    <span class="{% if row.Ready_Target_Not_Meet_Percentage < 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                        ( {{ row.Ready_Target_Not_Meet_Percentage|floatformat:2 }} % )
+                    </span>
+                {% endif %}
+            </td>
+            <td class="text-center border border-black"> {{ row.DELAYED_COURIER|default:'-' }}
+                {% if row.DELAYED_COURIER and not row.Buyer_Name == 'Grand Total' %}
+                <span class="{% if row.DELAYED_COURIER_Percentage < 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ row.DELAYED_COURIER_Percentage|floatformat:2 }} % )
+                </span>
+                {% endif %}
+            </td>
+
+            <td class="text-center border border-black"> {{ row.READY_NOT_COURIERED|default:'-' }}
+                {% if row.READY_NOT_COURIERED and not row.Buyer_Name == 'Grand Total' %} 
+                <span class="{% if row.READY_NOT_COURIERED_Percentage < 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ row.READY_NOT_COURIERED_Percentage|floatformat:2 }} % )
+                </span>
+                {% endif %}
+            </td>
+            <td class="text-center border border-black"> {{ row.COURIERED_STYLES|default:'-' }} 
+                {% if row.COURIERED_STYLES and not row.Buyer_Name == 'Grand Total' %}
+                 <span class="{% if row.COURIERED_STYLES_Percentage > 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ row.COURIERED_STYLES_Percentage|floatformat:2 }} % )
+                </span>
+                {% endif %}
+            </td>
+            <td class="text-center border border-black"> {{ row.CANT_POSSIBLE_ON_TIME|default:'-' }} 
+                {% if row.CANT_POSSIBLE_ON_TIME and not row.Buyer_Name == 'Grand Total' %}
+                <span class="{% if row.CANT_POSSIBLE_ON_TIME_Percentage > 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ row.CANT_POSSIBLE_ON_TIME_Percentage|floatformat:2 }} % )
+                </span>
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+{% endblock tbody %}
+<!-- Primary Report Ends -->
+
+
+
+
+{% block thead1 %} 
+<tr>
+    {% for row in second_thead %}
+        <th class="report_thead border-2 border-black">{{ row }}</th>
+    {% endfor %}
+</tr>
+{% endblock thead1 %}
+
+<!-- Secondary Report  -->
+{% block tbody1 %}
+{% for designer, details in designer_report.items %}
+    <tr class="hover:bg-gray-200">
+        <td class="border border-black px-2 font-semibold" rowspan="{{ details|length|add:'1' }}"> {{ designer }} </td>
+    </tr>
+    {% for item in details %}
+    <tr class="hover:bg-gray-200">
+        <td class="border border-black px-2"> {{ item.Buyer_Name }} </td>
+        <td class="text-center border border-black"> {{ item.Total_Style }} </td>
+        <td class="text-center border border-black"> {{ item.DELETED_STYLES|default:'-' }} </td>
+        <td class="text-center border border-black"> {{ item.SELECTED_STYLES|default:'-' }} 
+            {% if item.SELECTED_STYLES %}
+            <span class="{% if item.Selected_Percentage > 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                ( {{ item.Selected_Percentage|floatformat:2 }} % )
+            </span> 
+            {% endif %}
+        </td>
+        <td class="text-center border border-black"> {{ item.UpCommingOverdue|default:'-' }} </td>
+        <td class="text-center border border-black"> {{ item.Ready_Target_Not_Meet|default:'-' }} 
+            {% if item.Ready_Target_Not_Meet %}
+            <span class="{% if item.Ready_Target_Not_Meet_Percentage < 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                ( {{ item.Ready_Target_Not_Meet_Percentage|floatformat:2 }} % )
+            </span>
+            {% endif %}
+        </td>
+        <td class="text-center border border-black"> {{ item.DELAYED_COURIER|default:'-' }} 
+            {% if item.DELAYED_COURIER %}
+            <span class="{% if item.DELAYED_COURIER_Percentage < 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                ( {{ item.DELAYED_COURIER_Percentage|floatformat:2 }} % )
+            </span>
+            {% endif %}
+        </td>
+        <td class="text-center border border-black"> {{ item.READY_NOT_COURIERED|default:'-' }} 
+            {% if item.READY_NOT_COURIERED %}
+            <span class="{% if item.READY_NOT_COURIERED_Percentage < 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                ( {{ item.READY_NOT_COURIERED_Percentage|floatformat:2 }} % )
+            </span>
+            {% endif %}
+        </td>
+        <td class="text-center border border-black"> {{ item.COURIERED_STYLES|default:'-' }} 
+            {% if item.COURIERED_STYLES %}
+                <span class="{% if item.COURIERED_STYLES_Percentage > 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ item.COURIERED_STYLES_Percentage|floatformat:2 }} % )
+                </span>
+            {% endif %}
+        </td>
+        <td class="text-center border border-black"> {{ item.CANT_POSSIBLE_ON_TIME|default:'-' }} 
+            {% if item.CANT_POSSIBLE_ON_TIME %}
+                <span class="{% if item.CANT_POSSIBLE_ON_TIME_Percentage > 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ item.CANT_POSSIBLE_ON_TIME_Percentage|floatformat:2 }} % )
+                </span>
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+{% endfor %}
+{% endblock tbody1 %}
+<!-- Secondary Report Ends -->
+
+
+
+{% block thead2 %} 
+<tr>
+    {% for row in third_thead %}
+        <th class="report_thead border-2 border-black">{{ row }}</th>
+    {% endfor %}
+</tr>
+{% endblock thead2 %}
+
+
+<!-- Tertiary Report -->
+{% block tbody2 %}
+{% for merchant, details in merchant_report.items %}
+    <tr class="hover:bg-gray-200">
+        <td class="border border-black px-2 font-semibold" rowspan="{{ details|length|add:'1' }}"> {{ merchant }} </td>
+    </tr>
+    {% for item in details %}
+    <tr class="hover:bg-gray-200">
+        <td class="border border-black px-2"> {{ item.Buyer_Name }} </td>
+        <td class="text-center border border-black"> {{ item.Total_Style }} </td>
+        <td class="text-center border border-black"> {{ item.DELETED_STYLES|default:'-' }} </td>
+        <td class="text-center border border-black"> {{ item.SELECTED_STYLES|default:'-' }} 
+            {% if item.SELECTED_STYLES %}
+            <span class="{% if item.Selected_Percentage > 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                ( {{ item.Selected_Percentage|floatformat:2 }} % )
+            </span>
+            {% endif %}
+        </td>
+        <td class="text-center border border-black"> {{ item.UpCommingOverdue|default:'-' }} </td>
+        <td class="text-center border border-black"> {{ item.Ready_Target_Not_Meet|default:'-' }}
+            {% if item.Ready_Target_Not_Meet %}
+                <span class="{% if item.Ready_Target_Not_Meet_Percentage < 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ item.Ready_Target_Not_Meet_Percentage|floatformat:2 }} % )
+                </span>
+            {% endif %}
+        </td>
+        <td class="text-center border border-black"> 
+            {{ item.DELAYED_COURIER|default:'-' }} 
+            {% if item.DELAYED_COURIER %}
+                <span class="{% if item.DELAYED_COURIER_Percentage < 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ item.DELAYED_COURIER_Percentage|floatformat:2 }} % )
+                </span>
+            {% endif %}
+        </td>
+        <td class="text-center border border-black"> {{ item.READY_NOT_COURIERED|default:'-' }} 
+            {% if item.READY_NOT_COURIERED %}
+                <span class="{% if item.READY_NOT_COURIERED_Percentage < 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ item.READY_NOT_COURIERED_Percentage|floatformat:2 }} % )
+                </span>
+            {% endif %}
+        </td>
+        <td class="text-center border border-black"> {{ item.COURIERED_STYLES|default:'-' }} 
+            {% if item.COURIERED_STYLES %}
+                <span class="{% if item.COURIERED_STYLES_Percentage > 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ item.COURIERED_STYLES_Percentage|floatformat:2 }} % )
+                </span>
+            {% endif %}
+        </td>
+        <td class="text-center border border-black"> {{ item.CANT_POSSIBLE_ON_TIME|default:'-' }}
+            {% if item.CANT_POSSIBLE_ON_TIME %}
+                <span class="{% if item.CANT_POSSIBLE_ON_TIME_Percentage > 50 %} text-green-600 {% else %} text-red-600 {% endif %} font-semibold ">
+                    ( {{ item.CANT_POSSIBLE_ON_TIME_Percentage|floatformat:2 }} % )
+                </span>
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+{% endfor %}
+{% endblock tbody2 %}
+<!-- Tertiary Report Ends -->
+
+
+{% block extraJs %}
+<script>
+
+    const today_date = '{{ current_date|safe }}'
+
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()
+        })
+    })
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('primary_export').addEventListener('click', function() {
+            PrintTertiary('reportTable', 'Buyer Sampling Data');
+        });
+
+        document.getElementById('secondary_export').addEventListener('click', function() {
+            PrintTertiary('RateTable', 'Designer Sampling Performance');
+        });
+
+        document.getElementById('tertiary_export').addEventListener('click', function() {
+            PrintTertiary('RankingTable', 'Merchant Sampling Performance');
+        });
+
+        document.querySelectorAll('table thead').forEach(thead => {
+            thead.classList.remove('text-xs');
+            thead.classList.add('text-sm');
+        });
+    });
+
+    function PrintTertiary(table_id, title) {
+
+        const printContents = document.getElementById(table_id).cloneNode(true);
+
+        const printWindow = window.open('', '', 'height=600,width=1000');
+
+        printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Print Manpower Report </title>
+                    <link rel="stylesheet" href="${window.location.origin}/static/css/output.css">
+                    <style>
+                        @media print {
+                            body {
+                                margin: 0;
+                                padding: 10px;
+                            }
+                            table {
+                                width: 100%;
+                                border-collapse: collapse;
+                            }
+                            th, td {
+                                border: 1px solid black !important;
+                                padding: 4px !important;
+                                text-align: center;
+                            }
+                            .bg-gray-300 {
+                                background-color: #d1d5db !important;
+                                -webkit-print-color-adjust: exact;
+                                print-color-adjust: exact;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h2 class="text-lg font-semibold text-center mb-4">${title} - ${today_date}</h2>
+                    ${printContents.outerHTML}
+                    <script>
+                        window.onload = function () {
+
+                            // Fallback timeout if onafterprint is blocked or print is cancelled
+                            setTimeout(function () {
+                                window.close();
+                            }, 1000);
+
+                            window.print();
+                            window.onafterprint = function () {
+                                window.close();
+                            };
+                        };
+                    <\/script>
+                </body>
+            </html>
+        `);
+
+        printWindow.document.close();
+    }
+
+</script>
+{% endblock extraJs %}

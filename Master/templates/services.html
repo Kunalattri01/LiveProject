@@ -1,0 +1,238 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Master | Bom Services {% endblock Title %}
+{% block pageName %} Bom Services {% endblock pageName %}
+
+{% block titleRight %}
+<div class="flex flex-wrap sm:text-sm">
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white text-sm sm:px-8 px-4 py-0" id="go-btn">Execute </label>
+    </div>
+
+</div>
+{% endblock titleRight %}
+
+{% block bodyContent %}
+<div class="space-x-2 p-2 w-full flex flex-wrap">
+
+    <!-- Copy Order St mt Data -->
+    <label class="border-2 border-red-500 text-red-500 font-semibold px-4 py-1 rounded hover:bg-red-500 hover:text-white transition text-sm cursor-pointer" onclick="OrderStMt()">
+        Copy Order St mt Data
+    </label>
+
+    <!-- Copy BomHandover Data -->
+    <label class="border-2 border-green-500 text-green-500 font-semibold px-4 py-1 rounded hover:bg-green-500 hover:text-white transition text-sm cursor-pointer" onclick="SavingBOMData()">
+        Copy BomHandover Data
+    </label>
+
+    <!-- Copy Order REQ Data -->
+    <label class="border-2 border-gray-500 text-gray-500 font-semibold px-4 py-1 rounded hover:bg-gray-500 hover:text-white transition text-sm cursor-pointer" onclick="OrderREQ()">
+        Copy Order REQ Data
+    </label>
+
+    <!-- Copy Order Dt Data -->
+    <label class="border-2 border-yellow-500 text-yellow-500 font-semibold px-4 py-1 rounded hover:bg-yellow-500 hover:text-white transition text-sm cursor-pointer" onclick="OrderDt()">
+        Copy Order Dt Data
+    </label>
+
+    <!-- Copy APVendor Mt Data -->
+    <label class="border-2 border-pink-500 text-pink-500 font-semibold px-4 py-1 rounded hover:bg-pink-500 hover:text-white transition text-sm cursor-pointer" onclick="VendorMt()">
+        Copy APVendor Mt Data
+    </label>
+
+    <!-- Copy MERCH_ORDER_COLOR_DT Data -->
+    <label class="border-2 border-cyan-500 text-cyan-500 font-semibold px-4 py-1 rounded hover:bg-cyan-500 hover:text-white transition text-sm cursor-pointer" onclick="MERCH_ORDER_COLOR_DT()">
+        Copy MERCH_ORDER_COLOR_DT Data
+    </label>
+
+    <!-- Copy ORDER_Mt Data -->
+    <label class="border-2 border-violet-500 text-violet-500 font-semibold px-4 py-1 rounded hover:bg-violet-500 hover:text-white transition text-sm cursor-pointer" onclick="OrderMt()">
+        Copy ORDER_Mt Data
+    </label>
+
+    <!-- Copy Style Replacement -->
+    <label class="border-2 border-cyan-500 text-cyan-500 font-semibold px-4 py-1 rounded hover:bg-cyan-500 hover:text-white transition text-sm cursor-pointer" onclick="StyleReplacement()">
+        Copy Style Replacement
+    </label>
+
+    <!-- Get Replaced Style Excel -->
+    <label class="border-2 border-rose-500 text-rose-500 font-semibold px-4 py-1 rounded hover:bg-rose-500 hover:text-white transition text-sm cursor-pointer" onclick="get_excel()">
+        Get Replaced Style Excel
+    </label>
+
+</div>
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+
+    // function to send the the selected option into url 
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()
+        })
+    })
+
+    // bom data 
+    function SavingBOMData(){
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'save_bom',
+            },success: function(response){
+                console.log(response)
+                if(response){
+                    alert('Saved Successfully')
+                }
+            },error: function(xhr,data, error){
+                console.log('alert Error Occured : ', error)
+                alert('An error has occured while saving the data')
+            }
+        })
+    }
+
+    function OrderStMt(){
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'order_st_mt',
+            },success: function(response){
+                console.log(response)
+                if(response){
+                    alert('Saved Successfully')
+                }
+            },error: function(xhr,data, error){
+                console.log('alert Error Occured : ', error)
+                alert('An error has occured while saving the data')
+            }
+        })
+    }
+
+
+    function OrderREQ(){
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'order_REQ',
+            },success: function(response){
+                console.log(response)
+                if(response){
+                    alert('Saved Successfully')
+                }
+            },error: function(xhr,data, error){
+                console.log('alert Error Occured : ', error)
+                alert('An error has occured while saving the data')
+            }
+        })
+    }
+
+
+    function OrderDt(){
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'Order_Dt',
+            },success: function(response){
+                console.log(response)
+                if(response){
+                    alert('Saved Successfully')
+                }
+            },error: function(xhr,data, error){
+                console.log('alert Error Occured : ', error)
+                alert('An error has occured while saving the data')
+            }
+        })
+    }
+
+
+    function VendorMt(){
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'APVendor_Mt',
+            },success: function(response){
+                console.log(response)
+                if(response){
+                    alert('Saved Successfully')
+                }
+            },error: function(xhr,data, error){
+                console.log('alert Error Occured : ', error)
+                alert('An error has occured while saving the data')
+            }
+        })
+    }
+
+
+    function MERCH_ORDER_COLOR_DT(){
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'MERCH_ORDER_COLOR_DT',
+            },success: function(response){
+                console.log(response)
+                if(response){
+                    alert('Saved Successfully')
+                }
+            },error: function(xhr,data, error){
+                console.log('alert Error Occured : ', error)
+                alert('An error has occured while saving the data')
+            }
+        })
+    }
+
+
+    function OrderMt(){
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'Order_Mt',
+            },success: function(response){
+                console.log(response)
+                if(response){
+                    alert('Saved Successfully')
+                }
+            },error: function(xhr,data, error){
+                console.log('alert Error Occured : ', error)
+                alert('An error has occured while saving the data')
+            }
+        })
+    }
+
+    function StyleReplacement () {
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'Style_Replacement',
+            },success: function(response){
+                console.log(response)
+                if(response){
+                    alert('Saved Successfully')
+                }
+            },error: function(xhr,data, error){
+                console.log('alert Error Occured : ', error)
+                alert('An error has occured while saving the data')
+            }
+        })
+    }
+
+    function get_excel () {
+        const url = new URL(window.location.href);
+        url.searchParams.set('call', 'get_excel');
+
+        window.location.href = url.toString();
+    }
+
+</script>
+{% endblock extraJs %}

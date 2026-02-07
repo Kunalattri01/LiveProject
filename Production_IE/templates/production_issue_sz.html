@@ -1,0 +1,671 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Production | Production Issue {% endblock Title %}
+{% block pageName %} Issue SizeWise {% endblock pageName %}
+
+{% block bodyContent %}
+<!-- firstRow -->
+<div class="w-full flex flex-wrap">
+
+    <input type="text" name="row_count" id="row_count" value="0" class="hidden">
+    <input type="text" name="unit_name" id="unit_name" class="hidden" value="{{ dropdown_unit.0.unit_name }}">
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="issue_date" class="form-labels">Issue Date :</label>
+        <input type="date" id="issue_date" name="issue_date" class="form-input w-full" value="{{ current_date|date:'Y-m-d' }}" readonly required/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="issue_no" class="form-labels">Issue No :</label>
+        <select name="issue_no" id="issue_no" class="form-input select-2" onchange="update_dtls()">
+            <option value="">Select an option</option> 
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="unit_code" class="form-labels">Unit :</label>
+        <select name="unit_code" id="unit_code" class="form-input select-2" onchange="updateUnitText(); selectedIssue()">
+        <option value="">Select an option</option> 
+        {% for row in dropdown_unit %}
+            <option value="{{ row.unit_code }}" {% if forloop.first %} selected {% endif %}>{{ row.unit_name }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="vendor_code" class="form-labels">Vendor :</label>
+        <select name="vendor_code" id="vendor_code" class="form-input select-2">
+        <option value="">Select an option</option> 
+        {% for row in dropdown_vendor %}
+            <option value="{{ row.VENDOR_CODE }}">{{ row.VENDOR_NAME }} | {{ row.ALTER_VENDOR_NAME }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="issue_type" class="form-labels">Issue Type :</label>
+        <select name="issue_type" id="issue_type" class="form-input select-2">
+        <option value="">Select an option</option> 
+        <option value="F">FRESH</option>
+        <option value="A">ALTER</option>
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="process" class="form-labels">ProcessName :</label>
+        <select name="process" id="process" class="form-input select-2">
+        <option value="">Select an option</option> 
+        {% for row in dropdown_process %}
+            <option value="{{ row.Code_Id }}">{{ row.Process_Type_Name }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="challan_date" class="form-labels">Delv Challan Date :</label>
+        <input type="date" id="challan_date" name="challan_date" class="form-input w-full" max="{{ current_date|date:'Y-m-d' }}" required/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="challan_no" class="form-labels">Delv Challan No : </label>
+        <input type="text" class="form-input w-full" placeholder="Delv Challan No here..." name="challan_no" id="challan_no">
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="Eway_bill" class="form-labels">E-Way Bill No : </label>
+        <input type="text" class="form-input w-full" placeholder="E-Way Bill No here..." name="Eway_bill" id="Eway_bill">
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="rcv_code" class="form-labels">Against Rcv No :</label>
+        <select name="rcv_code" id="rcv_code" class="form-input select-2">
+            <option value="">Select an option</option> 
+        </select>
+    </div>
+</div>
+
+<!-- SecondRow -->
+<div class="w-full flex flex-wrap">
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="style_no" class="form-labels">Style No :</label>
+        <select name="style_no" id="style_no" class="form-input select-2" onchange="bindOrder()">
+        <option value="">Select an option</option> 
+        {% for row in dropdown_style %}
+            <option value="{{ row.STYLE_NO }}">{{ row.STYLE_NO }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="order_no" class="form-labels">Order No :</label>
+        <select name="order_no" id="order_no" class="form-input select-2" onchange="bindBuyer()">
+            <option value="">Select an option</option> 
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="buyer_code" class="form-labels">Buyer :</label>
+        <select name="buyer_code" id="buyer_code" class="form-input select-2" >
+            <option value="">Select an option</option> 
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="order_qty" class="form-labels">Order Qty :</label>
+        <input type="number" id="order_qty" name="order_qty" class="form-input w-full" placeholder="Order Qty here..." readonly/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="color_combo" class="form-labels">COLOR COMBO :</label>
+        <select name="color_combo" id="color_combo" class="form-input select-2" >
+            <option value="">Select an option</option> 
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6 mt-5">
+        <button type="button" class="py-0.5 px-4 bg-blue-400 hover:bg-blue-600 text-white rounded" id="Details_btn"
+            onclick="add_style()">Details</button>
+        <a href="/master/print_production_issue/?issue_no={{request.GET.issue_no}}" 
+            class="py-1 px-4 bg-blue-400 hover:bg-blue-600 text-white rounded {% if not request.GET.issue_no %} pointer-events-none opacity-50 cursor-not-allowed{% endif %}" 
+                target="_blank"> Print </a>
+    </div>
+
+</div>
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+
+    const bindOrder = () => {
+
+        let StyleNo = $('#style_no').val()
+        $('#buyer_code').val('').trigger('change')
+
+        if (StyleNo) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_order',
+                    'StyleNo' : StyleNo
+                }, success : (response) => {
+
+                    let OrderDropdown = $('#order_no')
+                    OrderDropdown.empty()
+                    OrderDropdown.append('<option value=""> Select an option </option>')
+
+                    response.forEach(element => {
+                        OrderDropdown.append(`<option value="${element['ORDER_NO']}" ${response.length === 1 ? 'selected' : ''}> ${element['ORDER_NO']} </option>`)
+                    });
+
+                    response.length === 1 ? bindBuyer() : ''
+                    
+                }, error : (xhr, data, error) => {
+                    console.log('alert unable to fetch the data : ', error)
+                }
+            })
+        }
+    }
+
+    const bindBuyer = () => {
+        let StyleNo = $('#style_no').val()
+        let OrderNo = $('#order_no').val()
+        if (StyleNo && OrderNo) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_buyer',
+                    'StyleNo' : StyleNo,
+                    'OrderNo' : OrderNo,
+                }, success : (response) => {
+
+                    let OrderNo_dtl = response['dropdown_buyer']
+                    let Color_Combo = response['dropdown_color']
+                    let RcvOptions = response['dropdown_rcv']
+                    let order_qty = response['order_qty'][0]
+
+                    let BuyerDropdown = $('#buyer_code')
+                    BuyerDropdown.empty()
+                    BuyerDropdown.append('<option value=""> Select an option </option>')
+
+                    OrderNo_dtl.forEach(element => {
+                        BuyerDropdown.append(`<option value="${element['BUYER_CODE']}" ${OrderNo_dtl.length === 1 ? 'selected' : ''}> ${element['BUYER_NAME']} </option>`)
+                    });
+
+
+                    let ColorDropdown = $('#color_combo')
+                    ColorDropdown.empty()
+                    ColorDropdown.append('<option value=""> Select an option </option>')
+
+                    Color_Combo.forEach(element => {
+                        ColorDropdown.append(`<option value="${element['COLOR_COMBO']}" ${Color_Combo.length === 1 ? 'selected' : ''}> ${element['COLOR_COMBO']} </option>`)
+                    });
+
+                    let RcvDropdown = $('#rcv_code');
+                    RcvDropdown.empty();
+                    RcvDropdown.append('<option value=""> Select an option </option>');
+
+                    RcvOptions.forEach(element => {
+                        RcvDropdown.append(
+                            `<option value="${element['Rcv_No']}">${element['Rcv_No']}</option>`
+                        );
+                    })
+
+                    $('#order_qty').val(order_qty['Order_Qty'])
+                    
+                }, error : (xhr, data, error) => {
+                    console.log('alert unable to fetch the data : ', error)
+                }
+            })
+        }
+    }
+
+// ------------------ [ To show the data in the table for filling ] ---------------
+    const add_style = () => {
+
+        let row_no = parseInt($('#row_count').val(0)) || 0;
+
+        let StyleNo = $('#style_no').val()
+        let OrderNo = $('#order_no').val()
+        let IssueType = $('#issue_type').val()
+        let Process = $('#process').val()
+        let ColorCombo = $('#color_combo').val()
+        let RcvCode = $('#rcv_code').val()
+
+        if (StyleNo && OrderNo && IssueType && Process) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_data',
+                    'StyleNo' : StyleNo,
+                    'OrderNo' : OrderNo,
+                    'IssueType' : IssueType,
+                    'Process' : Process,
+                    'ColorCombo' : ColorCombo,
+                    'RcvCode' : RcvCode,
+                }, success : (response) => {
+                    // console.log('response : ', response)
+                    $("thead").empty();
+                    $("tbody").empty();
+                    if (response && response.length > 0) {
+
+                        let tr_head = ''
+                        let tr_row = ''
+
+                        tr_head = `<tr class="text-black">
+                                        <th>#</th>
+                                        <th>Color</th>
+                                        <th>Sizes</th>
+                                        <th>Qty</th>
+                                        <th>Balance Qty</th>
+                                        <th>Issue Qty (Pcs)</th>
+                                        <th>Rate (Per Pcs)</th>
+                                        <th>Tax %</th>
+                                        <th>Total Amount</th>
+                                        <th>Net Amount</th>
+                                        <th>Status</th>
+                                    </tr>`
+
+                        $("thead").html(tr_head);
+                        
+                        let total_bal = 0
+                        let total_qty = 0
+                        response.forEach((element, index) => {
+                            tr_row += `
+                                <tr>
+                                    <td class="font-semibold !px-2">${index + 1}</td>
+
+                                    <td class="font-semibold">
+                                        <input type="text" class="bg-transparent w-full focus:outline-none px-2" value="${element.COLOR_COMBO}" id="color_${index}" name="color_${index}" readonly>
+                                    </td>
+
+                                    <td class="font-semibold">
+                                        <input type="text" class="bg-transparent w-full focus:outline-none px-2" value="${element.SIZE1}" id="size_${index}" name="size_${index}" readonly>
+                                    </td>
+
+                                    <td class="font-semibold">
+                                        <input type="text" class="bg-transparent w-full focus:outline-none px-2" value="${element.QTY}" id="qty_${index}" name="qty_${index}" readonly>
+                                    </td>
+
+                                    <td class="font-semibold">
+                                        <input type="text" class="bg-transparent w-full focus:outline-none px-2" value="${element.Balance_Qty}" id="balance_qty_${index}" name="balance_qty_${index}" readonly>
+                                    </td>
+
+                                    <td class="bg-yellow-100">
+                                        <input type="number" class="bg-transparent w-full total_issue" id="issue_qty_${index}" name="issue_qty_${index}" oninput="calc_total_amt(${index})" min="0">
+                                    </td>
+
+                                    <td class="bg-yellow-100">
+                                        <input type="number" class="bg-transparent w-full" id="rate_${index}" name="rate_${index}" min="0" oninput="calc_total_amt(${index}); fill_rate(${index})" step="0.01">
+                                    </td>
+
+                                    <td class="bg-yellow-100">
+                                        <input type="number" class="bg-transparent w-full" id="tax_${index}" name="tax_${index}" min="0" value="5" oninput="calc_net_amt(${index})" step="0.01">
+                                    </td>
+
+                                    <td class="bg-green-100">
+                                        <input type="text" class="bg-transparent w-full focus:outline-none amt_total" id="total_amount_${index}" name="total_amount_${index}" onchange="calc_net_amt(${index})" readonly>
+                                    </td>
+
+                                    <td class="bg-green-100">
+                                        <input type="text" class="bg-transparent w-full focus:outline-none" id="net_amount_${index}" name="net_amount_${index}" readonly>
+                                    </td>
+
+                                    <td>
+                                        <input type="checkbox" name="active_${index}" id="active_${index}" checked>
+                                    </td>
+                                </tr>
+                            ` 
+                            total_qty += element.QTY
+                            total_bal += element.Balance_Qty
+                            row_no += 1;
+                            $('#row_count').val(row_no);                      
+                        });
+
+                        tr_row += `<tr class="bg-gray-200">
+                                        <td colspan="3" class="font-bold text-right left px-4"> TOTAL </td>
+
+                                        <td class="font-semibold px-2">
+                                            <input type="text" value="${total_qty}" class="bg-transparent w-full focus:outline-none px-2"> 
+                                        </td>
+                                        <td class="font-semibold px-2">
+                                            <input type="text" value="${total_bal}" class="bg-transparent w-full focus:outline-none px-2"> 
+                                        </td>
+
+                                        <td></td>
+
+                                        <td></td>
+                                        <td></td>
+
+                                        <td></td>
+                                        <td></td>
+
+                                        <td></td>
+
+                                    </tr>`
+
+                        $("tbody").append(tr_row);
+                    }
+
+                }, error: (xhr,data,error) => {
+                    console.log('alert unable to fetch the data : ', error)
+                }
+            })
+        } else {
+            alert('Kindly Select all the input Field For Getting the data')
+        }
+    }
+
+// ------------------- [ Calculation Related Functions ] -------------------------
+    const calc_total_amt = (index) => {
+
+        let issue_qty = parseInt($(`#issue_qty_${index}`).val()) || 0;
+        let rate = parseFloat($(`#rate_${index}`).val()) || 0;
+        let bal_qty = parseInt($(`#balance_qty_${index}`).val()) || 0;
+
+        if (issue_qty || rate ) {
+            $(`#issue_qty_${index}`).attr('required', true);
+            $(`#rate_${index}`).attr('required', true);
+            $(`#tax_${index}`).attr('required', true);
+            $(`#total_amount_${index}`).attr('required', true);
+            $(`#net_amount_${index}`).attr('required', true);
+        } else {
+            $(`#issue_qty_${index}`).removeAttr('required');
+            $(`#rate_${index}`).removeAttr('required');
+            $(`#tax_${index}`).removeAttr('required');
+            $(`#total_amount_${index}`).removeAttr('required');
+            $(`#net_amount_${index}`).removeAttr('required');
+        }
+
+        // Check if issue_qty is greater than bal_qty
+        if (issue_qty > bal_qty) {
+            alert(`Issue quantity cannot be more than balance quantity (${bal_qty}).`);
+            $(`#issue_qty_${index}`).val('');  // Clear the invalid input
+            $(`#total_amount_${index}`).val('');
+            $(`#net_amount_${index}`).val('');
+            return;
+        }
+
+        if (!isNaN(issue_qty) && !isNaN(rate)) {
+            let total_amt = issue_qty * rate;
+            $(`#total_amount_${index}`).val(total_amt.toFixed(2));
+            calc_net_amt(index); // recalculate net
+        } else {
+            $(`#total_amount_${index}`).val('');
+        }
+    };
+
+    const calc_net_amt = (index) => {
+        let tax_perc = parseFloat($(`#tax_${index}`).val()) || 0;
+        let total_amount = parseFloat($(`#total_amount_${index}`).val()) || 0;
+
+        if (!isNaN(tax_perc) && !isNaN(total_amount)) {
+            let net_amount = total_amount + (total_amount * tax_perc / 100);
+            $(`#net_amount_${index}`).val(net_amount.toFixed(2));
+        } else {
+            $(`#net_amount_${index}`).val('');
+        }
+    };
+
+    const fill_rate = (index) => {
+        let rate = $(`#rate_${index}`).val();
+        let count = parseInt($('#row_count').val());
+        for (let i = 0; i < count; i++) {
+            let Issue_Qty = $(`#issue_qty_${i}`).val()
+            if (Issue_Qty) {
+                $(`#rate_${i}`).val(rate);
+                calc_total_amt(i)
+            }
+        }
+    }
+
+// ------------------ [ show the issue & rcv No of the selected Unit ] ------------------------------
+    let issueNo = null;
+    const selectedIssue = () => {
+
+        let UnitCode = $('#unit_code').val();
+        let StyleNo = $('#style_no').val();
+        let OrderNo = $('#order_no').val();
+
+        if (UnitCode) {
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_issue',
+                    'UnitCode': UnitCode,
+                    'StyleNo': StyleNo,
+                    'OrderNo': OrderNo,
+                },
+                success: (response) => {
+                    // console.log(response)
+
+                    let IssueOptions = response['dropdown_issue']
+                    let RcvOptions = response['dropdown_rcv']
+
+                    let isMatchFound = false; // <- boolean for checking match
+
+                    let IssueDropdown = $('#issue_no');
+                    IssueDropdown.empty();
+                    IssueDropdown.append('<option value=""> Select an option </option>');
+
+                    IssueOptions.forEach(element => {
+                        const isSelected = (element['Issue_No'] === issueNo);
+                        if (isSelected) isMatchFound = true;
+
+                        IssueDropdown.append(
+                            `<option value="${element['Issue_No']}" ${isSelected ? 'selected' : ''}>${element['Issue_No']}</option>`
+                        );
+                    });
+
+                    if (isMatchFound) {
+                        update_dtls();
+                    }
+
+                    // let RcvDropdown = $('#rcv_code');
+                    // RcvDropdown.empty();
+                    // RcvDropdown.append('<option value=""> Select an option </option>');
+
+                    // RcvOptions.forEach(element => {
+                    //     RcvDropdown.append(
+                    //         `<option value="${element['Rcv_No']}">${element['Rcv_No']}</option>`
+                    //     );
+                    // })
+
+                },
+                error: (xhr, data, error) => {
+                    console.log('Unable to fetch issue data:', error);
+                }
+            });
+        }
+    };
+
+    // ----------------------- [ help to reselect the issueNo on Reload ] -----------------------
+    $(document).ready(function () {
+        // Get issue_no from URL at page load and store it in the global variable
+        const urlParams = new URLSearchParams(window.location.search);
+        issueNo = urlParams.get('issue_no');
+
+        // Set onchange event
+        $('#issue_no').on('change', function () {
+            window.location = "?issue_no=" + $('#issue_no').val();
+        });
+
+        if (issueNo) {
+            $('#form-save-btn')       
+                .addClass('opacity-50 pointer-events-none')
+                .prop('disabled', true);
+
+            $('#Details_btn')
+                .addClass('opacity-50 pointer-events-none')
+                .prop('disabled', true);
+        }
+        selectedIssue();
+
+    });
+
+// ----------- [ Input Field Auto Fill On Selecting Issue No ] ---------------------
+    const update_dtls = () => {
+        $.ajax({
+            url : '',
+            data: {
+                'call' : 'input_data',
+                'issue_no' :  $('#issue_no').val()
+            }, success : (response) => {
+                // console.log('response : ', response)
+                let result = response[0]
+                let Style_Dtls = response[0]['Details']
+
+                if (response && response.length > 0) {
+                    $('#issue_date').val(result['Issue_Date'])
+
+                    $('#unit_code option').each(function(){
+                        if($(this).val() == result['Unit_Code']){
+                            $(this).attr('selected',true)
+                        }
+                    })
+
+                    $('#vendor_code option').each(function(){
+                        if($(this).val() == result['Vendor_Code']){
+                            $(this).attr('selected',true)
+                        }
+                    })
+
+                    $('#issue_type option').each(function(){
+                        if($(this).val() == result['Issue_Type']){
+                            $(this).attr('selected',true)
+                        }
+                    })
+
+                    $('#process option').each(function(){
+                        if($(this).val() == result['Process_Id']){
+                            $(this).attr('selected',true)
+                        }
+                    })
+                    
+                    $('#challan_date').val(result['Challan_Date'])                    
+                    $('#challan_no').val(result['Challan_No'])                    
+                    $('#Eway_bill').val(result['EWayBill_No'])
+
+                    $('#style_no').val(result['Style_No']).trigger('change')                 
+
+                    $('.select-2').select2()
+                    $('.select2-search__field').prop('readonly', true);
+
+                    tr_head = `<tr class="text-black">
+                                    <th>#</th>
+                                    <th>Color</th>
+                                    <th>Sizes</th>
+                                    <th>Qty</th>
+                                    <th>Balance Qty</th>
+                                    <th>Issue Qty (Pcs)</th>
+                                    <th>Rate (Per Pcs)</th>
+                                    <th>Tax %</th>
+                                    <th>Total Amount</th>
+                                    <th>Net Amount</th>
+                                    <th>Status</th>
+                                </tr>`
+
+                    $("thead").html(tr_head);
+                    $('tbody').empty();
+
+
+
+                    let tr_row = "";
+
+                    Style_Dtls.forEach((row, index) => {           // 2️⃣ capture index here
+                    tr_row += `
+                        <tr>
+                        <td class="font-semibold !px-2">${index + 1}</td>
+
+                        <td class="font-semibold">
+                            <input type="text" class="bg-transparent w-full focus:outline-none px-2" name="color_${index}" 
+                                id="color_${index}" value="${row.Color}" readonly>
+                        </td>
+
+                        <td class="font-semibold">
+                            <input type="text" class="bg-transparent w-full focus:outline-none px-2" name="size_${index}"
+                                id="size_${index}" value="${row.Size}" readonly>
+                        </td>
+
+                        <td class="font-semibold">
+                            <input type="text" class="bg-transparent w-full focus:outline-none px-2" id="qty_${index}" 
+                                name="qty_${index}" value="${row.Qty}" readonly>
+                        </td>
+
+                        <td class="font-semibold">
+                            <input type="text" class="bg-transparent w-full focus:outline-none px-2" name="balance_qty_${index}"
+                                id="balance_qty_${index}" value="${row.Bal_Qty}" readonly>
+                        </td>
+
+                        <td class="bg-yellow-100">
+                            <input type="number" class="bg-transparent w-full" id="issue_qty_${index}" name="issue_qty_${index}"
+                                value="${row.Issue_Qty}" readonly>
+                        </td>
+
+                        <td class="bg-yellow-100">
+                            <input type="number" class="bg-transparent w-full" id="rate_${index}" name="rate_${index}"
+                                value="${row.Rate}" readonly>
+                        </td>
+
+                        <td class="bg-yellow-100">
+                            <input type="number" class="bg-transparent w-full" id="tax_${index}" name="tax_${index}"
+                                value="${row.Tax_Perc}" readonly>
+                        </td>
+
+                        <td class="bg-green-100">
+                            <input type="text" class="bg-transparent w-full focus:outline-none" id="total_amount_${index}"
+                                name="total_amount_${index}" value="${row.Total_Amount}" readonly>
+                        </td>
+
+                        <td class="bg-green-100">
+                            <input type="text" class="bg-transparent w-full focus:outline-none" id="net_amount_${index}"
+                                name="net_amount_${index}" value="${row.Net_Amount}" readonly>
+                        </td>
+
+                        <td>
+                            <input type="checkbox" name="active_${index}" id="active_${index}" ${row.Active ? "checked" : ""}>
+                        </td>
+                        </tr>`;
+                    });
+
+                    $("tbody").html(tr_row);
+                }
+
+            }, error : (xhr,data,error) => {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+// ------------ Form Save Validation ----------------------
+    const updateUnitText = () => {
+        var select = document.getElementById("unit_code");
+        var text = select.options[select.selectedIndex].text;
+        document.getElementById("unit_name").value = text;
+    }
+
+    $('#form-save-btn').on('click',function(){
+        var challan_date = $("#challan_date").val()
+        var challan_no = $("#challan_no").val()
+        var buyer_code = $("#buyer_code").val()
+        var style_no = $("#style_no").val()
+        var order_no = $("#order_no").val()
+
+        if (challan_date && challan_no){
+            if (buyer_code && style_no && order_no) {
+                $('input[type="submit"]').trigger('click')
+            } else {
+                alert('Kindly add the Style Details in the table to save properly')
+            }
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+</script>
+{% endblock extraJs %}

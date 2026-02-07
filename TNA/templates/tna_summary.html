@@ -1,0 +1,617 @@
+{% extends './base/base.html' %}
+{% load custom_filters %}
+{% block Title %} TNA | Fit TNA Summary {% endblock Title %} 
+{% block pageName %} Fit TNA Summary {% endblock pageName %}
+
+{% block titleRight %}
+
+    <div class="flex flex-wrap sm:text-sm">
+        <div class="p-1 sm:w-auto w-full">
+        <input type="checkbox" name="shipped_status" id="shipped_status" {% if request.GET.shipped_status == 'S' %} checked {% endif %}>
+        <label for="shipped_status" class="font-semibold"> Is Shipped :</label>
+    </div>
+
+    <input type="text" class="form-input hidden" name="cmt_person" id="cmt_person" value="{{ cmt_person.0.user_desg }}">
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>    
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="buyer">Buyer :</label>
+        <select name="buyer" id="buyer" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+                <option value="{{ row.buyer_code }}" {% if request.GET.buyer == row.buyer_code %} selected {% endif %}>{{ row.buyer_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+
+{% endblock titleRight %}
+
+{% block thead %}
+<div class="flex gap-x-2 mb-2">
+    <div class="flex gap-x-2">
+        <div class="w-6 h-6 border border-1 border-black rounded-md" style="background-color: #FEF08A;"></div>
+        <span>Task Pending</span>
+        <div class="w-6 h-6 border border-1 border-black rounded-md" style="background-color: #FC8EAC;"></div>
+        <span>Planning Pending</span>
+    </div>
+</div>
+<tr>
+    <th>S No</th>
+    <th>Tna Code</th>
+    <th>Action</th>
+    <th>DGM</th>
+    <th>Buyer</th>
+    <th>Style</th>
+    <th>Order</th>
+    <th>INQ Code</th>
+    <th>Garment Pic</th>
+    <th>Order RCV Date</th>
+    <th>Ex Factory Date</th>
+    <!-- <th>File Handover Date</th> -->
+    <!-- <th>PCD Date</th> -->
+    <th>Order Qty</th>
+    <th>Lead Time</th>
+    <th>Merchant Comment</th>
+    <th>PPC Comment</th>
+    {% for header in thead|slice:"1:" %}
+        <th class="activity-name">
+            {{ header }}
+        </th>
+    {% endfor %}
+</tr>
+<tr class="p-0">
+    {% for i in search_indices %}
+        <th>
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+
+{% block tbody %}
+{% for row in result %}
+<tr>
+    <td>{{ forloop.counter }}</td>
+    <td>
+        {% if row.Tna_code is not None %}
+            {{ row.Tna_code }}
+        {% endif %}
+    </td>
+    <td>
+        <a href="/tna/fit_tna/?Style={{ row.Style }}&Order_no={{ row.Order}}&buyer_code={{ row.Buyer_Code }}" target="_blank" class="btn btn-xs text-blue-900 font-bold bg-sky-100 hover:bg-sky-200 text-xs">
+            {% if row.Tna_code is not None %}    
+                Update
+            {% else %}
+                Add
+            {% endif %}
+        </a>
+    </td>
+    <td>{{ row.DGM|default:"Not Available" }}</td>
+    <td>{{ row.Buyer|truncate_chars }}</td>
+    <td>{{ row.Style }}</td>
+    <td>{{ row.Order }}</td>
+    <td>{{ row.INQ_Code }}</td>
+    <td>
+        {% if row.Garment_Pic %}
+            <a href="/media/{{ row.Garment_Pic }}" target="_blank">
+                <img src="/media/{{ row.Garment_Pic }}" alt="Garment Pic" class="object-cover" style="width:100px;height:50px;">
+            </a>
+        {% endif %}
+    </td>
+    <td>{{ row.Order_RCV_Date|date:"d-M-y" }}</td>
+    <td>{{ row.Ex_Factory_Date|date:"d-M-y" }}</td>
+    <!-- <td> Date </td>
+    <td>{{ row.PCD_Date|date:"d-M-y" }}</td> -->
+    <td>{{ row.Order_Qty|indian_format }}</td>
+    <td>
+        {{row.Lead_Time}}
+    </td>
+    <td onclick="ShowModal('{{row.Tna_code}}')" class="cursor-pointer merchant-person">
+        {% if row.Merchant_Comment is none %}
+            <i class="fa-regular fa-comment"></i>
+        {% else %}
+            {{ row.Merchant_Comment }}
+        {% endif %}
+    </td>
+    <td onclick="ShowModal('{{row.Tna_code}}')" class="cursor-pointer ppc-person">
+        {% if row.PPC_Comment is none %}
+            <i class="fa-regular fa-comment"></i>
+        {% else %}
+            {{ row.PPC_Comment }}
+        {% endif %}
+    </td>
+
+    {% comment %}
+        {% for value in row.data %}
+            <td {% if not value.Actual_Date %} style="background-color: #FEF08A;" {% endif %}>
+                {% if value.Plan_Date %}
+                    <p><span class="text-red-600">Plan Date:</span> {{ value.Plan_Date|date:"d-M-y" }}</p>
+                    <p><span class="text-cyan-400">Actual Date:</span> {{ value.Actual_Date|date:"d-M-y"|default:"" }}</p>
+                    <p><span class="text-blue-500">Diff Days:</span>{{ value.Diff_Days|default:''}}</p>
+                    <p><a href="/media/{{ value.Attachment }}" class="text-cyan-500 underline">{{ value.Attachment|default:'' }}</a></p>
+                {% else %}
+                    <p>NA</p>
+                {% endif %}
+            </td>
+        {% endfor %}
+    {% endcomment %}
+    
+    {% for value in row.data|slice:"1:" %}
+        <td {% if not value.Actual_Date and row.Tna_code %} style="background-color: #FEF08A;" {% endif %}>
+            {% if value.Plan_Date %}
+                <p><span class="text-red-600">Plan Date :</span> {{ value.Plan_Date|date:"d-M-y" }}</p>
+                <p><span class="text-cyan-400">Actual Date :</span> {{ value.Actual_Date|date:"d-M-y"|default:"" }}</p>
+                {% if value.Is_Approved %}
+                    <p><span class="text-orange-500">Status : </span>Fit Approved</p>
+                {% endif %}
+                <!-- <p><span class="text-blue-500">Diff Days: </span>{{ value.Diff_Days|default_if_none:"" }}</p> -->
+                <p><span class="text-blue-500">Diff Days : </span>
+                    {% if value.Diff_Days > 0 %}
+                    <span class="text-green-500 font-bold">{{ value.Diff_Days }}</span>
+                    {% elif value.Diff_Days < 0 %}
+                    <span class="text-red-500 font-bold">{{ value.Diff_Days }}</span>
+                    {% else %}
+                    <span class="text-black font-bold">{{ value.Diff_Days|default_if_none:"" }}</span>
+                    {% endif %}
+                </p>
+                <p><a href="/media/{{ value.Attachment }}" class="text-cyan-500 underline" target="_blank">{{ value.Attachment|default:'' }}</a></p>
+            {% else %}
+                <p>NA</p>
+            {% endif %}
+        </td>
+    {% endfor %}
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraHtml %}
+<!-- Modal -->
+<div id="modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white p-6 w-full max-w-4xl rounded-lg mx-4 sm:mx-6 md:mx-auto">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg sm:text-xl font-semibold">Fit Tna Comment</h2>
+            <label id="closeModalBtn" class="text-gray-500 hover:text-gray-700 focus:outline-none cursor-pointer" onclick="closeModalBtn()">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </label>
+        </div>
+
+        <!-- Form Content -->
+        <input type="submit" class="modal" value="Submit">
+        <div id="formContent" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <!-- Row 1 -->
+            <div>
+                <label for="tna-code" class="block text-sm font-medium text-gray-700">TNA CODE</label>
+                <input type="text" id="tna-code" name="md_tna_code" class="mt-1 p-2 w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" readonly />
+            </div>
+            <div>
+                <!-- <label for="cbr-code" class="block text-sm font-medium text-gray-700">CBR CODE</label> -->
+                <label for="inq_Code" class="block text-sm font-medium text-gray-700">INQ CODE</label>
+                <!-- <input type="text" id="cbr-code" name='md_cbr_code'class="mt-1 p-2 w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" readonly /> -->
+                <input type="text" id="inq_Code" name='md_inq_code'class="mt-1 p-2 w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" readonly />
+            </div>
+            <div>
+                <label for="md_order" class="block text-sm font-medium text-gray-700">Order No</label>
+                <input type="text" id="md_order" name="md_order" class="mt-1 p-2 w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" readonly />
+            </div>
+            <!-- Row 2 -->
+            <div>
+                <label for="buyer-modal" class="block text-sm font-medium text-gray-700">Buyer</label>
+                <input type="text" id="buyer-modal" class="mt-1 p-2 w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" readonly />
+            </div>
+            <div>
+                <label for="style" class="block text-sm font-medium text-gray-700">Style</label>
+                <input type="text" id="style" class="mt-1 p-2 w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" readonly />
+            </div>
+            <div>
+                <label for="activity" class="block text-sm font-medium text-gray-700">Activity</label>
+                <select id="activity" name="activity" class="mt-1 p-2 w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" onchange="SubActivities()">
+                    <option value="">Select</option>
+                </select>
+            </div>
+            <!-- Row 3 -->
+            <div>
+                <label for="sub-activity" class="block text-sm font-medium text-gray-700">Sub Activity</label>
+                <select id="sub-activity" name="md_sub_activity" class="mt-1 p-2 w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option>Select</option>
+                </select>
+            </div>
+            <div class="md:col-span-2">
+                <label for="comments" class="block text-sm font-medium text-gray-700">Comments</label>
+                <textarea id="comments" name="md_comment" class="mt-1 p-2 w-full border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" rows="3"></textarea>
+            </div>
+        </div>
+
+        <!-- Saved Comments Table Content -->
+        <div id="tableContent" class="hidden">
+            <div class="overflow-x-auto">
+                <div class="max-h-64 overflow-y-auto border">
+                    <table class="min-w-full table-auto border-collapse" id="tna-modal-table">
+                        <thead>
+                            <tr class="bg-gray-200">
+                                <th class="px-4 py-2 border">S No</th>
+                                <th class="px-4 py-2 border">Activity</th>
+                                <th class="px-4 py-2 border">Sub Activity</th>
+                                <th class="px-4 py-2 border">Comments</th>
+                                <th class="px-4 py-2 border">Comment By</th>
+                                <th class="px-4 py-2 border">Comment Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data Rows Will Be Appended Here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+
+        <!-- Modal Footer with buttons -->
+        <div class="flex flex-wrap justify-between items-center mt-4">
+            <label id="toggleViewBtn" class="bg-blue-500 text-white px-4 py-2 rounded-md focus:outline-none hover:bg-blue-600" onclick="toggleModal()">
+                Show Comments Table
+            </label>
+            <label class="bg-blue-500 text-white px-4 py-2 rounded-md focus:outline-none hover:bg-blue-600 cursor-pointer" id="comment-save-btn">
+                Save
+            </label>
+        </div>
+    </div>
+</div>
+
+<style>
+thead th {
+    white-space: normal;
+    word-wrap: break-word;
+    text-align: center;
+}
+
+thead th br {
+    margin: 0;  
+}
+
+.disable {
+    pointer-events: none;  /* Disable interaction */
+    cursor: not-allowed;   /* Change cursor to indicate it's not clickable */
+    opacity: 0.5;          /* Optionally, dim the element */
+}
+
+.pending-planning {
+    background-color: #FC8EAC !important;
+}
+
+</style>
+{% endblock extraHtml %}
+
+{% block extraJs %}
+<script>
+    // new DataTable('#example', {
+    //     ordering: true,  // Enables sorting for all columns
+    //     scrollX: true, // Enables horizontal scrolling
+    //     scrollY: '400px',
+    //     dom: '<"top"lB>rt<"bottom"ip>',
+    //     buttons: ['excel'],
+    //     lengthMenu: [15, 25, 100, { label: "All", value: -1 }],
+    //     "rowCallback": function(row, data, index) {
+
+    //         if (data[1] === '') {
+    //             $(row).addClass('pending-planning');
+    //         }
+    //     },
+    //     initComplete: function() {
+    //         // Apply the search for each column
+    //         this.api().columns().every(function() {
+    //             var that = this;
+
+    //             // Select the search input in the second header row
+    //             $('input', this.header()).on('keyup change clear', function() {
+    //                 if (that.search() !== this.value) {
+    //                     that
+    //                         .search(this.value)
+    //                         .draw();
+    //                 }
+    //             });
+    //         });
+    //     }
+    // });
+
+
+    // Datatable Function 
+    $(document).ready(function() {
+        let isLargeScreen = window.innerWidth >= 1500;
+
+        table = $('#example').DataTable({
+            scrollX: true,
+            dom: '<"top flex justify-between items-center p-2"<"left-section"l><"right-section flex gap-2"fB>>rt<"bottom"ip>',
+            scrollY: "400px",       // Set the height for the vertical scroll (adjust as needed)
+            scrollCollapse: true,
+            // buttons: [
+            //     {
+            //         extend: 'excelHtml5',
+            //         title: 'Design Report',
+            //         exportOptions: {
+            //             format: {
+            //                 body: function (data, row, column, node) {
+            //                     const $node = $(node);
+
+            //                     // Collect all input values (if any)
+            //                     let inputs = $node.find('input').not('hidden')
+            //                     if (inputs.length) {
+            //                         let values = [];
+            //                         inputs.each(function () {
+            //                             values.push($(this).val());
+            //                         });
+            //                         return values.join(', ');
+            //                     }
+
+            //                     // If no input, return the cell text
+            //                     return $node.text().trim();
+            //                 }
+            //             },
+            //         }
+            //     }
+            // ],
+            // buttons: ['excel'],
+            buttons: [
+                {
+                    extend: 'excelHtml5',
+                    title: 'Design Report',
+                    exportOptions: {
+                        columns: ':visible',
+                        format: {
+                            header: function (data, columnIdx) {
+                                // Force Excel export to take header text from the original table
+                                return $('#example thead tr:eq(0) th').eq(columnIdx).text().trim();
+                            },
+                            body: function (data, row, column, node) {
+                                return $(node).text().trim();
+                            }
+                        }
+                    }
+                }
+            ],
+
+            "pageLength": 10,
+            "lengthMenu": [[10, 20, 50, -1], [10, 20, 50, "All"]],
+            "rowCallback": function(row, data, index) {
+                if (data[1] === '') {
+                    $(row).addClass('pending-planning');
+                }
+            },
+            ordering: false,
+            fixedHeader: true,
+            fixedColumns: isLargeScreen ? { leftColumns: 10 } : false,
+            initComplete: function() {
+                // Apply the search for each column
+                this.api().columns().every(function() {
+                    var that = this;
+
+                    $('input', this.header()).on('keyup change clear', function() {
+                        if (that.search() !== this.value) {
+                            that
+                                .search(this.value)
+                                .draw();
+                        }
+                    });
+                });
+            }
+        });
+    });
+
+    // window.onload = function() {
+    //     // Select all 'th' elements within the 'thead' section
+    //     const thElements = document.querySelectorAll('thead th');
+
+    //     // Loop through each 'th' and add a line break between the Activity_Name and Sub_Activity_Name
+    //     thElements.forEach(th => {
+    //         const content = th.innerHTML.trim();
+
+    //         // Check if the content contains both Activity_Name and Sub_Activity_Name in parentheses
+    //         if (content.includes('(') && content.includes(')')) {
+    //             // Split the content into two parts: before the '(' and after the '('
+    //             const parts = content.split('(');
+    //             if (parts.length > 1) {
+    //                 const activity = parts[0].trim(); // Activity name before '('
+    //                 const subActivity = `(${parts[1]}`.trim(); // Sub-activity with parentheses
+                    
+    //                 // Insert a line break only between Activity Name and the Parentheses (Sub-Activity)
+    //                 th.innerHTML = `${activity}<br>${subActivity}`;
+    //             }
+    //         }
+    //     });
+    // };
+
+
+    function ShowModal(tna_code){
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_comments',
+                'tna_code': tna_code
+            },success: function(response){
+                if(response){
+                    var InputData = response.input_data[0]
+                    const modal = $('#modal')
+                    modal.removeClass('hidden')
+
+                    $('#tna-code').val(InputData.tna_code)
+                    // $('#cbr-code').val(InputData.cbr_code)
+                    $('#inq_Code').val(InputData.inq_code)
+                    $('#md_order').val(InputData.order_no)
+                    $('#buyer-modal').val(InputData.buyer_code__buyer_name)
+                    $('#style').val(InputData.style_no)
+
+                    var activity = $('#activity')
+                    activity.empty()
+                    activity.append(new Option('Select',''))
+                    response.activites.forEach(function(item){
+                        activity.append(new Option(item.activity_name,item.activity_id))
+                    })
+
+                     // Populate comments table
+                    var tableBody = $('#tna-modal-table tbody');
+                    tableBody.empty(); // Clear previous table rows
+                    if (response.comments && response.comments.length > 0) {
+                        response.comments.forEach((comment, index) => {
+                            var row = `
+                                <tr>
+                                    <td class="px-4 py-2 border">${index + 1}</td>
+                                    <td class="px-4 py-2 border">${comment.activity__activity_name || ''}</td>
+                                    <td class="px-4 py-2 border">${comment.sub_activity__sub_activity_name || ''}</td>
+                                    <td class="px-4 py-2 border">${comment.comment || ''}</td>
+                                    <td class="px-4 py-2 border">${comment.entry_by__empname || ''}</td>
+                                    <td class="px-4 py-2 border">${new Date(comment.entry_date).toLocaleString() || ''}</td>
+                                </tr>`;
+                            tableBody.append(row);
+                        });
+                    } else {
+                        // No comments available
+                        tableBody.append(`
+                            <tr>
+                                <td colspan="6" class="px-4 py-2 border text-center text-gray-500">
+                                    No comments available.
+                                </td>
+                            </tr>
+                        `);
+                    }
+                }
+            },error: function(xhr,data,error){
+                console.log("Alert Unable to Show Modal",error)
+            }
+        })
+    }
+
+    function SubActivities(){
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_Subactivity',
+                'activity': $('#activity').val()
+            },success: function(response){
+
+                var subactivity = $('#sub-activity')
+                subactivity.empty()
+                subactivity.append(new Option('Select',''))
+
+                response.forEach(function(item){
+                    subactivity.append(new Option(item.sub_activity_name, item.sub_activity_id))
+                })
+
+            },error: function(xhr,data,error){
+                console.log("Unable to Fetch the Sub Activities",error)
+            }
+        })
+    }
+
+    $('#comment-save-btn').click(function(){
+        const Tna_Code = $('#tna-code').val()
+        // const Cbr = $('#cbr-code').val()
+        const Cbr = $('#inq_Code').val()
+        const order = $('#md_order').val()
+        const activity = $('#activity').val()
+        const sub_Activity = $('#sub-activity').val()
+        const comment = $('#comments').val()
+        const loggedPerson = $('#cmt_person').val() 
+        const commentPerson = loggedPerson === 'MERCHANT' ? 'M' : 'P';
+
+        if (Tna_Code && Cbr && order && activity && sub_Activity && loggedPerson){
+            $('input[type="submit"].modal').trigger('click');
+        }else{
+            alert('Kindly fill the data properly')
+        }
+    })
+
+    function closeModalBtn(){
+        const modal = $('#modal')
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        modal.addClass('hidden')
+
+    }
+    function toggleModal() {
+        const toggleViewBtn = document.getElementById('toggleViewBtn');
+        const formContent = document.getElementById('formContent');
+        const tableContent = document.getElementById('tableContent');
+
+        // Ensure all required elements exist
+        if (!toggleViewBtn || !formContent || !tableContent) {
+            console.error('Missing required elements for toggleModal functionality.');
+            return;
+        }
+
+        // Toggle between form and table views
+        const isFormHidden = formContent.classList.contains('hidden');
+        formContent.classList.toggle('hidden', !isFormHidden); // Show form if hidden
+        tableContent.classList.toggle('hidden', isFormHidden); // Hide table if form is shown
+        toggleViewBtn.textContent = isFormHidden ? 'Show Comments Table' : 'Show Comment Form';
+    }
+
+
+    // // Modal handling as before
+    // const modal = document.getElementById('modal');
+    // const formContent = document.getElementById('formContent');
+    // const tableContent = document.getElementById('tableContent');
+    // const toggleViewBtn = document.getElementById('toggleViewBtn');
+    // const closeModalBtn = document.getElementById('closeModalBtn');
+    // const openModalBtn = document.getElementById('openModalBtn');
+
+    // openModalBtn.addEventListener('click', () => modal.classList.remove('hidden'));
+    // closeModalBtn.addEventListener('click', () => modal.classList.add('hidden'));
+    // window.addEventListener('click', (e) => {
+    //     if (e.target === modal) modal.classList.add('hidden');
+    // });
+
+    // toggleViewBtn.addEventListener('click', () => {
+    //     const isFormHidden = formContent.classList.contains('hidden');
+    //     formContent.classList.toggle('hidden', !isFormHidden);
+    //     tableContent.classList.toggle('hidden', isFormHidden);
+    //     toggleViewBtn.textContent = isFormHidden ? 'Show Comments Table' : 'Show Comment Form';
+    // });
+
+    // function to send the the selected option into url 
+    $(document).ready(function() { 
+        // Handle the click event for the search button
+        $('#go-btn').click(function(){
+            const shipped_status = $('#shipped_status').prop('checked') ? 'S' : 'I';
+            from_date = $('#from_date').val();
+            to_date = $('#to_date').val();
+            buyer = $('#buyer').val();
+            if (from_date && to_date && buyer) {
+                // window.location = ""+"?from_date="+from_date+'&to_date='+to_date+'&buyer='+buyer
+                window.location = `?from_date=${from_date}&to_date=${to_date}&buyer=${buyer}&shipped_status=${shipped_status}`;
+            } else {
+                alert('Select all the Searching Filters.');
+            }
+        });
+
+        // Handle the logic for disabling elements based on cmt_person value
+        var cmt_person = $('#cmt_person').val();
+        // console.log(cmt_person);  // Debugging log
+
+        if(cmt_person == 'MERCHANT') {
+            $('.ppc-person').addClass('disable');
+        } else if(cmt_person == 'PPC') {
+            $('.merchant-person').addClass('disable');
+        } else if(cmt_person == 'Developer' || cmt_person == 'admin') {
+
+        } else {
+            $('.ppc-person').addClass('disable');
+            $('.merchant-person').addClass('disable');
+
+        }
+    });
+</script>
+{% endblock extraJs %}

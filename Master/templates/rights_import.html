@@ -1,0 +1,229 @@
+{% extends './base/base_ppm_report.html' %}
+{% load custom_filters %}
+{% block Title %} Master | Rights Migration {% endblock Title %}
+{% block pageName %} Rights Migration {% endblock pageName %}
+
+{% block label %} Basics {% endblock label %}
+{% block label_1 %} Buyer {% endblock label_1 %}
+{% block label_2 %} Special Rights {% endblock label_2 %}
+
+{% block primary_export %} PRINT {% endblock primary_export %}
+
+{% block bodyContent %}
+
+    <div class="flex flex-col md:flex-row justify-start gap-4 px-4 py-2 w-full md:w-1/3">
+
+        <input type="text" id="row_count" name="row_count" class="hidden" value="{{ formatted_result|length }}">
+
+        <!-- From Dropdown -->
+        <div class="w-full md:flex-1">
+            <label for="import_from" class="block text-sm font-semibold text-black px-2">Import User</label>
+            <select id="import_from" name="import_from" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 select-2">
+                <option value="">Select an option</option>
+                {% for row in dropdown_emp %}
+                    <option value="{{ row.empcode }}" {% if row.empcode == request.GET.import_from %} selected {% endif  %}>{{ row.empname }} [ {{ row.empcode }} ]</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Swap Icon -->
+        <div class="flex justify-center items-center">
+            <div class="w-10 h-10 flex items-center justify-center bg-blue-100 text-blue-600 rounded-full transform transition-transform duration-300 md:rotate-0 rotate-90">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h13M4 7l3-3m-3 3l3 3M20 17H7m13 0l-3-3m3 3l-3 3" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- To Dropdown -->
+        <div class="w-full md:flex-1">
+            <label for="transfer_to" class="block text-sm font-semibold text-black px-2">Transfer To</label>
+            <select id="transfer_to" name="transfer_to" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 select-2">
+                <option value="">Select an option</option>
+                {% for row in dropdown_emp %}
+                    <option value="{{ row.empcode }}" {% if row.empcode == request.GET.transfer_to %} selected {% endif  %}>{{ row.empname }} [ {{ row.empcode }} ]</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mt-6">
+            <label class="bg-blue-400 text-white font-bold px-4 py-0.5 rounded hover:bg-blue-600" id="go-btn">
+                Show
+            </label>
+        </div>
+    </div>
+
+
+{% endblock bodyContent %}
+
+{% block tbody %}
+
+{% for row in formatted_result %}
+    {% with grandparent_counter=forloop.counter %}
+    
+        <!-- Grandparent Menu -->
+        <tr class="bg-slate-300 text-blue-900 font-bold text-lg shadow sticky top-0 z-10">
+            <td class="px-4 py-1 border-t border-gray-300">
+                📦 {{ grandparent_counter }}. {{ row.menu_name }}
+                <input type="text" name="grandparent_{{ grandparent_counter }}" class="hidden" value="{{ row.menu_code }}">
+            </td>
+
+            <td class="text-right px-2">
+                <input type="checkbox" name="main_menu_checked_{{ grandparent_counter }}" class="accent-blue-600 rounded border-gray-300 shadow-sm" checked> INCLUDE
+            </td>
+        </tr>
+
+        <tr>
+            <td>
+                <input type="text" name="parent_count_{{ grandparent_counter }}" class="hidden" value="{{ row.main_menus|length }}">
+            </td>
+        </tr>
+
+        {% for parent in row.main_menus %}
+            {% with parent_counter=forloop.counter %}
+                <!-- Parent Menu -->
+                <tr class="bg-slate-100 text-gray-900 font-semibold">
+
+                    <td class="pl-8 py-2 border border-gray-400">
+                        {% if not parent.Permissions %} <input type="text" name="notscreen_{{ grandparent_counter }}_{{ parent_counter }}" class="hidden" value="YES"> {% endif %}
+                        
+                        📁 {{ grandparent_counter }}.{{ parent_counter }} {{ parent.menu_name }}
+                        <input type="text" name="parent_{{ grandparent_counter }}_{{ parent_counter }}" class="hidden" value="{{ parent.menu_code }}">
+                    </td>
+
+                    <td class="py-2 px-2 border border-gray-400">
+                        {%  if parent.Permissions %}
+                            <div class="flex flex-wrap gap-2 items-center">
+                                {% for perm in parent.Permissions %}
+                                    <label class="inline-flex items-center space-x-1">
+                                        <input type="checkbox" name="parent_right_{{ grandparent_counter }}_{{ parent_counter }}_{{ forloop.counter }}" class="accent-green-600 rounded border-gray-300 shadow-sm" checked>
+                                        <span class="text-sm">{{ perm.Perm_Name }}</span>
+
+                                        <input type="text" name="parent_id_{{ grandparent_counter }}_{{ parent_counter }}_{{ forloop.counter }}" class="hidden" value="{{ perm.Perm_Code }}">
+                                    </label>
+                                {% endfor %}
+                                <!-- <label class="ml-2 inline-flex items-center space-x-1">
+                                    <input type="checkbox"  class="accent-green-600 rounded border-gray-300 shadow-sm">
+                                    <span class="text-sm text-green-700">ALL</span>
+                                </label> -->
+                            </div>
+                        {% else %}
+                            <input type="checkbox" name="sub_menu_checked_{{ grandparent_counter }}_{{ parent_counter }}" class="accent-blue-600 rounded border-gray-300 shadow-sm" checked> INCLUDE
+                        {% endif %}
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>
+                        <input type="text" name="child_{{ grandparent_counter }}_{{ parent_counter }}" class="hidden" value="{{ parent.menu|length }}">
+                    </td>
+                </tr>
+                {% for child in parent.menu %}
+                    {% with child_counter=forloop.counter %}
+                        <!-- Child Menu -->
+                        <tr class="bg-white">
+
+                            <td class="pl-14 py-2 border border-gray-300">
+                                🧾 {{ grandparent_counter }}.{{ parent_counter }}.{{ child_counter }} {{ child.menu_name }}
+                                <input type="text" name="child_{{ grandparent_counter }}_{{ parent_counter }}_{{ child_counter }}" class="hidden" value="{{ child.menu_code }}">
+                                {% if not child.Permissions %} <input type="text" name="notscreen_{{ grandparent_counter }}_{{ parent_counter }}_{{ child_counter }}" class="hidden" value="YES"> {% endif %}
+                            </td>
+                            
+                            <td class="py-2 px-2 border border-gray-300 {% if not child.Permissions %}text-right{% endif %}">
+                                {% if child.Permissions %}
+                                    <div class="flex flex-wrap gap-2 items-center">
+                                        {% for perm in child.Permissions %}
+                                            <label class="inline-flex items-center space-x-1">
+                                                <input type="checkbox" name="child_right_{{ grandparent_counter }}_{{ parent_counter }}_{{ child_counter }}_{{ forloop.counter }}" class="accent-green-600 rounded border-gray-300 shadow-sm" checked>
+                                                <span class="text-sm">{{ perm.Perm_Name }}</span>
+                                                <input type="text" name="child_id_{{ grandparent_counter }}_{{ parent_counter }}_{{ child_counter }}_{{ forloop.counter }}" class="hidden" value="{{ perm.Perm_Code }}">
+                                            </label>
+                                        {% endfor %}
+                                        <!-- <label class="ml-2 inline-flex items-center space-x-1">
+                                            <input type="checkbox"  class="accent-green-600 rounded border-gray-300 shadow-sm">
+                                            <span class="text-sm text-green-700">ALL</span>
+                                        </label> -->
+                                    </div>
+                                {% else %}
+                                    <span class="text-red-500 italic">Sub Menu</span>
+                                    <input type="checkbox" name="inner_sub_menu_{{ grandparent_counter }}_{{ parent_counter }}_{{ child_counter }}" class="accent-blue-600 rounded border-gray-300 shadow-sm" checked> INCLUDE
+                                {% endif %}
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td>
+                                <input type="text" name="subchild_count_{{ grandparent_counter }}_{{ parent_counter }}_{{ child_counter }}" class="hidden" value="{{ child.submenu|length }}">
+                            </td>
+                        </tr>
+
+                        {% if child.submenu %}
+                            {% for subchild in child.submenu %}
+                                {% with subchild_counter=forloop.counter %}
+                                    <!-- Sub-child Menu -->
+                                    <tr class="bg-gray-50">
+
+                                        <td class="pl-20 py-2 border border-gray-300 text-sm">
+                                            📄 {{ subchild.menu_name }}
+                                            <input type="text" name="subchild_{{ grandparent_counter }}_{{ parent_counter }}_{{ child_counter }}_{{ subchild_counter }}" class="hidden" value="{{ subchild.menu_code }}">
+
+                                            {% if not subchild.Permissions %} <input type="text" name="notscreen_{{ grandparent_counter }}_{{ parent_counter }}_{{ child_counter }}_{{ forloop.counter }}" class="hidden" value="YES"> {% endif %}
+                                        </td>
+
+                                        <td class="py-2 px-2 border border-gray-300">
+                                            {% if subchild.Permissions %}
+                                                <div class="flex flex-wrap gap-2 items-center">
+                                                    {% for perm in subchild.Permissions %}
+                                                        <label class="inline-flex items-center space-x-1">
+                                                            <input type="checkbox" name="subchild_right_{{ grandparent_counter }}_{{ parent_counter }}_{{ child_counter }}_{{ subchild_counter }}_{{ forloop.counter }}" class="accent-green-600 rounded border-gray-300 shadow-sm" checked>
+                                                            <span class="text-sm">{{ perm.Perm_Name }}</span>
+
+                                                            <input type="text" name="subchild_id_{{ grandparent_counter }}_{{ parent_counter }}_{{ child_counter }}_{{ subchild_counter }}_{{ forloop.counter }}" class="hidden" value="{{ perm.Perm_Code }}">
+                                                        </label>
+                                                    {% endfor %}
+                                                    <!-- <label class="ml-2 inline-flex items-center space-x-1">
+                                                        <input type="checkbox"  class="accent-green-500 rounded border-gray-300 shadow-sm">
+                                                        <span class="text-sm text-green-600">ALL</span>
+                                                    </label> -->
+                                                </div>
+                                            {% else %}
+                                                <span class="text-red-400 italic">No Permissions</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endwith %}
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                {% endfor %}
+            {% endwith %}
+        {% endfor %}
+    {% endwith %}
+{% endfor %}
+
+
+{% endblock tbody %}
+
+
+{% block extraJs %}
+<script>
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            window.location = ""+"?import_from="+$('#import_from').val()+'&transfer_to='+$('#transfer_to').val()
+        })
+    })
+
+    $('#form-save-btn').on('click',function(){
+        var import_from = $("#import_from").val()
+        var transfer_to = $("#transfer_to").val()
+        var row_count =$("#row_count").val()
+
+        if (import_from && transfer_to && row_count){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+</script>
+{% endblock extraJs %}

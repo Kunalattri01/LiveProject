@@ -1,0 +1,659 @@
+{% extends './base/base_ppm_report.html' %}
+{% load custom_filters %}
+{% block Title %} Management | Sampling Summary {% endblock Title %}
+{% block pageName %} Sampling Summary {% endblock pageName %}
+
+{% block label %} Summary {% endblock label %}
+{% block label_1 %} Detailed {% endblock label_1 %}
+
+{% block primary_export %} PRINT {% endblock primary_export %}
+
+{% block titleRight %}
+
+<style>
+    .left-border {
+        border-left: 3px solid #362f7f;
+    }
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+
+    <!-- Order Date From -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="from_date" class="font-semibold mr-2 whitespace-nowrap">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered w-full sm:w-auto" 
+        value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <!-- Order Date To -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="to_date" class="font-semibold mr-2 whitespace-nowrap">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered w-full sm:w-auto"
+        value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <!-- Buyer -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="buyer_code" class="font-semibold mr-2 whitespace-nowrap">Buyer :</label>
+        <select name="buyer_code" id="buyer_code" class="border rounded text-sm input-xs w-full sm:w-40">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyer %}
+                <option value="{{ row.buyer_code }}" {% if request.GET.buyer_code == row.buyer_code %} selected {% endif %}>{{ row.buyer_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Order Group -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="order_grp" class="font-semibold mr-2 whitespace-nowrap">Order Grp :</label>
+        <select name="order_grp" id="order_grp" class="border rounded text-sm input-xs w-full sm:w-40">
+            <option value="">Select an option</option>
+            {% for row in dropdown_orderGrp %}
+                <option value="{{ row.order_group_code }}" {% if request.GET.order_grp == row.order_group_code %} selected {% endif %}>{{ row.order_group_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Show Button -->
+    <div class="p-1 sm:w-auto w-full flex justify-end items-center">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1 w-full sm:w-auto" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+
+{% block thead %}
+<tr>
+    {% for row in tr_head %}
+        <th class="border border-black px-2 py-1">{{ row }}</th>
+    {% endfor %}
+</tr>
+
+<tr>
+    {% for row in tr_head %}
+        <th class="border border-black px-1 py-1 bg-blue-200">
+            <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+        </th>
+    {% endfor %}
+</tr>
+
+{% endblock thead %}
+
+{% block tbody %}
+    {% if ReportView == 'BuyerWise' %}
+        {% for row in report_data %}
+            <tr  class="{% if row.Is_Selected == 'YES' %} bg-green-100 {% elif not row.Is_Selected == 'YES' %}hover:bg-gray-200{% endif %} data-row">
+                <td class="px-2 py-0.5 border border-black">
+                    {{ forloop.counter }}
+                    
+                    {% if row.show_yellow %} <div class="p-0.5 bg-yellow-600 rounded-lg w-3 h-3"></div> {% endif %}
+                    {% if not row.Ready_Date and row.Target_Submission_Date < today %}
+                        <div class="p-0.5 bg-red-600 rounded-lg w-3 h-3"></div>
+                    {% elif row.Ready_Target_Date < row.Ready_Date %}
+                        <div class="p-0.5 bg-red-600 rounded-lg w-3 h-3"></div>
+                    {% endif %}
+                    {% if row.Ready_Date and not row.Courier_Date %} <div class="p-0.5 bg-blue-600 rounded-lg w-3 h-3"> </div> {% endif %}
+                    {% if row.Is_Selected == 'YES' and row.Selection_Date %} <div class="p-0.5 bg-orange-600 rounded-lg w-3 h-3"> </div> {% endif %} 
+                    {% if row.Ready_Date and row.Courier_Date and row.Tracking_No  %} <div class="p-0.5 bg-green-600 rounded-lg w-3 h-3"> </div> {% endif %}
+                    {% if not row.Ready_Date and not row.Courier_Date and not row.Is_Selected == 'YES' and not row.Tracking_No %} <div class="p-0.5 bg-cyan-600 rounded-lg w-3 h-3"> </div> {% endif %}
+                </td>
+                <td class="px-2 py-0.5 border border-black">
+                    {% if row.Final_Pic %}
+                        <img src="/media/{{ row.Final_Pic }}" alt="Image" loading="lazy" onclick="openModal('{{ row.Final_Pic }}', 'Final Garment Img')"
+                            class="h-14 w-auto mx-auto rounded border border-gray-400 cursor-pointer">
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td class="px-2 py-0.5 border border-black text-violet-600 font-semibold underline">
+                    <a href="#" onclick="updateURLWithDevCode('{{ row.Dev_Code }}')">{{ row.Dev_Code }}</a>
+                </td>
+                <td class="px-2 py-0.5 border border-black">{{ row.Buyer_Name|truncate_chars }}</td>
+                <td class="px-2 py-0.5 border border-black text-wrap">{{ row.Style_No }}</td>
+                <td class="px-2 py-0.5 border border-black text-wrap">{{ row.Existing_Style }}</td>
+                <td class="px-2 py-0.5 border border-black">{{ row.Grp_Name }}</td>
+                <td class="px-2 py-0.5 border border-black">{{ row.Design_Type }}</td>
+                <td class="px-2 py-0.5 border border-black">{{ row.Booking_Type }}</td>
+                <td class="px-2 py-0.5 border border-black">{{ row.Quantity }}</td>
+                <td class="px-2 py-0.5 border border-black">{{ row.Is_Selected }}</td>
+                <td class="px-2 py-0.5 border border-black">{{ row.Selection_Date|date:'d-M-y' }}</td>
+                <td class="px-2 py-0.5 border border-black bg-violet-100">{{ row.Program_Rcv_Date|date:'d-M-y' }}</td>
+                <td class="px-2 py-0.5 border border-black bg-yellow-100">{{ row.Target_Submission_Date|date:'d-M-y' }}</td>
+                <td class="px-2 py-0.5 border border-black bg-pink-100">{{ row.Ready_Target_Date|date:'d-M-y' }}</td>
+                <td class="px-2 py-0.5 border border-black bg-cyan-100">{{ row.Ready_Date|date:'d-M-y' }}</td>
+                <!-- <td class="px-2 py-0.5 border border-black">{{ row.Panel_Code }}</td> -->
+                <!-- <td class="px-2 py-0.5 border border-black">{{ row.Has_Counter }}</td> -->
+                <td class="px-2 py-0.5 border border-black">{{ row.Cloth_Source }}</td>
+                <td class="px-2 py-0.5 border border-black">{{ row.designer_names|truncate_chars }}</td>
+                <td class="px-2 py-0.5 border border-black">{{ row.EmpName|truncate_chars }}</td>
+                <td class="px-2 py-0.5 border border-black">{{ row.Entry_Date|date:'d-M-y' }}</td>
+            </tr>
+        {% endfor %}
+    
+    {% elif ReportView == 'MerchantWise' %}
+
+        {% for key, values in report_data.items %}
+
+            {% if not forloop.first %} <tr class="h-4"></tr> {% endif %}
+
+            <tr class="border border-gray-400">
+                <td class="py-1 px-2 bg-sky-200 text-lg font-bold rounded left-border sticky {% if key == 'Images' %}top-0{% else %} top-9 {% endif %} border border-gray-400" colspan="3"> 
+                    <div class="flex items-center justify-between w-full">
+                        <!-- Left-aligned -->
+                        <div class="flex-1 text-left">
+                            {{ forloop.counter }}. {{ key}}
+                        </div>
+
+                        <!-- Center-aligned -->
+                        {% if forloop.first %}
+                        <div class="flex-1 text-center bg-blue-800 px-3 rounded">
+                            <span class="text-white">
+                                {{ buyer_name }} <span class="text-black font-extrabold"> | </span> {{ style_no }} ( {{ Dev_Code }} ) <span class="text-black font-extrabold"> | </span> Selected : {{ is_selected }}
+                            </span>
+                        </div>
+                        {% endif %}
+
+                        <!-- Placeholder for right alignment (optional) -->
+                        <div class="flex-1"></div>
+                    </div>
+                </td>
+            </tr>
+
+            {% if not forloop.first %} <tr class="h-1"></tr> {% endif %}
+
+            {% if key != 'Images' and key != 'Process_Details' %}
+                
+                {% for row in values %}
+                    {% for key, value in row.items %}
+                        <tr>
+                            <td class="border border-black px-2 font-bold bg-yellow-100 w-1/6"> {{ forloop.counter }}. {{key}} </td>
+                            <td class="border border-black px-2 font-semibold
+                                {% if key == 'Selection' and row.Selection|slice:2 == 'NO' %} text-red-600 bg-red-100
+                                {% elif key == 'Selection' and row.Selection|slice:2 == 'YE' %} text-green-900 bg-green-100
+
+                                {% elif key == 'Target_Submission_Date' and row.Target_Submission_Date < current_date and not Courier_Date %} text-red-600 bg-red-100
+
+                                {% elif key == 'Ready_Target_Date' and row.Ready_Target_Date > Buyer_Submission_Date %} text-red-600 bg-red-100
+                                
+                                {% elif key == 'Ready_Date' and row.Ready_Date > row.Ready_Target_Date or key == 'Ready_Date' and row.Ready_Target_Date < current_date and not row.Ready_Date %} text-red-600 bg-red-100
+
+                                {% elif key == 'Courier' and Courier_Date > Buyer_Submission_Date or key == 'Courier' and Buyer_Submission_Date < current_date and not Courier_Date %} text-red-600 bg-red-100
+
+                                {% endif %} whitespace-normal" colspan="2"> 
+                                {% if value|date:"" != "" %}
+                                    {{ value|date:"d-M-y" }}
+                                {% else %}
+                                    {{ value|default:"-" }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+                
+            {% elif key == 'Process_Details' %}
+
+                <tr>
+                    <td class="border border-black px-2 font-bold bg-gray-200">Process</td>
+                    <td class="border border-black px-2 font-bold bg-gray-200">Send Date</td>
+                    <td class="border border-black px-2 font-bold bg-gray-200">Rcv Date</td>
+                </tr>
+
+                {% for row in values %}
+                    <tr>
+                        <td class="border border-black px-2 font-bold bg-yellow-100"> {{ forloop.counter }}.  {{ row.Process_Type }} </td>
+                        <td class="border border-black px-2 font-semibold"> {{ row.Send_Date|date:'d-M-y' }} </td>
+                        <td class="border border-black px-2 font-semibold"> {{ row.Rcv_Date|date:'d-M-y' }} </td>
+                    </tr>
+                {% endfor %}
+
+            {% elif key == 'Images' %}
+                <tr>
+                    <td colspan="3" class="p-2 sticky top-8 bg-white z-10">
+                        <div class="flex flex-wrap gap-4 justify-start items-start border py-0.5 border-gray-600">
+                            {% for img in values %}
+                                <div class="flex flex-col items-center px-2 border-l-2 border-black">
+                                    {% if img.path %}
+                                        <img src="/media/{{ img.path }}" alt="Image {{ forloop.counter }}" loading="lazy"
+                                            class="h-24 w-24 rounded border border-gray-400 shadow hover:scale-105 transition-transform duration-200 cursor-pointer"
+                                            onclick="openModal('{{ img.path }}', '{{ img.key }}')">
+                                    {% else %}
+                                        <div class="h-24 w-24 flex items-center justify-center bg-gray-100 text-gray-400 border border-gray-300 rounded">
+                                            No Image
+                                        </div>
+                                    {% endif %}
+                                    <span class="text-sm font-semibold text-blue-600 mt-1">{{ img.key }}</span>
+                                </div>
+                            {% endfor %}
+                            <div class="flex flex-col gap-1 w-full md:max-w-xl max-w-3xl" id="cmt_div">
+                                
+                                <textarea name="remarks" id="remarks" placeholder="Add Comments (if any)" rows="3" class="w-full px-4 py-3 
+                                        text-sm border rounded-xl shadow-sm border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500
+                                        focus:border-blue-500 resize-y transition" required></textarea>
+
+                                <div>
+                                    {% if 'W' in base_rights %}
+                                        <button type="submit" class="px-3 py-1 bg-yellow-400 rounded-md text-sm font-medium text-black 
+                                                hover:bg-yellow-500 transition-shadow shadow-sm hover:shadow-md">
+                                            Save
+                                        </button>
+                                    {% endif %}
+                                    <button type="button" class="px-3 py-1 bg-blue-200 rounded-md text-sm font-medium text-gray-700 
+                                            hover:bg-blue-300 transition-shadow shadow-sm hover:shadow-md" onclick="get_saved_cmts('{{request.GET.dev_code}}')">
+                                        Preview {% if saved_cmt_count %} <span class="bg-red-500 font-bold text-white px-2 rounded-lg">{{ saved_cmt_count }}</span> {% endif %}
+                                    </button> 
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+        enableColumnSearch('report_table')
+    })
+
+
+    // ---------------------------- Column Search ------------------------------
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+
+    // Close Img Modal
+    function closeModal(type) {
+        document.getElementById('imageModal').classList.add('hidden');
+        
+        // Optionally, clear the image source to free memory
+        const modalImage = document.getElementById('modal-image');
+        modalImage.src = ""; // Clear the image source
+    }
+
+
+    // Show Img Modal
+    function openModal(imagePath, title) {
+
+        const modalImage = document.getElementById('modal-image');
+        modalImage.src = "/media/" + imagePath; // Set the correct image path
+
+        document.getElementById('img-title').innerText = 'Garment ( ' + title + ' )'
+
+        // Show the modal
+        document.getElementById('imageModal').classList.remove('hidden');
+    }
+
+
+    // function to receive the saved comments
+    function get_saved_cmts(dev_code) {
+        $.ajax({
+            url: '',
+            data: {
+                'call' : 'get_Comments',
+                'dev_code' : dev_code
+            }, success: function (response) {
+                let saved_cmt = response.saved_cmt
+
+                let remark_table = document.getElementById('remarks_dtl_table');
+                remark_table.innerHTML = '';
+
+                let tr_Row = ''
+
+                if (saved_cmt && saved_cmt.length > 0) {
+
+                    saved_cmt.forEach((remark, index) => {
+
+                        tr_Row += `
+                            <tr class="hover:bg-gray-100">
+                                <td class="border border-gray-300 px-3 py-0.5 text-center">${index + 1}</td>
+                                <td class="border border-gray-300 px-3 py-0.5 text-center">${remark.Entry_ON}</td>
+                                <td class="border border-gray-300 px-3 py-0.5 text-center">${remark.EmpName}</td>
+                                <td class="border border-gray-300 px-3 py-0.5">${remark.Comment}</td>
+                            </tr>
+                        `
+                    });
+                } else {
+
+                    tr_Row += `
+                        <tr>
+                            <td colspan="4" class="text-center py-1 font-semibold">No remarks available</td>
+                        </tr>
+                    `
+                }
+
+                $('#remarks_dtl_table').html(tr_Row)
+
+                // Show the modal
+                document.getElementById('RemarksModal').classList.remove('hidden');
+
+            }, error: function(xhr, data, error) {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+
+    // Function to close the remarks modal 
+    function closeRemarksModal() {
+        document.getElementById('RemarksModal').classList.add('hidden');
+    }
+
+    
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            let from_date = $('#from_date').val();
+            let to_date = $('#to_date').val();
+            let buyer_code = $('#buyer_code').val();
+            let order_grp = $('#order_grp').val();
+
+            // Get current URL and params
+            let url = new URL(window.location.href);
+            let params = new URLSearchParams(url.search);
+
+            // Set or update the parameters
+            params.set('from_date', from_date);
+            params.set('to_date', to_date);
+            params.set('buyer_code', buyer_code);
+            params.set('order_grp', order_grp);
+
+            // Redirect with updated parameters
+            window.location.search = params.toString();
+        });
+
+        const ReportView = '{{ ReportView }}';
+        if (ReportView === 'MerchantWise') {
+            document.getElementById('primary_export').addEventListener('click', printRateTable);
+        } else {
+            document.getElementById('primary_export').addEventListener('click', excel_export);
+        }
+
+    });
+
+
+    // To get the result for a selected dev_code
+    function updateURLWithDevCode(devCode) {
+        const url = new URL(window.location.origin + "/management/sampling_summary/");
+        const currentParams = new URLSearchParams(window.location.search);
+
+        // Set or update 'dev_code' and 'view'
+        currentParams.set('dev_code', devCode);
+        currentParams.set('view', 'MerchantWise');
+
+        document.getElementById('second_label').click()
+
+        // Redirect with updated parameters
+        window.location.href = url.pathname + '?' + currentParams.toString();
+    }
+
+
+    function excel_export (){
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('call', 'get_excel');
+        
+        window.location.href = url.toString();  // Triggers file download
+    }
+
+
+    // ------------ [ Color Filters ] ----------------------------
+    function countAllStatuses() {
+        const rows = document.querySelectorAll('.data-row');
+
+        let countYellow = 0;
+        let countRed = 0;
+        let countBlue = 0;
+        let countGreen = 0;
+        let countOrange=0;
+        let countAll = 0;
+        let countRunning = 0;
+
+        rows.forEach(row => {
+            const hasYellow = row.querySelector('.bg-yellow-600');
+            const hasRed = row.querySelector('.bg-red-600');
+            const hasBlue = row.querySelector('.bg-blue-600');
+            const hasGreen = row.querySelector('.bg-green-600');
+            const hasorange = row.querySelector('.bg-orange-600')
+            const hascyan = row.querySelector('.bg-cyan-600')
+
+            if (hasYellow) countYellow++;
+            if (hasRed) countRed++;
+            if (hasBlue) countBlue++;
+            if (hasGreen) countGreen++;
+            if (hasorange) countOrange++;
+            if (hascyan) countRunning++;
+
+            countAll++;
+        });
+
+        // Update UI
+        document.getElementById('count-yellow').textContent = countYellow;
+        document.getElementById('count-red').textContent = countRed;
+        document.getElementById('count-blue').textContent = countBlue;
+        document.getElementById('count-green').textContent = countGreen;
+        document.getElementById('count-selected').textContent = countOrange;
+        document.getElementById('count-all').textContent = countAll;
+        document.getElementById('count-running').textContent = countRunning;
+
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        countAllStatuses(); // Populate counts immediately
+    });
+
+    // ------------------- [ filter rows as per color bullets ] -----------------------------
+
+    function filterRows(status) {
+        const rows = document.querySelectorAll('tr.data-row');
+
+        rows.forEach(row => {
+            const firstCell = row.querySelector('td'); // First <td> with color divs
+            const hasYellow = firstCell.querySelector('.bg-yellow-600');
+            const hasRed = firstCell.querySelector('.bg-red-600');
+            const hasBlue = firstCell.querySelector('.bg-blue-600');
+            const hasGreen = firstCell.querySelector('.bg-green-600');
+            const hasOrange = firstCell.querySelector('.bg-orange-600');
+            const hasCyan = firstCell.querySelector('.bg-cyan-600');
+
+            let showRow = false;
+
+            if (status === 'All') {
+                showRow = true;
+            } else if (status === 'Due in 48 hours') {
+                showRow = !!hasYellow;
+            } else if (status === 'Delayed / Not ready') {
+                showRow = !!hasRed;
+            } else if (status === 'Ready but not couriered') {
+                showRow = !!hasBlue;
+            } else if (status === 'Couriered with tracking') {
+                showRow = !!hasGreen;
+            } else if (status === 'Selected') {
+                showRow = !!hasOrange;
+            } else if (status === 'Running') {
+                showRow = !!hasCyan;
+            }
+
+            // Show/hide the row
+            row.style.display = showRow ? '' : 'none';
+        });
+    }
+
+
+
+    // ------------ [ Print Secondary Report ] ---------------------------------
+    function printRateTable() {
+        const table = document.getElementById('report_table');
+        if (!table) return alert("Element with ID 'report_table' not found.");
+
+        const printWindow = window.open('', '_blank', 'width=1200,height=900');
+
+        // Gather inline and accessible stylesheet rules
+        const collectedStyles = Array.from(document.styleSheets)
+            .map(sheet => {
+                try {
+                    return Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+                } catch (err) {
+                    // Cross-origin stylesheet - skip
+                    return '';
+                }
+            }).join('\n');
+
+        // Prepare the printable HTML
+        const htmlContent = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <title>Print Rate Table</title>
+                <style>
+                    ${collectedStyles}
+
+                    body {
+                        font-family: sans-serif;
+                        padding: 8px;
+                        font-size: 13px;
+                    }
+
+                    table {
+                        width: 100%;
+                        border-collapse: collapse;
+                    }
+
+                    thead {
+                        display: table-header-group;
+                    }
+
+                    tr {
+                        page-break-inside: avoid;
+                    }
+
+                    th, td {
+                        border: 1px solid #000;
+                        padding: 6px;
+                        text-align: left;
+                    }
+
+                    @media print {
+                        html, body {
+                            margin: 0;
+                            padding: 0;
+                            -webkit-print-color-adjust: exact;
+                            print-color-adjust: exact;
+                        }
+                        #cmt_div {
+                            display: none !important;
+                        }
+                    }
+                </style>
+            </head>
+            <body>
+                ${table.outerHTML}
+                <script>
+                    window.onload = function () {
+                        setTimeout(() => {
+                            window.print();
+                            window.close();
+                        }, 300);
+                    };
+                <\/script>
+            </body>
+            </html>
+        `;
+
+        printWindow.document.write(htmlContent);
+        printWindow.document.close();
+    }
+
+</script>
+{% endblock extraJs %}
+
+
+{% block extraHtml %}
+<!-- Modal Structure for Final Image -->
+<div id="imageModal" class="fixed inset-0 hidden bg-black bg-opacity-60 flex items-center justify-center z-50 transition-opacity duration-300 ease-in-out">
+    <div class="bg-white rounded-lg overflow-hidden p-4 shadow-xl w-full max-w-xl mx-4 sm:max-w-2xl lg:max-w-3xl">
+        <div class="flex justify-between items-center mb-4">
+            <h5 class="text-xl font-semibold text-gray-800" id="img-title">Garment</h5>
+            <label onclick="closeModal('final-{{ row.id }}')" class="text-gray-500 hover:text-gray-700 focus:outline-none cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </label>
+        </div>
+        <div class="relative flex justify-center items-center h-96">
+            <!-- Modal Image -->
+            <img src="" id="modal-image" alt="Final Garment Image" class="max-w-full max-h-full object-contain">
+        </div>
+    </div>
+</div>
+
+<div id="RemarksModal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-2/3 p-3">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">Remarks Details</h2>
+            <label onclick="closeRemarksModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <!-- Modal Body with Scrollable Table -->
+        <div class="mt-3 max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <table class="w-full border-collapse border border-gray-300">
+                <!-- Sticky Header -->
+                <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10">
+                    <tr>
+                        <th class="border border-gray-300 px-3 py-0.5">S No</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Comment On</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Comment By</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Remarks</th>
+                    </tr>
+                </thead>
+                <tbody id="remarks_dtl_table" class="text-gray-700 min-h-[50px]">
+                    <!-- Dynamic Comments will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end">
+            <label onclick="closeRemarksModal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                Close
+            </label>
+        </div>
+    </div>
+</div>
+{% endblock extraHtml %}

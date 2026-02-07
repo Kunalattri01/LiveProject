@@ -1,0 +1,261 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Maintenance | Energy Cost {% endblock Title %}
+{% block pageName %} Energy Cost Entry {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit" class="form-labels">Unit :</label>
+    <select name="unit" id="unit" class="form-input select-2" onchange="clearData()">
+      <option value="">Select an option</option>
+      {% for row in unit_data %}
+        <option value="{{row.unit_code}}" {% if selected_data.unit.unit_code == row.unit_code %}selected{% endif %}>{{row.unit_name}}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="head_id" class="form-labels">Head :</label>
+    <select name="head_id" id="head_id" class="form-input select-2" onchange="getData(); showHead();">
+      <option value="">Select an option</option>
+      {% for row in head_data %}
+        <option value="{{row.head_id}}">{{row.head_name}}</option>
+      {% endfor %}
+    </select>
+</div>
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="sub_head" class="form-labels">Sub Head :</label>
+    <select name="sub_head" id="sub_head" class="form-input select-2">
+        <option value="">Select an option</option>
+    </select>
+</div>
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="month" class="form-labels">Months :</label>
+    <select name="month" id="month" class="form-input select-2">
+        <option value="">Select an option</option>
+      {% for row in months %}
+        <option value="{{row}}">{{row}}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="year" class="form-labels">Year :</label>
+    <select name="year" id="year" class="form-input select-2">
+        <option value="">Select an option</option>
+        <option value="24">2024</option>
+    </select>
+</div>
+
+<div class="flex items-end mb-1 justify-center ml-1">
+    <label for="" class="btn btn-info btn-xs px-8 py-0 my-0 text-white font-bold" onclick="showData()">show</label>
+</div>
+
+{% endblock %}
+{% endif %}
+
+<!-- {% block thead %}
+{% endblock thead %}
+
+{% block tbody %}
+{% endblock tbody %} -->
+
+{% block extraJs %}
+<script>
+
+    function clearData(){
+
+        // Clear the selected value of the head_id dropdown
+        $('#head_id').val("");
+
+        // Clear existing options in the sub_head_dropdown
+        let subhead = $('#sub_head');
+        subhead.empty(); // Clear all options
+    }
+
+
+  function getData(){
+        $.ajax({
+            url : '',
+            data : { 
+                'call' : 'get_data',
+                'head_id' : $('#head_id').val(),
+                'unit' : $('#unit').val()
+            },success: function(response){
+
+              // Clear existing options in the sub_head_dropdown
+              let dropdown = $('#sub_head');
+              dropdown.empty(); // Clear all options
+
+              // Add a default "Select a Sub Head" option
+              dropdown.append(new Option("Select a Sub Head", ""));
+
+              // Loop through the response data and add options
+              response.forEach(function(item) {
+                  dropdown.append(new Option(item.sub_head_name, item.sub_head_id));
+              });
+            }
+        })
+  }
+
+  // Mapping month names to month numbers
+const monthMapping = {
+    'January': '01',
+    'February': '02',
+    'March': '03',
+    'April': '04',
+    'May': '05',
+    'June': '06',
+    'July': '07',
+    'August': '08',
+    'September': '09',
+    'October': '10',
+    'November': '11',
+    'December': '12'
+};
+
+  function showData(){
+
+    const selectedMonth = $('#month').val();
+    const monthNumber = monthMapping[selectedMonth]; // Convert month name to month number
+
+    $.ajax({
+      url : '',
+      data : {
+        'Call': 'get_data',
+        'unit': $('#unit').val(),
+        'head': $('#head_id').val(),
+        'sub_head': $('#sub_head').val(),
+        'month': monthNumber,
+        'year' : $('#year').val()
+      },success: function(data){
+        var HeadName = data[0].head_code
+        var SubHead = data[0].sub_head_name
+        var tr_row = ''
+        if(typeof SubHead !== 'undefined'){
+          for(i=0;i<data[0].date_list.length;i++){
+            const item = data[0].date_list[i];
+            let base_rows = `<tr>
+                            <td>${i+1}</td>
+                            <td>${data[0].unit_name}<input type="text" class="hidden input input-bordered input-xs w-auto" name="${data[0].unit_code}" id="${data[0].unit_code}"/></td>
+                            <td>${data[0].head_name}<input type="text" class="hidden input input-bordered input-xs w-auto" name="${data[0].head_code}" id="${data[0].head_code}"/></td>
+                            <td>${data[0].sub_head_name}<input type="text" class="hidden input input-bordered input-xs w-auto" name="${data[0].sub_head_code}" id="${data[0].sub_head_code}"/></td>
+                            <td>${item.date}<input type="date" class="hidden input input-bordered input-xs w-full" name="${item.date}" id="${item.date}"/></td>`
+              
+              let specific_rows = ''
+              if (HeadName == "H2"){
+                    specific_rows += `
+                                  <td class="w-56"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="reading[${i}]" id="reading[${i}]" value="" step="0.01" min="0"/></td>
+                                  <td class="w-56"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="consumption[${i}]" id="consumption[${i}]" step="0.01" min="0" /></td>
+                                  <td class="w-56"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="rate[${i}]" id="rate[${i}]" step="0.01" min="0"/></td>
+                                  <td class="w-56"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="value[${i}]" id="value[${i}]" step="0.01" min="0" /></td>
+                              </tr>`
+                  }
+
+              else if (HeadName == "H3"){
+                  specific_rows += `
+                                  <td class="w-40"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="reading[${i}]" id="reading[${i}]" value="" step="0.01" min="0"/></td>
+                                  <td class="w-40"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="consumption[${i}]" id="consumption[${i}]" step="0.01" min="0" /></td>
+                                  <td class="w-40"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="fuel_consumed[${i}]" id="fuel_consumed[${i}]" value="" step="0.01" min="0"/></td>
+                                  <td class="w-40"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="running_unit[${i}]" id="running_unit[${i}]" value="" step="0.01" min="0"/></td>
+                                  <td class="w-40"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="rate[${i}]" id="rate[${i}]" step="0.01" min="0"/></td>
+                                  <td class="w-40"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="value[${i}]" id="value[${i}]" step="0.01" min="0" /></td>
+                              </tr>`
+                }
+
+              else if (HeadName == 'H1'){
+                base_rows += `
+                                  <td class="w-32"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="KWH_Reading[${i}]" id="KWH_Reading[${i}]" value="" step="0.01" min="0"/></td>
+                                  <td class="w-32"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="multiplier[${i}]" id="multiplier[${i}]" step="0.01" min="0" /></td>
+                                  <td class="w-32"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="unit_consumed[${i}]" id="unit_consumed[${i}]" step="0.01" min="0" /></td>
+                                  <td class="w-32"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="KVAH_Reading[${i}]" id="KVAH_Reading[${i}]" step="0.01" min="0" /></td>
+                                  <td class="w-32"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="power_factor[${i}]" id="power_factor[${i}]" step="0.01" min="0" /></td>
+                                  <td class="w-32"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="rate[${i}]" id="rate[${i}]" step="0.01" min="0"/></td>
+                                  <td class="w-32"><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full" name="value[${i}]" id="value[${i}]" step="0.01" min="0" /></td>
+                              </tr>`
+                }
+
+                tr_row += base_rows + specific_rows;
+          }
+          $("tbody").html(tr_row);
+        }else{
+            $("tbody").html(tr_row)
+        }
+      }
+    })
+  }
+
+  // To show Specific Thead as per Head Name
+  function showHead(){
+    head_name = $("#head_id").val()
+
+    var common_thead =  `<tr>
+                            <th>S No.</th>
+                            <th>Unit</th>
+                            <th>Head</th>
+                            <th>Sub Head</th>
+                            <th>Date</th>
+                        `
+    
+    var tr_row = ''          // To Clear Tbody incase of Head Selection Only
+    $('tbody').html(tr_row)
+
+    var specific_thead = ''  // Var to store the specific Thead
+
+    if(head_name=="H2"){
+      specific_thead = `
+                          <th>Reading</th>
+                          <th>Consumption</th>
+                          <th>Rate</th>
+                          <th>Value</th>
+                      </tr>`
+    }else if (head_name =="H3"){
+      specific_thead = `
+                            <th>Reading</th>
+                            <th>Cons/HR</th>
+                            <th>Fuel Consumed</th>
+                            <th>Running Unit</th>
+                            <th>Rate</th>
+                            <th>Value</th>
+                        </tr>`
+    }else if (head_name=="H1"){
+      specific_thead = `
+                            <th>KWH Reading</th>
+                            <th>Multiplier</th>
+                            <th>Unit Consumed</th>
+                            <th>KVAH Reading</th>
+                            <th>Power Factor</th>
+                            <th>Rate</th>
+                            <th>Value</th>
+                        </tr>`
+    }
+    var tr_thead = common_thead + specific_thead
+    $('thead').html(tr_thead)
+  }
+
+</script>
+
+<!-- <script>
+  $(document).ready(function() {
+
+      let head = $('#head_id');
+      head.empty()
+
+      $('#head_id').val("");
+      
+      // When the unit dropdown changes
+      $('#unit').on('change', function() {
+          var selectedValue = $(this).val();
+          if (selectedValue !== "") {
+              // Enable the head_id dropdown if a unit is selected
+              $('#head_id').prop('hide', false);
+          } else {
+              head = $('#head_id');
+              head.empty()
+          }
+      });
+  });
+</script> -->
+
+{% endblock extraJs %}

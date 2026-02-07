@@ -1,0 +1,666 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> ESS | Attendance Report </title>
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+
+    <!-- flatpickr CSS -->
+    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"> -->
+    <link rel="stylesheet" href="{% static 'css/flatpickr.min.css' %}">
+    
+    <!-- font awesome  -->
+    <link rel="stylesheet" href="{% static 'css/fontawesome.css' %}">
+
+    <!-- Add jQuery from CDN -->
+    <script src="{% static 'js/jquery.js' %}"></script>
+
+    <style>
+        /* Custom Scrollbar */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #888;
+        }
+        .numeric {
+            font-family: "Courier New", Courier, monospace;
+        }
+    </style>
+    
+</head>
+<body class="bg-gray-50">
+    <!-- Main Content Div -->
+    <div class="h-screen">
+
+        <!-- Top Bar -->
+        <div class="p-4">
+
+            <!-- Top Bar -->
+            <div class="flex justify-between items-center">
+                <p class="text-xl font-bold">
+                    <span class="text-rose-500">
+                        Attendance Report 
+                    </span> |
+                    <span class="text-sky-500">
+                        {{ request.session.empname|upper }}
+                    </span>
+                </p>
+            </div>
+            
+            <!-- Tabs -->
+            <div>
+                <div class="border-b-2">
+                    <div class="flex space-x-4">
+                        <button id="summary" class="py-2 px-4 text-blue-600 border-b-2 border-blue-600 font-semibold focus:outline-none hover:text-blue-600">Attendance Calendar</button>
+                        <button id="Intermediate" class="py-2 px-4 text-gray-600 font-semibold focus:outline-none hover:text-blue-600">Monthly Report</button>
+                        {% if 'M' in base_rights %}
+                            <button id="Details" class="py-2 px-4 text-gray-600 font-semibold focus:outline-none hover:text-blue-600">Summary Report</button>
+                        {% endif %}
+                    </div>
+                </div>  
+            </div>
+
+
+            <!-- Attendance Calender Start here [ Attendance Calendar ]  -->
+            <div id="SummaryPage">
+                <div class="p-4">
+                </div>
+                <div class="max-w-2xl mx-auto bg-white p-6 rounded-lg shadow-md">
+                    <h2 class="text-2xl font-bold text-center text-gray-700 border-b mb-4">Attendance Calendar</h2>
+            
+                    <!-- Date Picker -->
+                    <label for="monthPicker" class="block text-gray-700 font-medium mb-2">Select Month:</label>
+                    <input type="month" id="monthPicker" class="border rounded-md py-1 px-3 mb-4 w-full">
+            
+                    <!-- Days of the Week -->
+                    <div class="grid grid-cols-7 gap-2 text-center text-gray-700 font-medium border-b pb-2">
+                        <div>Sun</div>
+                        <div>Mon</div>
+                        <div>Tue</div>
+                        <div>Wed</div>
+                        <div>Thu</div>
+                        <div>Fri</div>
+                        <div>Sat</div>
+                    </div>
+            
+                    <!-- Calendar Days -->
+                    <div id="calendarGrid" class="grid grid-cols-7 gap-2 text-center mt-2"></div>                    
+                </div>
+            </div>
+            <!-- Attendance Calender Ends here -->
+
+
+            <!-- Monthly Report for the logged User [ Intermediate Report ] -->
+            <div id="IntermediatePage" class="hidden">
+                <div class="flex justify-end space-x-4 px-4 py-4">
+                    <div class="min-w-96">
+                        <label for="year">Year<span class="text-red-500"> *</span></label>
+                        <select name="year" id="year" class="py-1 px-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white text-gray-700 w-full">
+                            <option value="">Select Year</option>
+                            <option value="2024">2024</option>
+                            <option value="2025">2025</option>
+                        </select>
+                    </div>
+                    <div class="min-w-96">
+                        <label for="month">Month<span class="text-red-500"> *</span></label>
+                        <select name="month" id="month" class="py-1 px-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white text-gray-700 w-full">
+                            <option value="">Select Month</option>
+                            {% for row in months %}
+                                <option value="{{ row.value }}">{{ row.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <label class="py-1 px-3 bg-cyan-600 text-white rounded" id="month-report" onclick="MonthReport()">Generate</label>
+                    </div>
+                </div>
+
+                <!-- reportTable -->
+                <div class="table-container overflow-x-auto mt-3 border rounded-lg">
+                    <div class="max-h-[73vh] overflow-y-auto">
+                        <table id="reportTable" class="w-full text-sm border-separate">
+                            <thead class="bg-gray-200 text-gray-600 uppercase text-xs sticky top-0 z-10">
+                                <tr>
+                                    <th class="border px-4 py-2">Date</th>
+                                    <th class="border px-4 py-2">Shift</th>
+                                    <th class="border px-4 py-2">In</th>
+                                    <th class="border px-4 py-2">Out</th>
+                                    <th class="border px-4 py-2">Total Hours</th>
+                                    <th class="border px-4 py-2">Late Coming Hours</th>
+                                    <th class="border px-4 py-2">Early / Late Out</th>
+                                    <th class="border px-4 py-2">Status</th>
+                                </tr>
+                                <tr>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Day"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Active User"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Active Searches"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Search Attempts"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Search Completed"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Ad Clicks"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search CTR"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Search Attempts"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td colspan="8" class="text-center py-2 text-gray-500">No Records found.</td>
+                                </tr>                                  
+                                <!-- Add more rows here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- Monthly Detail Report for the logged User -->
+
+
+            <!-- Late / before loggin  report of users [ Details Report ]  -->
+            <div id="DetailsPage" class="hidden">
+                <div class="flex justify-end space-x-4 px-4 py-4">
+                    <div>
+                        <label for="dtl_year">Year<span class="text-red-500"> *</span></label>
+                        <select name="dtl_year" id="dtl_year" class="py-1 px-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white text-gray-700 w-full">
+                            <option value="">Select Year</option>
+                            <option value="2024">2024</option>
+                            <option value="2025">2025</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="dtl_month">Month<span class="text-red-500"> *</span></label>
+                        <select name="dtl_month" id="dtl_month" class="py-1 px-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white text-gray-700 w-full" onchange="togglequoter()">
+                            <option value="">Select Month</option>
+                            {% for row in months %}
+                                <option value="{{ row.value }}">{{ row.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="quoter">Quarter</label>
+                        <select name="quoter" id="quoter" class="py-1 px-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white text-gray-700 w-full" onchange="togglequoter()">
+                            <option value="">Select Year</option>
+                            <option value="1">1st Quarter</option>
+                            <option value="2">2nd Quarter</option>
+                            <option value="3">3rd Quarter</option>
+                            <option value="4">4th Quarter</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="dtl_unit">Unit<span class="text-red-500"> *</span></label>
+                        <select name="dtl_unit" id="dtl_unit" class="py-1 px-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white text-gray-700 w-full" onchange="unitdept()">
+                            <option value="">Select Year</option>
+                            {% for row in unit_dropdown %}
+                                <option value="{{ row.payroll_unit_name }}">{{ row.payroll_unit_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="dtl_dept" class="block">Department</label>
+                        <select name="dtl_dept" id="dtl_dept" class="py-1 px-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white text-gray-700 md:w-60">
+                            <option value="">Select an option</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="dtl_emp" class="block">Employee</label>
+                        <select name="dtl_emp" id="dtl_emp" class="py-1 px-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white text-gray-700 md:w-60">
+                            <option value="">Select an option</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-end">
+                        <label class="py-1 px-3 bg-cyan-600 text-white rounded" id="dtl_report" onclick="dtl_report()">Generate</label>
+                    </div>
+                </div>
+                <!-- Table -->
+                <div class="table-container overflow-x-auto mt-3 border rounded-lg">
+                    <div class="max-h-[75vh] overflow-y-auto">
+                        <table id="dtl_table" class="w-full text-sm border-separate">
+                            <thead class="bg-gray-200 text-gray-600 uppercase text-xs sticky top-0 z-10">
+                                <tr>
+                                    <th class="border px-4 py-2">S No</th>
+                                    <th class="border px-4 py-2">Emp Name</th>
+                                    <th class="border px-4 py-2">Department</th>
+                                    <th class="border px-4 py-2">Designation</th>
+                                    <th class="border px-4 py-2">Late Count</th>
+                                    <th class="border px-4 py-2">Total late In</th>
+                                    <th class="border px-4 py-2">Total after out</th>
+                                    <th class="border px-4 py-2">Total before out</th>
+                                </tr>
+                                <tr>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Day"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Active User"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Active Searches"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Search Attempts"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Search Completed"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Ad Clicks"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search CTR"></th>
+                                    <th class="p-1"><input type="text" class="column-search border py-1 px-2 text-xs w-full" placeholder="Search Search Attempts"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td colspan="8" class="text-center py-2 text-gray-500">No Records found.</td>
+                                </tr>                                  
+                                <!-- Add more rows here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script> -->
+    <script src="{% static 'js/flatpickr.js' %}"></script>
+    <script>
+
+        // ====================== [ tabs Rendering starts  ] ==================
+
+        flatpickr("#dateRangePicker", {
+            mode: "range",
+            dateFormat: "d M Y", // Example: 11-Feb-25 - 18 Feb 2018
+            defaultDate: ["11-Feb-25", "18 Feb 218"],
+        });
+
+        const Summarylabel = document.getElementById('summary')
+        const Intermediatelabel = document.getElementById('Intermediate')
+        const Detailslabel = document.getElementById('Details')
+
+        const Summary_Page = document.getElementById('SummaryPage')
+        const Intermediate_Page = document.getElementById('IntermediatePage')
+        const Details_Page = document.getElementById('DetailsPage')
+
+        const maintablelabel = document.getElementById('main-table')
+        const secondarytablelabel = document.getElementById('secondary-table')
+
+        // ================= [ Summary Report ] =========================
+        Summarylabel.addEventListener('click',function(){
+            // To switch between Content as per label 
+            Summary_Page.classList.remove('hidden')
+            Intermediate_Page.classList.add('hidden')
+            Details_Page.classList.add('hidden')
+
+            Intermediatelabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+            Detailslabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+            Summarylabel.classList.add('text-blue-600','border-b-2','border-blue-600')
+
+            let reportTable = document.getElementById('reportTable')
+
+        })
+
+        // ================= [ Intermediate ] =========================
+        Intermediatelabel.addEventListener('click',function(){
+            Summary_Page.classList.add('hidden')
+            Intermediate_Page.classList.remove('hidden')
+            Details_Page.classList.add('hidden')
+
+            Intermediatelabel.classList.remove('text-gray-600')
+            Intermediatelabel.classList.add('text-blue-600','border-b-2','border-blue-600')
+            Detailslabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+            Summarylabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+        })
+        // ================= [ Details ] =========================
+        if(Detailslabel){
+            Detailslabel.addEventListener('click',function(){
+                Summary_Page.classList.add('hidden')
+                Intermediate_Page.classList.add('hidden')
+                Details_Page.classList.remove('hidden')
+                
+                Detailslabel.classList.remove('text-gray-600')
+                Detailslabel.classList.add('text-blue-600','border-b-2','border-blue-600')
+                Intermediatelabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+                Summarylabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+            })
+        }
+        // ====================== [ tabs Rendering ends  ] ==================
+
+
+
+        // ========================== [ Attendance Calender Starts ] ==============================
+        document.getElementById("monthPicker").addEventListener("change", function() {
+            generateCalendar(this.value);
+
+            let selectedMonth = this.value; // Format: YYYY-MM
+
+            // Redirect with start and end date parameters
+            window.location = `?month=${selectedMonth}`;
+        });
+
+        function generateCalendar(selectedMonth) {
+            const calendarGrid = document.getElementById("calendarGrid");
+            calendarGrid.innerHTML = ""; // Clear previous calendar
+
+            if (!selectedMonth) return;
+
+            const [year, month] = selectedMonth.split("-");
+            const firstDay = new Date(year, month - 1, 1).getDay(); // Get starting day of month
+            const daysInMonth = new Date(year, month, 0).getDate(); // Get total days in month
+
+            // Attendance and In/Out Data from Django
+            const attendanceData = JSON.parse('{{ attendance_data|safe }}');
+            const inOutData = JSON.parse('{{ in_out_data|safe }}');
+
+            // Empty divs to align first day
+            for (let i = 0; i < firstDay; i++) {
+                calendarGrid.innerHTML += `<div class="py-2"></div>`;
+            }
+
+            // Generate the days
+            for (let day = 1; day <= daysInMonth; day++) {
+                let status = attendanceData[day] || "--"; // Default to Present
+                let bgColor = getStatusColor(status);
+
+                // Get In & Out Times
+                let inTime = inOutData[day]?.in_tm || "--:--";
+                let outTime = inOutData[day]?.out_tm || "--:--";
+
+                calendarGrid.innerHTML += `
+                    <div class="${bgColor} text-gray-700 rounded-md text-xs p-1 text-center">
+                        <span class="block font-bold text-sm"> ${day} </span>
+                        <span class="block">${status}</span>
+                        <span class="block text-gray-500">${inTime} / ${outTime}</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Function to get background color based on status
+        function getStatusColor(status) {
+            switch (status) {
+                case "Present": return "bg-green-200";
+                case "Absent": return "bg-red-200";
+                case "Weekly Off": return "bg-blue-200";
+                case "MissPunch": return "bg-yellow-200";
+                default: return "bg-gray-200";
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const urlParams = new URLSearchParams(window.location.search);
+            const startParam = urlParams.get("month"); // Get 'start' from URL
+
+            let selectedMonth;
+
+            if (startParam) {
+                // If 'start' exists, extract YYYY-MM from 'YYYY-MM-DD'
+                selectedMonth = startParam.slice(0, 7);
+            } else {
+                // Otherwise, use the current month
+                const today = new Date();
+                const financialYear = today.getFullYear();
+                const currentMonth = String(today.getMonth() + 1).padStart(2, "0");
+                selectedMonth = `${financialYear}-${currentMonth}`;
+            }
+
+            // Set the value of the month picker
+            document.getElementById("monthPicker").value = selectedMonth;
+
+            // Generate the calendar based on selected month
+            generateCalendar(selectedMonth);
+        });
+        // ========================== [ Attendance Calender ends ] ==============================
+        
+
+
+        // =========== [ Monthly Report for the logged User Intermediate Report ] ===============
+        function MonthReport() {
+            let year = document.getElementById('year').value;
+            let month = document.getElementById('month').value;
+
+            if (year && month){
+                $.ajax({
+                    url: '',
+                    data: {
+                        'call': 'get_report',
+                        "Year": year,
+                        "Month": month
+                    },
+                    success: function(response) {
+                        console.log('response', response);
+
+                        let report_tbody = document.getElementById("reportTable").querySelector("tbody");
+                        report_tbody.innerHTML = ""; // Clear existing data before appending new rows
+
+                        let totalHours = 0;
+                        let totalLate = 0;
+                        let totalOutLate = 0;
+                        let totalOutbefore = 0;
+
+                        if(response.length > 0) {
+                            response.forEach((Q, index) => {
+
+                                let dateObj = new Date(Q.dayno);
+                                let day = String(dateObj.getDate()).padStart(2, "0");
+                                let monthShort = dateObj.toLocaleString("en-GB", { month: "short" });
+                                let yearShort = dateObj.getFullYear().toString().slice(-2);
+                                let formattedDate = `${day}-${monthShort}-${yearShort}`; // "01-Jan-25"
+
+                                // Accumulate totals
+                                totalHours += Q.tothr ? Q.tothr : 0;
+                                totalLate += Q.late && Q.status === 'P' ? parseInt(Q.late) : 0;
+                                totalOutLate += Q.out_late && Q.status === 'P' && Q.out_late > 0 ? parseInt(Q.out_late) : 0;
+                                totalOutbefore += Q.out_late && Q.status === 'P' && Q.out_late < 0 ? parseInt(Q.out_late) : 0;
+
+                                let row = document.createElement('tr');
+                                row.className = "border border-gray-300 text-center";
+
+                                row.innerHTML = `
+                                    <td class="numeric font-semibold border px-4 py-1">${formattedDate}</td>
+                                    <td class="numeric font-semibold border px-4 py-1">${Q.shift && Q.status === 'P' ? Q.shift : '--' }</td>
+                                    <td class="numeric font-semibold border px-4 py-1">${Q.in_tm ? Q.in_tm : '--' }</td>
+                                    <td class="numeric font-semibold border px-4 py-1">${Q.out_tm ? Q.out_tm : '--' }</td>
+                                    <td class="numeric font-semibold border px-4 py-1">
+                                        ${Q.tothr ? Math.floor(Q.tothr / 60) + " hrs " + (Q.tothr % 60) + " min" : "---"}
+                                    </td>
+                                    <td class="numeric font-semibold border px-4 py-1">${Q.late && Q.status === 'P' ? Q.late + ' min' : '--'}</td>
+                                    <td class="numeric font-semibold border px-4 py-1">
+                                        ${Q.out_late && !['WO', 'cl2', 'A'].includes(Q.status) ? Q.out_late : '--'}
+                                    </td>
+                                    <td class="numeric font-semibold border px-4 py-1">${Q.status}</td>
+                                `;
+
+                                report_tbody.appendChild(row); // Append row inside tbody
+                            });
+
+                            // Append total row at the bottom
+                            let totalRow = document.createElement('tr');
+                            totalRow.className = "border-t-2 border-gray-500 font-bold text-center bg-gray-100";
+                            totalRow.innerHTML = `
+                                <td colspan="4" class="border px-4 py-2">Total</td>
+                                <td class="border px-4 py-2 numeric">--</td>
+                                <td class="border px-4 py-2 numeric">
+                                    <span class="text-red-600 font-semibold"> ${Math.floor(totalLate / 60)} hrs ${totalLate % 60} min </span>
+                                </td>
+                                <td class="border px-4 py-2 numeric">
+                                    ${Math.floor(totalOutLate / 60)} hrs ${totalOutLate % 60} min | 
+                                    <span class="text-red-600 font-semibold">${Math.floor(Math.abs(totalOutbefore) / 60)} hrs ${Math.abs(totalOutbefore) % 60} min </span>
+                                </td>
+                                <td class="border px-4 py-2">--</td>
+                            `;
+
+                            report_tbody.appendChild(totalRow);
+
+                        } else {
+                            report_tbody.innerHTML = `
+                                <tr>
+                                    <td colspan="8" class="text-center py-2 text-gray-500">No Records found.</td>
+                                </tr>
+                            `;
+                        }
+
+                    },
+                    error: function(xhr, data, error) {
+                        console.log('Alert: Unable to fetch:', error);
+                    }
+                });
+        
+            }else{
+                alert('Select both Month and Year')
+            }
+        }
+        // =========== [ Monthly Report for the logged User Intermediate Report ] ===============
+
+
+
+        // ============== [ late / before loggin  report of users ] ==================
+
+        // function to disable/enable the month and quoarter dropdowns
+        function togglequoter(){
+            let dtl_month = $('#dtl_month').val()
+            let quoter = $('#quoter').val()
+
+            if(dtl_month){
+                $('#quoter').prop('disabled',true)
+            }else if(quoter){
+                $('#dtl_month').prop('disabled', true);
+            }else{
+                $('#quoter').prop('disabled', false);
+                $('#dtl_month').prop('disabled', false);
+            }
+        }
+
+
+        // function to show the department for the selected unit
+        function unitdept(){
+            let unit = $('#dtl_unit').val()
+
+            // if(unit){
+                $.ajax({
+                    url: '',
+                    data: {
+                        'call': 'get_dept',
+                        'unit': unit,
+                    },success: function(response){
+                        console.log('dropdown value----',response.dept)
+                        // variable to store the result for a each drodown
+                        let department = response.dept
+                        let employees = response.employee
+
+                        let deptDropdown = $('#dtl_dept')
+                        deptDropdown.empty()
+                        deptDropdown.append('<option value=""> Select an option </option>')
+                        
+                        if(department && department.length > 0 ){
+                            department.forEach(function(dept){  // Corrected forEach syntax
+                                deptDropdown.append(`<option value="${dept.dep_code}">${dept.dept_name}</option>`);
+                            });
+                        }
+
+                        let empDropdown = $('#dtl_emp')
+                        empDropdown.empty()
+                        empDropdown.append('<option value=""> Select an option </option>')
+
+                        if(employees && employees.length > 0){
+                            employees.forEach(function(emp){  // Corrected forEach syntax
+                                empDropdown.append(`<option value="${emp.emp_code}">${emp.Employee_Info}</option>`);
+                            });
+                        }
+
+                    },error: function(xhr,data,error){
+                        console.log('alert unable to fetch the data : ',error)
+                    }
+                })
+            // }
+        }
+
+        // function to show the late in / before out Report 
+        function dtl_report(){
+            let year = $('#dtl_year').val()
+            let month = $('#dtl_month').val()
+            let quoter = $('#quoter').val()
+            let unit = $('#dtl_unit').val()
+            let dept = $('#dtl_dept').val()
+            let emp = $('#dtl_emp').val()
+
+            if(year && (month || quoter) && unit && (dept || emp)){
+                $.ajax({
+                    url: '',
+                    data: {
+                        'call': 'fetch_dtl',
+                        'dtl_year': year,
+                        'dtl_month': month,
+                        'quoter': quoter,
+                        'dtl_unit': unit,
+                        'dtl_dept': dept,
+                        'dtl_emp': emp,
+                    },success: function(response){
+                        console.log('dtl-reports',response)
+
+                        let dtl_tbody = document.getElementById("dtl_table").querySelector("tbody");
+                        dtl_tbody.innerHTML = ""; // Clear existing data before appending new rows
+
+                        if(response.length > 0) {
+
+                            response.forEach((Q, index) => {
+
+                                let row = document.createElement('tr');
+                                row.className = "border border-gray-300 text-center";
+
+                                row.innerHTML = `
+                                    <td class="numeric font-semibold border px-4 py-1">${index+1}</td>
+                                    <td class="font-semibold border px-4 py-1">${Q.name} [ ${Q.emp_code} ]</td>
+                                    <td class="font-semibold border px-4 py-1">${Q.Dept_Name}</td>
+                                    <td class="font-semibold border px-4 py-1">${Q.Designation}</td>
+                                    <td class="numeric font-semibold border px-4 py-1">
+                                        ${Q.late_count}
+                                    </td>
+                                    <td class="numeric font-semibold border px-4 py-1">
+                                        ${Q.Total_late_in ? Math.floor(Q.Total_late_in / 60) + " hrs " + (Q.Total_late_in % 60) + " min" : "---"}
+                                    </td>
+                                    <td class="numeric font-semibold border px-4 py-1">
+                                        ${Q.Total_after_out ? Math.floor(Q.Total_after_out / 60) + " hrs " + (Q.Total_after_out % 60) + " min" : "---"}
+                                    </td>
+                                    <td class="numeric font-semibold border px-4 py-1">
+                                        ${Q.Total_bef_out ? 
+                                            (Q.Total_bef_out < 0 ? "-" : "") + // Handle negative values
+                                            Math.floor(Math.abs(Q.Total_bef_out) / 60) + " hrs " + 
+                                            (Math.abs(Q.Total_bef_out) % 60) + " min" 
+                                            : "---"}
+                                    </td>
+                                `;
+
+                                dtl_tbody.appendChild(row); // Append row inside tbody
+                            });
+                        } else {
+                            dtl_tbody.innerHTML = `
+                                <tr>
+                                    <td colspan="8" class="text-center py-2 text-gray-500">No Records found.</td>
+                                </tr>
+                            `;
+                        }
+
+                    },error: function(xhr,data,error){
+                        console.log('alert unable to fetch the data : ',error)
+                    }
+                })
+            }else{
+                if(!year || (!month && !quoter) || !unit){
+                    alert('Select all required fields.')
+                }else{
+                    alert('Select Either Employee or Department.')
+                }
+            }
+        }
+        // function toggleEmp(){
+        //     if($('#dtl_dept').val()){
+        //         let empDropdown = $('#dtl_emp')
+        //         empDropdown.empty()
+        //         empDropdown.append('<option value=""> Select an option </option>')
+        //     }
+        // }
+        $('#dtl_dept').on('change',function(){
+            if($(this).val()){
+                let empDropdown = $('#dtl_emp')
+                empDropdown.empty()
+                empDropdown.append('<option value=""> Select an option </option>')
+            }
+        })
+    </script>
+</body>
+</html>

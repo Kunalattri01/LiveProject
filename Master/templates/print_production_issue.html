@@ -1,0 +1,189 @@
+{% load static %}
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Delivery Challan</title>
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script src="{% static 'js/jquery.js' %}"></script>
+
+    <style>
+        @media print {
+            .no-print { display: none; }
+            .page-break { page-break-after: always; }
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-900 text-sm">
+
+    {% for entry in result %}
+    <div class="border border-gray-700 p-6 max-w-7xl mx-auto mb-10 bg-white">
+
+        <!-- Header Section -->
+        <div class="flex justify-between items-start border-b-2 border-gray-400 pb-3">
+            <!-- Company Logo -->
+            <div class="w-1/5">
+                <img src="{% static 'media/logo-1.jpg' %}" alt="Company Logo" class="w-20 h-auto">
+            </div>
+
+            <!-- Company Info -->
+            <div class="w-3/5 text-center">
+                <h1 class="text-4xl font-bold uppercase tracking-wider text-gray-800">
+                    {{ entry.title.0.Company_Name }}
+                </h1>
+                <p>{{ entry.title.0.Unit_Address1 }} {{ entry.title.0.Unit_Address2 }}</p>
+                <p>{{ entry.title.0.City_Name }}, {{ entry.title.0.State_Name }} - {{ entry.title.0.ZIP_Code }}</p>
+                <p>GSTIN: {{ entry.title.0.GST_NO }} | Phone: {{ entry.title.0.Tel_No }}</p>
+            </div>
+
+            <!-- Challan Info -->
+            <div class="w-1/5 text-right px-1">
+                <h2 class="text-xl font-semibold text-gray-700 border-b-2 border-gray-700 inline-block">
+                    Delivery Challan
+                </h2>
+                <p><strong>Challan No:</strong> {{ entry.title.0.Challan_No }}</p>
+                <p><strong>Date:</strong> {{ entry.title.0.Challan_Date }}</p>
+            </div>
+        </div>
+
+        <!-- Flex container for one row -->
+        <div class="flex mt-4">
+
+            <!-- Vendor Details Section (left side) -->
+            <div class="w-1/2 pr-4 border-r border-gray-300">
+                <!-- False Vendor -->
+                <div id="false_vendor">
+                    <p class="font-semibold mb-1">To:</p>
+                    <p class="ml-2 font-semibold">{{ entry.title.0.Company_Name }}</p>
+                    <p class="ml-2">{{ entry.title.0.Unit_Address1 }}</p>
+                    <p class="ml-2">{{ entry.title.0.State_Name }}</p>
+                    <p class="ml-2">{{ entry.title.0.ZIP_Code }}</p>
+                    <p class="ml-2">GSTIN: {{ entry.title.0.GST_NO }}</p>
+                </div>
+
+                <!-- Real Vendor -->
+                <div id="real_vendor" class="hidden">
+                    <p class="font-semibold mb-1">To:</p>
+                    <p class="ml-2 font-semibold">{{ entry.title.0.VENDOR_NAME }}</p>
+                    <p class="ml-2">{{ entry.title.0.ADDRESS1 }}</p>
+                    <p class="ml-2">{{ entry.title.0.Vendor_State }}</p>
+                    <p class="ml-2">{{ entry.title.0.POSTAL_CODE }}</p>
+                    <p class="ml-2">GSTIN: {{ entry.title.0.GST_REG_NO }}</p>
+                </div>
+            </div>
+
+            <!-- Dispatch Details Section (right side) -->
+            <div class="w-1/2 px-4">
+                <p class="font-semibold mb-1">Details:</p>
+                <p class="ml-2"><strong>Dispatch No.:</strong> {{ entry.title.0.Issue_No }}</p>
+                <p class="ml-2"><strong>Dispatch Date:</strong> {{ entry.title.0.Issue_Date }}</p>
+                <p class="ml-2"><strong>Issue Type:</strong> {{ entry.title.0.Issue_Type }}</p>
+                <p class="ml-2"><strong>Process:</strong> {{ entry.title.0.Process_Type_Name }}</p>
+            </div>
+        </div>
+
+        <!-- Table of Items -->
+        <div class="mt-6">
+            <table class="w-full border border-gray-400 text-center text-xs">
+                <thead class="bg-gray-200">
+                    <tr class="text-sm font-semibold text-gray-700">
+                        <th class="border border-gray-400 px-2 py-1">Sr. No.</th>
+                        <th class="border border-gray-400 px-2 py-1">Style</th>
+                        <th class="border border-gray-400 px-2 py-1">Order</th>
+                        <th class="border border-gray-400 px-2 py-1">Color</th>
+                        <th class="border border-gray-400 px-2 py-1">Size</th>
+                        <th class="border border-gray-400 px-2 py-1">Qty</th>
+                        <th class="border border-gray-400 px-2 py-1">Rate</th>
+                        <th class="border border-gray-400 px-2 py-1">Tax %</th>
+                        <th class="border border-gray-400 px-2 py-1">Amount</th>
+                        <th class="border border-gray-400 px-2 py-1">Net Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in entry.table_data %}
+                    <tr>
+                        <td class="border px-2 py-1">{{ forloop.counter }}</td>
+                        <td class="border px-2 py-1">{{ item.Style_No }}</td>
+                        <td class="border px-2 py-1">{{ item.Order_No }}</td>
+                        <td class="border px-2 py-1">{{ item.Color }}</td>
+                        <td class="border px-2 py-1">{{ item.Size }}</td>
+                        <td class="border px-2 py-1">{{ item.Issue_Qty|indian_format }}</td>
+                        <td class="border px-2 py-1">{{ item.Rate }}</td>
+                        <td class="border px-2 py-1">{{ item.Tax_Perc }}</td>
+                        <td class="border px-2 py-1">{{ item.Amount|format_number }}</td>
+                        <td class="border px-2 py-1">{{ item.Net_Amount|format_number }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-gray-100">
+                    <tr class="font-semibold">
+                        <td colspan="5" class="border px-2 py-1 text-right">Total</td>
+                        <td class="border px-2 py-1">{{ entry.Total_Issue_Qty|indian_format }}</td>
+                        <td class="border px-2 py-1">--</td>
+                        <td class="border px-2 py-1">--</td>
+                        <td class="border px-2 py-1">₹ {{ entry.Total_Amount|floatformat:2 }}</td>
+                        <td class="border px-2 py-1">₹ {{ entry.Total_Net_Amount|format_number }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Notes -->
+        <div class="mt-6 text-sm">
+            <p class="font-semibold">Notes:</p>
+            <ul class="ml-4 list-disc">
+                <li>Goods sent for export only.</li>
+                <li>No commercial value.</li>
+            </ul>
+        </div>
+
+        <!-- Signatures -->
+        <div class="flex justify-between mt-10 text-center">
+            <div>
+                <p>________________________</p>
+                <p>Authorized Signatory</p>
+            </div>
+            <div>
+                <p>________________________</p>
+                <p>Received By</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page break between multiple challans when printing -->
+    {% if not forloop.last %}
+        <div class="page-break"></div>
+    {% endif %}
+    {% endfor %}
+
+    <!-- Print Button -->
+    <div class="text-center mt-6 no-print">
+        <button onclick="window.print()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-800">
+            Print Challan
+        </button>
+        {% if 'Perm0415' in rights_data %}
+            <label class="inline-flex items-center space-x-2">
+                <input type="checkbox" id="hide_vendor_styles" class="form-checkbox h-4 w-4 text-blue-600" onchange="ShowVendor()" checked>
+                <span class="text-gray-700 font-medium">Hide Vendor</span>
+            </label>
+        {% endif %}
+    </div>
+
+    <script>
+        const ShowVendor = () => {
+            let checkbox = document.getElementById('hide_vendor_styles');
+            
+            if (checkbox.checked) {
+                // Show real vendor
+                document.getElementById('real_vendor').classList.add('hidden');
+                document.getElementById('false_vendor').classList.remove('hidden');
+            } else {
+                // Show false vendor
+                document.getElementById('real_vendor').classList.remove('hidden');
+                document.getElementById('false_vendor').classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>

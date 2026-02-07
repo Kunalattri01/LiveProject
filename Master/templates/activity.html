@@ -1,0 +1,100 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Master | Activity {% endblock Title %}
+{% block pageName %} Activity {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" class="form-input hidden" name="activity_id" value="{{ selected_data.activity_id }}">
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="act_name" class="form-labels">Activity Name :</label>
+    <input id="act_name" type="text" name="act_name" value="{{selected_data.activity_name}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="sam_type" class="form-labels">Sample Type :</label>
+    <input id="sam_type" type="text" name="sam_type" value="{{selected_data.Sample_Type}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="type" class="form-labels">Type :</label>
+    <input id="type" type="text" name="type" value="{{selected_data.type}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+  <th></th>
+  <th>Activity Name</th>
+  <th>Sample Type</th>
+  <th>Type</th>
+  <th>Active</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in activity_data %}
+<tr class="hover {% if request.GET.activity_id == row.activity_id %}!bg-teal-100 hover:!bg-teal-200 {% endif %}"> 
+    <td><a href="/master/activity/?activity_id={{ row.activity_id }}" class="link link-primary">{{ row.activity_id }}</a></td>
+    <td>{{ row.activity_name}}</td>
+    <td>{{ row.Sample_Type}}</td>
+    <td>{{ row.type }}</td>
+    <td>{{ row.active }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+          var act_name = $("#act_name").val()
+          var sam_type = $("#sam_type").val()
+          var type = $("#type").val()
+          var active =$("#active").val()
+
+          if (act_name && sam_type && type && active) {
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+    })
+
+    // Datatable Function 
+    $(document).ready(function() {
+        $('#example').DataTable({
+            scrollX: true, // Enables horizontal scrolling
+            "pageLength": 10,  // Default page length
+            "lengthMenu": [ [10, 10, 20, 50, -1], [10, 10, 20, 50, "All"] ],  // Options for page length
+            ordering: true,  // Disables sorting for all columns
+            fixedHeader: true, // Enables fixed header
+            searching: false,
+            initComplete: function () {
+                // Apply the search for each column
+                this.api().columns().every(function () {
+                    var that = this;
+                    // Select the search input in the second header row
+                    $('input', this.header()).on('keyup change clear', function () {
+                        if (that.search() !== this.value) {
+                            that
+                                .search(this.value)
+                                .draw();
+                        }
+                    });
+                });
+            }
+        });
+    });
+</script>
+{% endblock extraJs %}

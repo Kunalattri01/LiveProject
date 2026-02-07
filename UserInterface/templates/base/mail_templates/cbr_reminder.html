@@ -1,0 +1,127 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Booking details</title>
+    <style>
+        /* Global Styles */
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f3f4f6;
+            color: #333;
+        }
+        .container {
+            width: 100%;
+            max-width: 650px;
+            margin: 30px auto;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        h2 {
+            color: #2C3E50;
+            font-size: 26px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 10px;
+        }
+        p {
+            font-size: 16px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+        .table {
+            width: 100%;
+            margin: 20px 0;
+            border-collapse: collapse;
+            /* outline: auto; */
+        }
+        .table th, .table td {
+            padding: 3px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+        .table th {
+            background-color: #e2e2e2;
+            color: black;
+            font-weight: 600;
+        }
+        .table td {
+            background-color: #ffffff;
+            color: #495057;
+            border: 1px solid #ddd; /* Apply border to each cell */;
+        }
+        .table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 14px;
+            color: #999;
+            margin-top: 30px;
+        }
+
+        /* Responsive Styles */
+        @media screen and (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            h2 {
+                font-size: 22px;
+            }
+            .table th, .table td {
+                font-size: 14px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>{{ email_heading }}</h2>
+        <p>{{ email_greeting }}</p>
+        <p>{{ email_intro }}</p>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>S No</th>
+                    <th>INQ Code</th>
+                    <th>Closed Date</th>
+                    <th>Buyer Name</th>
+                    <th>Style</th>
+                    <th>Order</th>
+                    <th>Merchant</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cbr in cbr_details %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ cbr.cbr_code }}</td>
+                    <td style="white-space: nowrap;">{{ cbr.cbr_date }}</td>
+                    <td>{{ cbr.buyer_name|truncate_chars }}</td>
+                    <td>{{ cbr.style_no }}</td>
+                    <td>{{ cbr.order_no }}</td>
+                    <td>{{ cbr.merchant }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p>Please review the details and take any necessary actions as needed.</p>
+
+        <div class="footer">
+            <p>Best regards,<br>
+            Ishman International</p>
+        </div>
+    </div>
+</body>
+</html>

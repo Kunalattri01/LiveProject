@@ -1,0 +1,127 @@
+{% extends './base/base-form-table.html' %} 
+{% block Title %} Menubar {% endblock Title %}
+{% block pageName %} Menubar {% endblock pageName %} 
+
+{% if show_input_block %}
+{% block bodyContent %}
+<input type="text" class="hidden" name="pk_id" value="{{request.GET.pk_id}}">
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="position" class="form-labels">Position :</label>
+    <input id="position" type="number" name="position"  placeholder="Type here" value="{{selected_data.position}}" class="form-input" required/>
+</div>
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="name" class="form-labels">menu name :</label>
+    <input id="name" type="text" name="name"  placeholder="Type here" value="{{selected_data.menu_name}}" class="form-input" required/>
+</div>
+<!-- <div class="p-1 w-1/2 md:w-1/6">
+    <label for="menu_code" class="form-labels">Menu Code :</label>
+    <input id="menu_code" type="text" name="menu_code"  placeholder="Type here" value="{{selected_data.menu_code}}" class="form-input" required/>
+</div> -->
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="parent" class="form-labels">Parent :</label>
+    <select name="parent" id="parent" class="form-input select-2">
+        <option value="">Select an option</option>
+        {% for name in menu %}
+        <option value="{{ name.id }}" {% if selected_data.parent == name.id %} selected {% endif %}>{{ name.menu_name }} {% if name.parent.menu_name %}[{{name.parent.menu_name}}]{% endif %}</option>
+        {% endfor %}
+    </select>
+</div>
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="url" class="form-labels">URL :</label>
+    <input id="url" type="text" name="url"  placeholder="Type here" value="{{selected_data.url}}" class="form-input" required/>
+</div>
+
+
+<div class="floating-label-content pt-1 px-2">
+    <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" {% if selected_data %} {% if selected_data.has_child %} checked {% endif %} {% else %} {% endif %} id="has_child" name="has_child" >
+    <label class="capitalize md:text-base text-sm">Has Child</label>
+</div>
+<div class="floating-label-content pt-1 px-2">
+    <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" {% if selected_data %} {% if selected_data.has_parent %} checked {% endif %} {% else %} {% endif %} id="has_parent" name="has_parent">
+    <label class="capitalize md:text-base text-sm">Has Parent</label>
+</div>
+{% endblock bodyContent %}
+{% endif %}
+
+{% block thead %}
+<tr>
+    <th class="w-20">id</th>
+    <th>Position</th>
+    <th>Name</th>
+    <th>Menu Code</th>
+    <th>Parent</th>
+    <th>URL</th>
+    <th>Has Child</th>
+    <th>Has Parent</th>
+    <th>Created on</th>
+    <th>Created by</th>
+    <th>Modified on</th>
+    <th>Modified by</th>
+</tr>
+{% endblock thead %}
+{% block tbody %}
+{% for data in menubar %}
+<tr>
+    <td><a href="/master/menubar/?pk_id={{data.id}}" class="link link-secondary font-bold">{{data.id}}</a></td>
+    <td>{{data.position}}</td>
+    <td>{{data.menu_name}}</td>
+    <td>{{data.menu_code}}</td>
+    <td>{{data.parent.menu_name}}</td>
+    <td>{{data.url}}</td>
+    <td><input type="checkbox" {% if data.has_child %} checked  {% endif %} value="checkbox checkbox-xs checkbox-primary"></td>
+    <td><input type="checkbox" {% if data.has_parent %} checked  {% endif %} value="checkbox checkbox-xs checkbox-primary"></td>
+    <td>{{data.created_on|date:"d-m-Y H:i"}} </td>
+    <td>{{data.created_by.employee_name}}</td>
+    <td>{% if data.modified_on %}{{data.modified_on|date:"d-m-Y H:i"}}{% endif %}</td>
+    <td>{{data.modified_by.employee_name}}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+{% block extraJs %}
+<script>
+    $(document).ready(function () {
+        $("#final-save-btn").click(function () {
+        var is_valid = hasAllRequiredValues();
+        if (!is_valid) {
+            return false;
+        }
+        $('input[type="submit"]').trigger("click");
+        });
+        
+        $("#has_child").change(function() {
+            if (this.checked) {
+                $("#url").prop("disabled", true);
+                $("#parent").prop("disabled", false);
+            } else {
+                $("#url").prop("disabled", false);
+                $("#parent").prop("disabled", false);
+            }
+        });
+
+        $("#has_parent").change(function() {
+            if (this.checked) {
+                $("#parent").prop("disabled", false);
+                $("#url").prop("disabled", false);
+                $("#parent").prop("required", true);
+            } else {
+                $("#parent").prop("disabled", false);
+                $("#has_child").prop("disabled", false);
+            }
+        });
+
+    });
+
+    $('#form-save-btn').on('click',function(){
+        var postion = $("#position").val()
+        var menu_name = $("#name").val()
+
+        if (postion && menu_name){
+          $('input[type="submit"]').trigger('click')
+        }else{
+          alert('Kindly fill data properly.')
+        }
+  })
+
+</script>
+{% endblock extraJs %}
+

@@ -1,0 +1,334 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Management | Fabric Price {% endblock Title %}
+{% block pageName %} Fabric Price {% endblock pageName %}
+
+{% block titleRight %}
+<style>
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #93c5fd;
+      display: flex;
+      padding: 0rem 0.75rem 0.25rem 0.25rem; /* top right bottom left */
+      /* align-items: center; Align the items vertically in the middle */
+      height: auto; /* Keep height consistent */
+      overflow-y: auto; /* Prevent vertical overflow */
+    }
+    .dt-orderable-none {
+      padding: 0;
+    }
+    .select2-container--default {
+      /* width: 100%; */
+      max-width: 100%; /* Prevent select2 from expanding too wide */
+    }
+    .select2-container--default .select2-dropdown {
+      z-index: 0; /* Adjust as necessary to be higher than other components */
+    }
+
+    /* Make the Select2 selection look like a regular dropdown */
+    .select2-container--default .select2-selection--single {
+      border: 1px solid #b6b6b6; /* Default border */
+      border-radius: 0.375rem; /* Rounded corners */
+      height: 24px; /* Height similar to default select */
+      width: auto;
+      background-color: white; /* Background color */
+      padding: 0.25rem;
+      display: flex; /* Use flex for alignment */
+      align-items: center; /* Center items vertically */
+      font-family: cursive;
+    }
+
+    /* Make the placeholder and selected text look similar */
+    .select2-container--default
+      .select2-selection--single
+      .select2-selection__rendered {
+      color: #555; /* Text color */
+      line-height: 36px; /* Align text vertically */
+    }
+    .select2-results__option {
+        font-size: small; /* You can adjust the size as needed */
+    }
+    .select2-container {
+        width: 100% !important; /* Ensure it remains within the parent */
+        max-width: 200px !important; /* Set a reasonable max width */
+        min-width: 200px !important;
+    }
+
+    .select2-container--default .select2-selection--single {
+        width: 100% !important;
+        text-overflow: ellipsis;
+        white-space: nowrap; /* Prevent text from wrapping */
+        overflow: hidden;
+    }
+
+    th{
+        font-weight: 500 !important;
+    }
+    td{
+        font-family: 'Courier New', Courier, monospace !important;
+        font-weight: 700 !important;
+        padding: 2px 10px !important;
+    }
+</style>
+
+<div class="flex flex-wrap">
+    <div class="w-auto">
+        <label for="item_group" class="sm:px-2 sm:text-md">Item Group :</label>
+        <select name="item_group" id="item_group" class="flex-grow border rounded text-xs sm:text-sm input-xs select-2" onchange="SelectedOptions()">
+            <option value="">Select an option</option>
+            {% for row in dropdown_itemgroup %}
+                <option value="{{ row.ITEM_GROUP }}" {% if request.GET.item_group == row.ITEM_GROUP %} selected {% endif %}>{{ row.ITEM_GROUP }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="w-auto">
+        <label for="item_subgroup" class="sm:px-2 sm:text-md ">Sub Item Group :</label>
+        <select name="item_subgroup" id="item_subgroup" class="w-40 flex-grow border rounded text-sm input-xs select-2" onchange="fetchOptions()">
+            <option value="">Select an option</option>
+            {% for row in dropdown_subgroup %}
+                <option value="{{ row.ITEM_SUBGROUP }}" {% if request.GET.item_subgroup == row.ITEM_SUBGROUP %} selected {% endif %}>{{ row.ITEM_SUBGROUP }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="w-auto"> 
+        <label for="item_code" class="sm:px-2 sm:text-md">Fabric Code :</label>
+        <select name="item_code" id="item_code" class="w-40 flex-wrap border rounded text-sm input-xs select-2">
+            <option value="">Select an option</option>
+            {% for row in dropdown_itemcode %}
+                <option value="{{ row.ITEM_CODE }}" {% if request.GET.item_code == row.ITEM_CODE %} selected {% endif %}>{{ row.ITEM_CODE }}</option>
+            {% endfor %}
+        </select>&nbsp;&nbsp;
+    </div>
+    <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn" onclick="fetchData()">Show</label>
+</div>
+
+
+{% endblock titleRight %}
+
+
+{% block extraJs %}
+<script>
+    // function to show the options in dropdowns
+    // function SelectedOptions(){
+    //     window.location = ""+"?item_group="+$('#item_group').val()+'&item_subgroup='+$('#item_subgroup').val()
+    //     +'&item_code='+$('#item_code').val()
+    // }
+
+    function SelectedOptions() {
+        item_group = $('#item_group').val() || null;
+        item_subgroup = $('#item_subgroup').val();
+        item_code = $('#item_code').val()
+        if(item_group == null || item_group ) {
+            $.ajax({
+                url: '',  // Keep it empty to send the request to the same URL
+                type: 'GET',
+                data: {
+                    'calls':'gets_data',
+                    'item_group': item_group,
+                    'item_subgroup': item_subgroup,
+                    item_code
+                },
+                success: function(response) {
+                    console.log('Success:', response);
+
+                    // Clear existing options in item_subgroup dropdown
+                    $('#item_subgroup').empty().append('<option value="">Select an option</option>');
+                    $('#item_code').empty().append('<option value="">Select an option</option>');
+
+                    // Populate dropdown with new options from response
+                    response.dropdown_subgroup.forEach(function(item) {
+                        $('#item_subgroup').append('<option value="' + item.ITEM_SUBGROUP + '">' + item.ITEM_SUBGROUP + '</option>');
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.log('Error:', error);
+                }
+            });
+        }      
+    }
+
+    // Function to convert numbers to Indian numeric format (lakh/crore)
+    function formatToIndianNumbering(val) {
+        let x = val.toString().split('.');
+        let lastThree = x[0].slice(-3);
+        let otherNumbers = x[0].slice(0, -3);
+        if (otherNumbers !== '') {
+            lastThree = ',' + lastThree;
+        }
+        let result = otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + lastThree;
+        if (x.length > 1) {
+            result += '.' + x[1];
+        }
+        return result;
+    }
+
+    function fetchOptions() {
+        item_group = $('#item_group').val() || null;
+        item_subgroup = $('#item_subgroup').val() || null;
+        if(item_subgroup == null || item_subgroup || item_code == null || item_code) {
+            $.ajax({
+                url: '',  // Keep it empty to send the request to the same URL
+                type: 'GET',
+                data: {
+                    'callz':'gets_datas',
+                    'item_group': item_group,
+                    'item_subgroup': item_subgroup,
+                },
+                success: function(response) {
+                    console.log('Success:', response);
+
+                    // Clear existing options in item_subgroup dropdown
+                    $('#item_code').empty().append('<option value="">Select an option</option>');
+
+                    // Populate dropdown with new options from response
+                    response.dropdown_itemcode.forEach(function(item) {
+                        $('#item_code').append(`<option value='${item.ITEM_CODE}'>${item.ITEM_CODE}</option>`);
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.log('Error:', error);
+                }
+            });
+        }      
+    }
+
+
+
+    // function to show the Report Data
+    function fetchData(){
+        ItemGroup = $('#item_group').val() || 'defaultGroup'; 
+        ItemSubgroup = $('#item_subgroup').val() 
+        ItemCode = $('#item_code').val()
+
+        if(ItemGroup || ItemSubgroup || ItemCode){
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_data',
+                    'ItemGroup':ItemGroup,
+                    'ItemSubgroup':ItemSubgroup,
+                    'ItemCode':ItemCode,
+                },success: function(response){
+                    console.log(response)
+                    
+                    var tr_thead = ''
+                    if(response){
+                        tr_thead = `<tr>
+                                        <th>PO_NO</th>
+                                        <th>PO_DATE</th>
+                                        <th>VENDOR_CODE</th>
+                                        <th>VENDOR_NAME</th>
+                                        <th>PO_TYPE</th>
+                                        <th>PROCESS</th>
+                                        <th>ITEM_GROUP</th>
+                                        <th>ITEM_SUBGROUP</th>
+                                        <th>PURCHASE_TYPE</th>
+                                        <th>FABRIC_CODE</th>
+                                        <th>QUANTITY</th>
+                                        <th>PRICE</th>
+                                        <th>UOM</th>
+                                        <th>BULK_PO_TYPE</th>
+                                    </tr>                                    
+                                    <tr>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+                                    </tr>`
+                        $('thead').html(tr_thead)
+                        $('#example').DataTable({
+                            destroy: true,         // This allows reinitialization
+                            dom: '<"top"l>rt<"bottom"ip>',
+                            ordering: false,       // Enable column ordering
+                            responsive: true,     // Responsive table
+                            scrollX: true,
+                            initComplete: function() {
+                                this.api().columns().every(function() {
+                                    var that = this;
+
+                                    $('input', this.header()).on('keyup change clear', function() {
+                                        if (that.search() !== this.value) {
+                                            that
+                                                .search(this.value)
+                                                .draw();
+                                        }
+                                    });
+                                    
+                                });
+                            },
+                            data: response,       // Use the new data
+                            columns: [
+                                { "data": "PO_NO" },
+                                {
+                                    "data": "PO_DATE",
+                                    "render": function(data, type, row) {
+                                        if (data) {
+                                            // Convert to local date format, e.g. DD-MM-YYYY
+                                            const dateObj = new Date(data);
+                                            const day = String(dateObj.getDate()).padStart(2, '0');
+                                            const month = String(dateObj.getMonth() + 1).padStart(2, '0'); // Months are zero-based
+                                            const year = dateObj.getFullYear();
+                                            return `${day}-${month}-${year}`;
+                                        }
+                                        return data; // In case the date is null or undefined
+                                    }
+                                },
+                                { "data": "VENDOR_CODE" },
+                                { "data": "VENDOR_NAME" },
+                                { "data": "PO_TYPE" },
+                                { "data": "PROCESS" },
+                                { "data": "ITEM_GROUP" },
+                                { "data": "ITEM_SUBGROUP" },
+                                { "data": "PURCHASE_TYPE" },
+                                { "data": "FABRIC_CODE" },
+                                { 
+                                    "data": "QUANTITY",
+                                    "render": function(data,type,row){
+                                        if(data){
+                                            return formatToIndianNumbering(parseFloat(data).toFixed(2));  // Round to two decimal places
+                                        }
+                                        return data;
+                                    }
+                                },
+                                { 
+                                    "data": "PRICE",
+                                    "render": function(data,type,row){
+                                        if(data){
+                                            return parseFloat(data).toFixed(2);
+                                        }
+                                        return data;
+                                    }
+                                },
+                                { "data": "UOM" },
+                                { "data": "BULK_PO_TYPE" },
+                            ]
+                        })
+                    }
+
+
+                },error: function(xhr, status, error) {
+                    // Optionally show user feedback here
+                    console.error('Error fetching data:', error);
+                }
+            })
+        }
+    }
+
+    let isFirstLoad = true;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        if (isFirstLoad) {
+            fetchData();  // Call fetchData only on the first DOM load
+            isFirstLoad = false;  // Set flag to false after first load
+        }
+    });
+</script>
+{% endblock extraJs %}

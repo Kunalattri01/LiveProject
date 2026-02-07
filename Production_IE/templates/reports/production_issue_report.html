@@ -1,0 +1,290 @@
+{% extends '../base/base-form-table.html' %}
+{% load custom_filters %}
+{% block Title %} Production | Production Issue Report {% endblock Title %}
+{% block pageName %} Production Issue Report {% endblock pageName %}
+
+{% block titleRight %}
+<div class="flex flex-wrap sm:text-sm">
+    <input type="text" id="selected_style" name="selected_style" class="hidden" value="{{ request.GET.style_no }}">
+    <input type="text" id="index_offset" name="index_offset" class="hidden" value="{{ index_offset }}">
+
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="from_date" class="font-semibold mr-2 whitespace-nowrap">Issue Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered w-full sm:w-auto" 
+        value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="to_date" class="font-semibold mr-2 whitespace-nowrap">Issue Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered w-full sm:w-auto"
+        value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <div class="p-1 sm:w-60 w-full flex items-center">
+        <label for="style_no" class="font-semibold mr-2 whitespace-nowrap">Style :</label>
+        <select name="style_no" id="style_no" class="border rounded text-sm input-xs w-full sm:w-40 select-2" onchange="bindOrder()">
+            <option value="">Select an option</option>
+            {% for row in dropdown_style %}
+                <option value="{{ row.STYLE_NO }}" {% if row.STYLE_NO == request.GET.style_no %} selected {% endif %}>{{ row.STYLE_NO }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Order Group -->
+    <div class="p-1 sm:w-60 w-full flex items-center">
+        <label for="order_no" class="font-semibold mr-2 whitespace-nowrap">Order :</label>
+        <select name="order_no" id="order_no" class="border rounded text-sm input-xs w-full sm:w-40 select-2">
+            <option value="">Select an option</option>
+        </select>
+    </div>
+
+    <!-- Order Group -->
+    <div class="p-1 sm:w-60 w-full flex items-center">
+        <label for="unit_code" class="font-semibold mr-2 whitespace-nowrap">Unit :</label>
+        <select name="unit_code" id="unit_code" class="border rounded text-sm input-xs w-full sm:w-40 select-2">
+            <option value="">Select an option</option>
+            {% for row in dropdown_unit %}
+                <option value="{{ row.unit_code }}" {% if row.unit_code == request.GET.unit_code %} selected {% endif %}>{{ row.unit_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-60 w-2/3 flex items-center">
+        <label for="vendor_code" class="font-semibold mr-2 whitespace-nowrap">Vendor :</label>
+        <select name="vendor_code" id="vendor_code" class="border rounded text-sm input-xs w-full sm:w-40 select-2">
+            <option value="">Select an option</option>
+            {% for row in dropdown_vendor %}
+                <option value="{{ row.VENDOR_CODE }}" {% if row.VENDOR_CODE == request.GET.vendor_code %} selected {% endif %}>{{ row.VENDOR_NAME }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Show Button -->
+    <div class="p-1 sm:w-auto w-1/3 flex justify-end items-center">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1 w-full sm:w-auto" id="go-btn">Show</label>
+    </div>
+</div>
+
+{% endblock titleRight %}
+
+{% block thead %}
+<tr>
+    <th>S No.</th>
+    <th>ISSUE DATE</th>
+    <th>ISSUE NO</th>
+    <th>UNIT</th>
+    {% if 'Perm0410' in rights_data %}
+        <th>VENDOR</th>
+    {% endif %}
+    <th>ISSUE TYPE</th>
+    <th>PROCESS NAME</th>
+    <th>CHALLAN DATE</th>
+    <th>CHALLAN NO</th>
+    <th>BUYER</th>
+    <th>STYLE NO</th>
+    <th>ORDER NO</th>
+    <th>ORDER QTY</th>
+    <th>ISSUE QTY</th>
+    <th>TOTAL AMOUNT</th>
+    <th>TAX AMOUNT</th>
+    <th>NET AMOUNT</th>
+    <th>USERNAME</th>
+</tr>
+
+<tr>
+{% for i in search_indices %}
+    <th>
+        <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs 
+            shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+    </th>
+{% endfor %}
+{% if 'Perm0410' in rights_data %}
+    <th>
+        <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs 
+            shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+    </th>
+{% endif %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in report_data %}
+<tr {% if row.Issue_No == 'GRAND TOTAL' %} class="!bg-gray-300" {% endif %}>
+    <td>{{ forloop.counter }}</td>
+    <td>{{ row.Issue_Date|date:'d-M-y' }}</td>
+    <td {% if row.Issue_No == 'GRAND TOTAL' %}class="text-right font-bold"{% endif %}> {{ row.Issue_No }} </td>
+        <td>{{ row.Unit_Name }}</td>
+        {% if 'Perm0410' in rights_data %}
+            <td>{{ row.VENDOR_NAME }}</td>
+        {% endif %}
+        <td>{{ row.Issue_Type }}</td>
+        <td>{{ row.Process_Name }}</td>
+        <td data-order="{{ row.Challan_Date|date:'Y-m-d' }}">{{ row.Challan_Date|date:'d-M-y' }}</td>
+        <td>{{ row.Challan_No }}</td>
+        <td>{{ row.Buyer_Name }}</td>
+        <td>{{ row.Style_No }}</td>
+        <td>{{ row.Order_No }}</td>
+        <td class="{% if not row.Issue_No == 'GRAND TOTAL' %} bg-blue-100 text-blue-800 {% endif %} font-semibold">{{ row.Order_Qty|format_number }}</td>
+        <td class="{% if not row.Issue_No == 'GRAND TOTAL' %} bg-yellow-100 text-yellow-800 {% endif %} font-semibold">{{ row.Total_Issue_Qty|format_number }}</td>
+        <td class="{% if not row.Issue_No == 'GRAND TOTAL' %} bg-green-100 text-green-800 {% endif %} font-semibold">{{ row.Total_Amount|format_number }}</td>
+        <td class="{% if not row.Issue_No == 'GRAND TOTAL' %} bg-purple-100 text-purple-800 {% endif %} font-semibold">{{ row.Tax_Amount|format_number }}</td>
+        <td class="{% if not row.Issue_No == 'GRAND TOTAL' %} bg-pink-100 text-pink-800 {% endif %} font-semibold">{{ row.Total_Net_Amount|format_number }}</td>
+        <td>{{ row.UserName }}</td>
+</tr>
+{% endfor %}
+{% if total_row.Total_Issue_Qty%}
+<tfoot>
+    <tr class="bg-gray-300 font-bold text-black">
+        <td colspan="11" class="text-right">TOTAL</td>
+        {% if 'Perm0410' in rights_data %}
+            <td></td>
+        {% endif %}
+        <td id="running_order_qty" class="bg-blue-100 text-blue-800 font-semibold">0</td>
+        <td id="running_issue_qty" class="bg-yellow-100 text-yellow-800 font-semibold">0</td>
+        <td id="running_amount" class="bg-green-100 text-green-800 font-semibold">0</td>
+        <td id="running_tax" class="bg-purple-100 text-purple-800 font-semibold">0</td>
+        <td id="running_net_amount" class="bg-pink-100 text-pink-800 font-semibold">0</td>
+        <td></td>
+    </tr>
+    <tr class="bg-gray-300 font-bold text-black">
+        <td colspan="11" class="text-right">GRAND TOTAL</td>
+        {% if 'Perm0410' in rights_data %}
+            <td></td>
+        {% endif %}
+        <td class="bg-blue-100 text-blue-800 font-semibold">{{ total_row.Order_Qty|format_number }}</td>
+        <td class="bg-yellow-100 text-yellow-800 font-semibold">{{ total_row.Total_Issue_Qty|format_number }}</td>
+        <td class="bg-green-100 text-green-800 font-semibold">{{ total_row.Total_Amount|format_number }}</td>
+        <td class="bg-purple-100 text-purple-800 font-semibold">{{ total_row.Tax_Amount|format_number }}</td>
+        <td class="bg-pink-100 text-pink-800 font-semibold">{{ total_row.Total_Net_Amount|format_number }}</td>
+        <td></td>
+    </tr>
+</tfoot>
+{% endif %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    const indexOffset = parseInt($('#index_offset').val())
+    console.log(indexOffset)
+// funcion to show the OrderNo of a selected StyleNo
+    const bindOrder = () => {
+
+        let StyleNo = $('#style_no').val()
+
+        if (StyleNo) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_order',
+                    'StyleNo' : StyleNo
+                }, success : (response) => {
+
+                    let OrderDropdown = $('#order_no')
+                    OrderDropdown.empty()
+                    OrderDropdown.append('<option value=""> Select an option </option>')
+
+                    response.forEach(element => {
+                        OrderDropdown.append(`<option value="${element['ORDER_NO']}" ${response.length === 1 ? 'selected' : ''}> ${element['ORDER_NO']} </option>`)
+                    });
+                    
+                }, error : (xhr, data, error) => {
+                    console.log('alert unable to fetch the data : ', error)
+                }
+            })
+        }
+    }
+
+    new DataTable('#example', {
+        ordering: true,  // Enables sorting for all columns
+        scrollX: true, // Enables horizontal scrolling
+        scrollY: '400px',
+        dom: '<"top"lB>rt<"bottom"ip>',
+        buttons: [
+            {
+                extend: 'excelHtml5',
+                text: 'Excel',
+                exportOptions: {
+                    columns: ':visible',
+                    format: {
+                        header: function (data, colIdx, node) {
+                            // This extracts only the first row <tr> of <thead>
+                            return $('#example thead tr:eq(0) th').eq(colIdx).text().trim();
+                        }
+                    }
+                }
+            }
+        ],
+        lengthMenu: [15, 25, 100, { label: "All", value: -1 }],
+        footerCallback: function(row, data, start, end, display) {
+                var api = this.api();
+
+                // Define the column indexes of the numeric fields
+                var orderQtyIndex = 11 + indexOffset;
+                var issueQtyIndex = 12 + indexOffset;
+                var amountIndex = 13 + indexOffset;
+                var taxIndex = 14 + indexOffset;
+                var netAmountIndex = 15 + indexOffset;
+
+                // Utility to clean and parse numbers
+                function parseValue(i) {
+                    return typeof i === 'string'
+                        ? parseFloat(i.replace(/,/g, '')) || 0
+                        : typeof i === 'number'
+                        ? i
+                        : 0;
+                }
+
+                // Running totals (only current page)
+                let runningOrderQty = 0;
+                let runningIssueQty = 0;
+                let runningAmount = 0;
+                let runningTax = 0;
+                let runningNetAmount = 0;
+
+                api.rows({ page: 'current' }).every(function() {
+                    var data = this.data();
+                    runningOrderQty += parseValue(data[orderQtyIndex]);
+                    runningIssueQty += parseValue(data[issueQtyIndex]);
+                    runningAmount += parseValue(data[amountIndex]);
+                    runningTax += parseValue(data[taxIndex]);
+                    runningNetAmount += parseValue(data[netAmountIndex]);
+                });
+
+                // Update your footer cells using IDs
+                $('#running_order_qty').html(runningOrderQty.toLocaleString('en-IN'));
+                $('#running_issue_qty').html(runningIssueQty.toLocaleString('en-IN'));
+                $('#running_amount').html(runningAmount.toLocaleString('en-IN'));
+                $('#running_tax').html(runningTax.toLocaleString('en-IN'));
+                $('#running_net_amount').html(runningNetAmount.toLocaleString('en-IN'));
+            },
+        initComplete: function() {
+            // Apply the search for each column
+            this.api().columns().every(function() {
+                var that = this;
+
+                // Select the search input in the second header row
+                $('input', this.header()).on('keyup change clear', function() {
+                    if (that.search() !== this.value) {
+                        that
+                            .search(this.value)
+                            .draw();
+                    }
+                });
+            });
+        }
+    });
+
+// function to send the the selected option into url 
+    $(document).ready(function(){       
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&style_no='+$('#style_no').val()+'&order_no='+$('#order_no').val()+'&unit_code='+$('#unit_code').val()+'&vendor_code='+$('#vendor_code').val()
+        })
+
+        let selected_style = $('#selected_style').val()
+        if (selected_style) {
+            bindOrder()
+        }
+    })
+
+</script>
+{% endblock extraJs %}

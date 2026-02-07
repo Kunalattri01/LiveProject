@@ -1,0 +1,174 @@
+{% extends './base/base-form-table.html' %}
+{% load custom_filters %}
+{% block Title %} Shipping | Forward Booking {% endblock Title %}
+{% block pageName %} Forward Booking {% endblock pageName %}
+
+{% block titleRight %}
+<!-- <div class="flex flex-wrap sm:text-sm">
+    <div class="p-1 sm:w-auto">
+        <label for="from_date">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered " {% if from_date == request.GET.from_date %} 
+            value="{{ request.GET.from_date}}" {% endif %} value="{{from_date|date:'Y-m-d'}}" required>
+    </div>
+    <div class="p-1 sm:w-auto">
+        <label for="to_date">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" {% if to_date == request.GET.to_date %} 
+            value="{{ request.GET.to_date}}" {% endif %} value="{{to_date|date:'Y-m-d'}}" value="{{to_date|date:'Y-m-d'}}" required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="buyer">Buyer :</label>
+        <select name="buyer" id="buyer" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-5/6">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+                <option value="{{ row.BUYER_CODE }}" {% if request.GET.buyer == row.BUYER_CODE %} selected {% endif %}>{{ row.BUYER_NAME }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="p-1 sm:w-auto w-3/5">
+        <label for="currency">Currency :</label>
+        <select name="currency" id="currency" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/5">
+            <option value="">Select an option</option>
+            {% for row in dropdown_currency %}
+                <option value="{{ row.CURRENCY_CODE }}" {% if request.GET.buyer == row.CURRENCY_CODE %} selected {% endif %}>{{ row.CURRENCY_CODE }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div> -->
+{% endblock titleRight %}
+{% block bodyContent %}
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="from_date" class="form-labels">Order Dt From :</label>
+    <input id="from_date" type="date" name="from_date" {% if from_date == request.GET.from_date %} 
+    value="{{ request.GET.from_date}}" {% endif %} value="{{from_date|date:'Y-m-d'}}"  class="form-input w-full" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="to_date" class="form-labels">Order Dt To :</label>
+    <input id="to_date" type="date" name="to_date" {% if to_date == request.GET.to_date %} 
+    value="{{ request.GET.to_date}}" {% endif %} value="{{to_date|date:'Y-m-d'}}"  class="form-input w-full" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="buyer" class="form-labels">Buyer :</label>
+    <select id="buyer" name="buyer" class="form-input select-2">
+    <option value="">Select an option</option>s
+    {% for row in dropdown_buyers %}
+        <option value="{{ row.BUYER_CODE }}">{{ row.BUYER_NAME }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="currency" class="form-labels">Currency :</label>
+    <select id="currency" name="currency" class="form-input select-2">
+    <option value="">Select an option</option>
+    {% for row in dropdown_currency %}
+        <option value="{{ row.CURRENCY_CODE }}">{{ row.CURRENCY_CODE }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="flex items-end pb-2 justify-center pl-1">
+    <label for="" class="btn btn-xs btn-info  px-8 py-0 my-0 text-white font-bold" onclick="fetchDetail()">show</label>
+</div>
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+    // function buyercurrency(){
+    //     $.ajax({
+    //         url: '',
+    //         data: {
+    //             'call': 'get_currency',
+    //             'buyer': $('#buyer').val()
+    //         },success: function(response){
+    //             console.log(response)
+    //         },
+    //         error: function(error){
+    //             console.error("There was an error with the request:", error);
+    //         }
+    //     })
+    // }
+
+    function fetchDetail(){
+        var from_date = $('#from_date').val()
+        var to_date = $('#to_date').val()
+        var buyer = $('#buyer').val()
+        var currency = $('#currency').val()
+
+        if(from_date && to_date || buyer || currency){
+            $.ajax({
+                url: '',
+                data : {
+                    'call': 'get_report',
+                    'from_date':from_date,
+                    'to_date':to_date,
+                    'buyer':buyer,
+                    'currency':currency,
+                },success: function(response){
+                    console.log(response)
+                    var th_thead = ''
+                    var tr_row = ''
+                    th_thead = `<tr>
+                                    <th>Buyer</th>
+                                    <th>Merchandiser</th>
+                                    <th>Quantity</th>
+                                    <th>Currency</th>
+                                </tr>
+                                <tr>
+                                    <td><input type="text" placeholder="Search" class="block w-5/6 px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></td>
+                                    <td><input type="text" placeholder="Search" class="block w-5/6 px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></td>
+                                    <td><input type="text" placeholder="Search" class="block w-5/6 px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></td>
+                                    <td><input type="text" placeholder="Search" class="block w-5/6 px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></td>
+                                </tr> `
+                    $('thead').html(th_thead)
+                    if(response){
+                        
+                        $('#example').DataTable({
+                            destroy: true,         // This allows reinitialization
+                            dom: '<"top"l>rt<"bottom"ip>',
+                            ordering: true,       // Enable column ordering
+                            responsive: true,     // Responsive table
+                            scrollX: true,
+                            initComplete: function() {
+                                this.api().columns().every(function() {
+                                    var that = this;
+
+                                    $('input', this.header()).on('keyup change clear', function() {
+                                        if (that.search() !== this.value) {
+                                            that
+                                                .search(this.value)
+                                                .draw();
+                                        }
+                                    });
+                                    
+                                });
+                            },
+                            data: response,       // Use the new data
+                            columns: [
+                                { "data": "BUYER_NAME" },
+                                { "data": "MERCHANDISER" },
+                                {
+                                    "data": "QUANTITY",
+                                    "render": function(data) {
+                                        return data.toLocaleString('en-IN'); // Formats the number with commas
+                                    }
+                                },
+                                { "data": "CURRENCY_CODE" },
+                            ]
+                        })
+                    }
+                },
+                error: function(error){
+                    console.error("There was an error with the request:", error);
+                }
+            })
+        }
+    }
+
+</script>
+{% endblock extraJs %}

@@ -1,0 +1,55 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} fabric | Type {% endblock Title %}
+{% block pageName %} Fabric_Type {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+
+<input type="text" class="hidden" value="{{request.GET.fabric_type_code}}" name="fabric_type_code">
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="fabric_type_name" class="form-labels">Fabric_Type Name :</label>
+  <input id="fabric_type_name" type="text" name="fabric_type_name" value="{{selected_data.fabric_type_name}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="active" class="form-labels">Active :</label>
+  <select name="active" id="active" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+  </select>
+</div>
+<!-- TextField Ends -->
+</div>
+{% endblock bodyContent %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <th>Fabric Type Code</th>
+  <th>Fabric Type Name</th>
+  <!-- <th>Created at</th>
+  <th>Created by</th>
+  <th>Modified by</th> -->
+  <th>Active</th>
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in fabric_type_data %}
+<tr class="hover {% if request.GET.fabric_type_code == row.fabric_type_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+  <td><a href="/master/fabrictype/?fabric_type_code={{ row.fabric_type_code }}" class="link link-primary">{{ row.fabric_type_code }}</a></td>
+  <td>{{ row.fabric_type_name }}</td>
+  <!-- <td> </td>
+  <td> </td>
+  <td> </td> -->
+  <td>{{ row.active }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+  
+{% block extraJs %}
+
+
+{% endblock extraJs %}

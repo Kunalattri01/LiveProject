@@ -1,0 +1,202 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Costing Sheet</title>
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <style>
+    @media print {
+      body { -webkit-print-color-adjust: exact; }
+      .no-print { display: none; }
+    }
+  </style>
+</head>
+<body>
+    <div class="p-2 text-xs">
+        <!-- Header -->
+        <div class="text-center bg-slate-300 border border-black mb-1">
+            <h1 class="text-sm font-bold">COSTING SHEET</h1>
+        </div>
+
+        {% for title, details in upper_data.items %}
+          {% for item in details %}
+
+            <div class="mb-4 border border-gray-300 bg-white shadow-sm overflow-hidden">
+
+                <!-- Header -->
+                <h2 class="text-sm font-semibold mb-1 border-b border-gray-300 bg-gray-100 px-3 py-0.5">
+                  Product Details
+                </h2>
+                <div class="w-full gap-4 px-2 border border-gray-300 py-1">
+
+                  <!-- Details Section -->
+                  <div class="w-10/12 text-gray-800 gap-1 pb-1 text-xs">
+                    <div class="border border-gray-400 px-2"><span class="font-medium text-black">Buyer Name :</span> {{ item.Buyer_Name }}</div>
+                    <div class="border border-gray-400 px-2"><span class="font-medium text-black">Product Name :</span> {{ item.Product_Name }}</div>
+                    <div class="border border-gray-400 px-2"><span class="font-medium text-black">Style No :</span> {{ item.Style_No }}</div>
+                    <div class="border border-gray-400 px-2"><span class="font-medium text-black">Season :</span> {{ item.Season_Name }} </div>
+                    <div class="border border-gray-400 px-2"><span class="font-medium text-black">Order Qty :</span> {{ item.Qty }} </div>
+                    <div class="border border-gray-400 px-2"><span class="font-medium text-black">SAM :</span> {{ item.SAM }}</div>
+                    <div class="border border-gray-400 px-2"><span class="font-medium text-black">Costing Type :</span> {{ item.Costing_Type }}</div>
+                    <div class="border border-gray-400 px-2"><span class="font-medium text-black">Costing Date :</span> {{ item.Costing_Date|date:'d-M-y' }}</div>
+                    <div class="border border-gray-400 px-2"><span class="font-medium text-black">Currency :</span> {{ item.Currency_Code }}</div>
+                    <div class="border border-gray-400 px-2"><span class="font-medium text-black">Description :</span> {{ item.Desc }}</div>
+                    <div class="sm:col-span-2 border border-gray-400 px-2">   
+                      <span class="font-medium text-black">Remarks:</span>
+                        {{ item.Remarks }}
+                    </div>
+                  </div>
+
+                  <!-- Image Section -->
+                  <div class="flex-shrink-0 w-full md:w-48 border border-gray-200 rounded bg-gray-50 p-2">
+                    <img src="/media/{{item.Final_Garment_Pic}}" alt="Product Image" class="w-40 h-40 object-contain rounded">
+                  </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-x-4 px-2 border border-gray-400 py-1">
+
+              <!-- Details Section -->
+              <div class="flex-1 grid grid-cols-2 text-gray-800 gap-1 pb-1">
+                <div class="px-2 border-b border-yellow-400 bg-yellow-100"><span class="font-medium text-black">Sub Total  ( In INR ) :</span> {{ item.Sub_Total }}</div>
+                <div class="px-2 border-b border-gray-400"><span class="font-medium text-black">Conv. Rate :</span> {{ item.Conversion_Rate }}</div>
+                <div class="px-2 border-b border-red-400 bg-red-100"><span class="font-medium text-black">Selling Price ( In INR ) :</span> {{ item.SP_INR }}</div>
+                <div class="px-2 border-b border-gray-400"><span class="font-medium text-black">Commission % :</span> {{ item.Commission_Perc }}</div>
+                <div class="px-2 border-b border-green-400 bg-green-100"><span class="font-medium text-black">Margin % :</span> {{ item.Margin_Perc }}</div>
+                <div class="px-2 border-b border-gray-400"><span class="font-medium text-black">Financial Costing :</span> {{ item.Fin_Costing }}</div>
+                <div class="px-2 border-b border-cyan-400 bg-cyan-100"><span class="font-medium text-black">Selling Price ( In Curr. ) :</span> {{ item.SP_CURR }}</div>
+                <div class="px-2 border-b border-gray-400"><span class="font-medium text-black">Selling Price ( Round ) :</span> {{ item.Final_Selling_Price }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        {% endfor %}
+
+        <!-- Fabric Section -->
+        <div class="py-3">
+            <!-- <h2 class="text-xl font-semibold mb-2 border-b pb-1">1. Fabric</h2> -->
+            
+            <div>
+                <table class="min-w-full border border-gray-300">
+                  <thead class="bg-gray-200">
+                      <tr>
+                        <!-- <th class="border border-black py-0.5 px-3 text-left">Item Head</th> -->
+                        <th class="border border-black py-0.5 px-3 text-left">Item Sub Group</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Item Code</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Description</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Avg.</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Fabric Rate</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Emb Rate</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Dyeing / Print Rate</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Shrinkage %</th>
+                        <!-- <th class="border border-black py-0.5 px-3 text-left">Break Up</th> -->
+                        <th class="border border-black py-0.5 px-3 text-left">Width</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Wastage %</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Amount</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Curr. Amt</th>
+                        <th class="border border-black py-0.5 px-3 text-left">Remarks</th>
+                        <!-- <th class="border border-black py-0.5 px-3 text-left">Remarks</th> -->
+                      </tr>
+                  </thead>
+                  <tbody class="bg-white">
+                    {% for title, details in tabular_data.items %}
+                      <tr>
+                        <td colspan="12" class="text-md px-3 py-1 font-semibold"> * {{ title }} </td>
+                      </tr>
+                      {% for item in details %}
+                        <tr>
+                          <!-- <td class="border border-black py-1 px-3">{{ item.Item_Head }}</td> -->
+                          <td class="border border-black py-1 px-3">{{ item.Category }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Item_Code }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Description }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Avg_Pcs }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Rate }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Emb_Rate }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Dyeing_Rate }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Shrinkage }}</td>
+                          <!-- <td class="border border-black py-1 px-3">{{ item.Break_Up }}</td> -->
+                          <td class="border border-black py-1 px-3">{{ item.Width }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Wastage }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Amount }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Current_Amt }}</td>
+                          <td class="border border-black py-1 px-3">{{ item.Remarks }}</td>
+                          <!-- <td class="border border-black py-1 px-3"></td> -->
+                        </tr>
+                        {% if forloop.last %}
+                          <tr class="bg-gray-100 font-bold">
+                            <td class="border border-black px-3 text-right" colspan="10">Total</td>
+                            <td class="border border-black px-3 text-right">{{ item.Amount_Cumm }}</td>
+                            <td class="border border-black px-3 text-right">{{ item.Current_Amount_Cumm }}</td>
+                            <td class="border border-black px-3 text-right"></td>
+                          </tr>
+                        {% endif %}
+                      {% endfor %}                  
+                    {% endfor %}
+                  </tbody>
+                </table>
+            </div>
+
+            <div class="w-full py-3 grid grid-cols-2 gap-x-2">
+              <div>
+                <table class="w-full">
+                  <thead class="bg-gray-200">
+                    <tr>
+                      <th class="border border-black py-0.5 px-3 text-left">Title</th>
+                      <th class="border border-black py-0.5 px-3 text-left">Total Amount</th>
+                      <th class="border border-black py-0.5 px-3 text-left">Total Currency</th>
+                    </tr>
+                  </thead>
+                  <tbody class="bg-white font-bold">
+                    {% for row in summary_data %}
+                      <tr>
+                        <td class="border border-black py-0.5 px-3 text-left">{{ row.Item_Head }}</td>
+                        <td class="border border-black py-0.5 px-3 text-left">{{ row.Total_Amount }}</td>
+                        <td class="border border-black py-0.5 px-3 text-left">{{ row.Total_Currency }}</td>
+                      </tr>
+                    {% endfor %}
+                      <tr class="bg-gray-300">
+                        <td class="border border-black py-0.5 px-3 text-left">Grand Total</td>
+                        <td class="border border-black py-0.5 px-3 text-left">{{ grand_total_amount }}</td>
+                        <td class="border border-black py-0.5 px-3 text-left">{{ grand_total_currency }}</td>
+                      </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- <div class="px-4 py-3 bg-gray-50 rounded-md border border-gray-300 shadow-sm">
+                <h3 class="text-lg font-semibold text-gray-800 mb-2">Amount Calculation Formulas</h3>
+                <ul class="list-disc list-inside space-y-1 text-sm text-gray-700">
+                  <li>
+                    <span class="font-medium text-gray-900">GREIGE ON GREIGE:</span>
+                    <code class="bg-gray-100 px-1 py-0.5 rounded text-sm font-mono">
+                      (fab_rate + emb_rate) × wastage % + processing_rate × average
+                    </code>
+                  </li>
+                  <li>
+                    <span class="font-medium text-gray-900">TONE ON TONE:</span>
+                    <code class="bg-gray-100 px-1 py-0.5 rounded text-sm font-mono">
+                      (fab_rate × wastage %) + processing_rate + emb_rate × average
+                    </code>
+                  </li>
+                  <li>
+                    <span class="font-medium text-gray-900">Others:</span>
+                    <code class="bg-gray-100 px-1 py-0.5 rounded text-sm font-mono">
+                      (fab_rate × wastage %) + dyeing_rate × average
+                    </code>
+                  </li>
+                </ul>
+              </div> -->
+            </div>
+        </div>
+
+
+        <!-- Print Button -->
+        <div class="text-right no-print">
+          <button onclick="window.print()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Print Costing Sheet</button>
+        </div>
+    </div>
+
+
+</body>
+</html>

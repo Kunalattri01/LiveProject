@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOM Handover Pending Mail</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.4;
+            margin: 20px;
+            font-size: 0.9em;  /* Smaller font size for the entire body */
+        }
+        .container {
+            width: 100%;
+            max-width: 700px;  /* Reduced container width */
+            margin: 0 auto;
+        }
+        table {
+            width: 70%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.85em;  /* Smaller font size for the table */
+        }
+        th, td {
+            padding: 0;  /* Further reduced padding */
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background-color: #f4f4f4;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .merchandiser-title {
+            margin-top: 30px;
+            font-size: 1.2em;  /* Reduced title font size */
+            color: #333;
+        }
+        /* Set even smaller column widths */
+        th, td {
+            width: 10%; /* Adjust to make columns smaller */
+        }
+        th:nth-child(1), td:nth-child(1) {
+            width: 10%; /* Adjust width for the first column */
+        }
+        th:nth-child(2), td:nth-child(2) {
+            width: 10%; /* Adjust width for the second column */
+        }
+        th:nth-child(3), td:nth-child(3) {
+            width: 10%; /* Adjust width for the third column */
+        }
+        th:nth-child(4), td:nth-child(4) {
+            width: 10%; /* Adjust width for the fourth column */
+        }
+        th:nth-child(5), td:nth-child(5) {
+            width: 10%; /* Adjust width for the fifth column */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>BOM Handover Status pending of the following merchants:- </h2>
+        </div>
+        <!-- Loop through grouped data -->
+        {% for merchandiser, items in grouped_warn_mail %}
+        <h2 class="merchandiser-title">{{ merchandiser }}</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>S No</th>
+                    <th>Buyer</th>
+                    <th>Style No.</th>
+                    <th>Order No.</th>
+                    <th>Entry Date</th>
+                    <th>Delay Days</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Loop through items for this merchandiser -->
+                {% for item in items %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ item.buyer_code }}</td>
+                    <td>{{ item.style_no }}</td>
+                    <td>{{ item.order_no }}</td>
+                    <td>{{ item.bom_entry_date }}</td>
+                    <td>{{ item.delay_days }}</td>  <!-- Delay days -->
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endfor %}
+    </div>
+</body>
+</html>

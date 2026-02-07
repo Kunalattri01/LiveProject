@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BID | Entry Form</title>
+    <style>
+        #Page_buttons, #tableDiv{
+            display: none;
+        }
+    </style>
+</head>
+<body class="m-0 p-0">
+{% include './base/base-form-table.html' %}
+
+<!-- Main Container -->
+<div class="bg-white px-4 py-1 w-full">
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b mb-4">
+        <h2 class="text-sm font-semibold text-gray-800">
+            BID QUOTATION ENTRY
+        </h2>
+    </div>
+
+    <!-- Form Section -->
+    <form class="space-y-4" method="post" autocomplete="off" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="submit" id="bid_form" class="hidden">
+        <div class="flex flex-wrap space-x-4 w-full py-2 border border-gray-300 rounded-md bg-gray-50">
+
+            <input type="text" id="counter" name="counter" class="hidden" value="0">
+
+            <div class="w-1/6">
+                <label class="block text-sm font-semibold text-gray-700 mb-1" >BID Type</label>
+                <select name="bid_type" id="bid_type" class="w-full border border-gray-400 px-3 py-1 text-sm focus:border-green-500 focus:ring-0 rounded" onchange="bind_table()">
+                    <option value="">Select an option</option>
+                    {% for row in dropdown_bidtype %}
+                        <option value="{{ row.Id }}">{{ row.Bid_Type }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="w-1/6">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Expected Delivery Date</label>
+                <input type="date" name="expected_delv" id="expected_delv" class="w-full border border-gray-400 px-3 py-0.5 text-sm focus:border-green-500 focus:ring-0 rounded">
+            </div>
+            <div class="w-1/6">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Bid Submission Deadline</label>
+                <input type="datetime-local" name="bid_deadline" id="bid_deadline" class="w-full border border-gray-400 px-3 py-0.5 text-sm focus:border-green-500 focus:ring-0 rounded">
+            </div>
+            <div class="flex justify-center items-end space-x-2">
+                <label class="bg-green-500 text-white px-3 py-0.5 rounded-md cursor-pointer hover:bg-green-600" id="save-form"> Submit </label>
+                <label class="bg-gray-500 text-white px-3 py-0.5 rounded cursor-pointer hover:bg-gray-600">
+                    <a href="/bid/bid_report/"> Get Report </a>
+                </label>
+            </div>
+        </div>
+
+        <!-- Table Section -->
+        <div class="overflow-x-auto">
+            <table class="w-full border border-gray-400 text-sm border-separate" id="bid_table">
+                <thead class="bg-gray-100 text-gray-700 whitespace-nowrap">
+                    <!-- showing the th dynamically -->
+                    <tr>
+                        <th class="border px-3 py-0.5 text-left" colspan="100%">No Headers Found</th>
+                    </tr>
+                </thead>
+                <tbody class="text-gray-800">
+                    <!-- also showing the td dynamically -->
+                    <tr>
+                        <td class="border px-3 py-0.5 text-center" colspan="100%">No Content Found</td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="100%" class="text-left p-1 flex flex-wrap">
+                            <div class="p-1">
+                                <label class="flex items-center cursor-pointer gap-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold px-2 py-1 rounded-lg shadow-md" onclick="addRow()">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                                    </svg>
+                                </label>
+                            </div>
+                            <div class="p-1">
+                                <label class="flex items-center cursor-pointer gap-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold px-2 py-1 rounded-lg shadow-md" onclick="RemoveRow()">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"></path>
+                                    </svg>
+                                </label>
+                            </div>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </form>
+</div>
+
+<script>
+
+    // document.getElementById("bid_deadline").min = new Date().toISOString().slice(0, 16);
+    document.addEventListener("DOMContentLoaded", function () {
+        let today = new Date();
+        today.setMinutes(today.getMinutes() + 1); // Ensure it allows the next valid minute
+
+        let formatted = today.toISOString().slice(0, 16); // Get YYYY-MM-DDTHH:MM
+        document.getElementById("bid_deadline").min = formatted;
+    });
+
+
+
+    document.getElementById("expected_delv").min = new Date().toISOString().split("T")[0];
+    
+    // Function to bind the table and its input fields as per bid_type
+    function bind_table(){
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_table',
+                'bid_type': $('#bid_type').val()
+            },success: function(response){
+                console.log('response : ', response)
+
+                if (response.length > 0) {
+
+                    let thead = document.getElementById('bid_table').querySelector('thead')
+                    let tbody = document.getElementById('bid_table').querySelector('tbody')
+
+                    // Create thead
+                    let theadHTML = `<tr>`;
+                    for (let i = 0; i < response.length; i++) {
+                        theadHTML += `<th class="border border-gray-400 px-3 py-0.5 text-left">${response[i].Header_Name}</th>`;
+                    }
+                    theadHTML += `</tr>`;
+                    thead.innerHTML = theadHTML;
+
+                    // Create tbody
+                    let tbodyHTML = `<tr>`;
+                    let rowCount = 0
+                    for (let i = 0; i < response.length; i++) {
+
+                        let headerName = response[i].Header_Name;
+                        let identity = headerName.toLowerCase().replace(/\s+/g, "_") + "_" + rowCount;
+
+                        console.log('identity',identity)
+
+                        let fieldHTML = '';
+
+                        if (response[i].Field_Type === 'text' || response[i].Field_Type === 'number' || response[i].Field_Type === 'file') {
+                            fieldHTML = `<input type="${response[i].Field_Type}" name="${identity}" id="${identity}"  
+                                                class="border border-black px-2 py-0.5 w-full rounded ${response[i].Header_Name}" 
+                                                ${response[i].Field_Type === 'number' ? 'min="0"' : ''}
+                                                ${response[i].Is_Mandatory ? 'required' : ''} />`;
+                        } else if (response[i].Field_Type === 'dropdown') {
+
+                            let optionsHTML = `<option value="">Select</option>`; 
+
+                            if (response[i].Field_Value && Array.isArray(response[i].Field_Value) && response[i].Field_Value.length > 0) {
+                                response[i].Field_Value.forEach(option => {
+                                    // Dynamically pick the correct key based on available properties
+                                    let valueKey = Object.keys(option)[0]; // First key as value
+                                    let textKey = Object.keys(option)[1];  // Second key as label
+
+                                    optionsHTML += `<option value="${option[valueKey]}">${option[textKey]}</option>`;
+                                });
+                            }
+
+                            fieldHTML = `<select class="border px-1 py-1 w-full border-black rounded" 
+                                            name="${identity}" id="${identity}"
+                                            ${headerName === 'Item Category' ? 'onchange="restrict_ItemCategory(this)"' : '' }
+                                            ${response[i].Is_Mandatory ? 'required' : ''}> ${optionsHTML} 
+                                        </select>`;
+                        }
+
+                        tbodyHTML += `<td class="border px-1 py-1 text-left">${fieldHTML}</td>`;
+                    }
+                    tbodyHTML += `</tr>`;
+
+                    tbody.innerHTML = tbodyHTML;
+                    $('#counter').val(rowCount)
+
+                } else {
+                    document.getElementById('bid_table').innerHTML = `
+                        <thead class="bg-gray-100 text-gray-700 whitespace-nowrap">
+                            <tr>
+                                <th class="border px-3 py-0.5 text-left" colspan="100%">No Headers Found</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="border px-3 py-0.5 text-center" colspan="100%">No Content Found</td>
+                            </tr>
+                        </tbody>
+                    `;
+                }
+
+            },error: function(xhr,data,error){
+                console.log('unable to fetch the data : ', error)
+            }
+        })
+    }
+
+
+    // function to add the rows 
+    function addRow() {
+
+        var tbody = $('#bid_table tbody');
+        var newRow = tbody.find('tr:first').clone();
+        newRow.find('input').val(''); // Clear the values in the cloned row
+
+        // Increment the counter
+        var counter = parseInt($('#counter').val() || 0) + 1;
+        $('#counter').val(counter); // Update the counter value
+
+        // Update the name and id attributes of each input in the new row
+        newRow.find('input , select').each(function() {
+
+            var nameAttr = $(this).attr('name');
+            var newNameAttr = nameAttr.replace(/(\d+)$/, counter); // Replace last number
+            $(this).attr('name', newNameAttr);
+
+            var idAttr = $(this).attr('id');
+            var newIdAttr = nameAttr.replace(/(\d+)$/, counter); // Replace last number
+            $(this).attr('id', newIdAttr);
+        });
+
+        // Append the new row to the table
+        newRow.appendTo(tbody);
+
+    }
+
+    // function to Remove the last Row 
+    function RemoveRow(){
+        let Row = $('#bid_table tbody tr:last')
+
+        if(Row.prev().length === 0){
+            alert('This Row Cannot be Removed')
+        }else{
+            var counter = parseInt($('#counter').val() || 0) - 1;
+            $('#counter').val(counter);
+
+            Row.remove()
+        }
+    }
+
+    // function to disable the option other than selected One in First Selecting Dropdown 
+    function restrict_ItemCategory(selectElement) {
+        let selectedCategory = selectElement.value; // Get selected category
+        let selectedID = selectElement.id // Get ID of the dropdown that triggered the change
+
+        if (selectedCategory) {
+            let rowsCount = parseInt($('#counter').val()) + 1; // Get the total rows count
+
+            for (let i = 0; i < rowsCount; i++) {
+                let iterating_element = $(`#item_category_${i}`); // Get the dropdown
+                
+                // Skip disabling in the current dropdown (where the selection happened)
+                if (iterating_element.attr('id') !== selectedID) {
+                    
+                    // iterating_element.find(`option[value="${selectedCategory}"]`).prop('disabled', true);
+
+                    // Disable all options except the selected one and the empty one (value="")
+                    iterating_element.find(`option:not([value="${selectedCategory}"]):not([value=""])`).prop('disabled', true);
+                }
+            }
+        }
+    }
+
+
+    $('#save-form').on('click',function(){
+          var bid_type = $("#bid_type").val()
+          var expected_delv =$("#expected_delv").val()
+          var bid_deadline =$("#bid_deadline").val()
+
+          if (bid_type && expected_delv && bid_deadline){
+            $('#bid_form').trigger('click'); // Trigger the submit button click
+          }else{
+            alert('Please Select a Bid Type and Specify the Expected Delivery Date & Deadline for the Bid Submission.');
+          }
+    })
+</script>
+</body>
+</html>
+

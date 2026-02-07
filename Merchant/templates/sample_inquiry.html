@@ -1,0 +1,1255 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Merchant | Design Inquiry {% endblock Title %}
+{% block pageName %} Design Inquiry {% endblock pageName %}
+
+{% block bodyContent %}
+<div class="w-full">
+    <div class="flex">
+        <!-- Container for Inputs -->
+        <div class="w-5/6 bg-gray-100 p-2 rounded-l-md">
+            <div class="flex flex-wrap py-1">
+
+                <input id="inq_code" type="text" name="inq_code" class="form-input w-full hidden" value="{{ request.GET.INQ_Code }}" />
+
+                <!-- Input Fields Row 1 -->
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="is_repeat" class="font-semibold text-sm">Is Repeat :</label>
+                    <select id="is_repeat" name="is_repeat" class="px-2 py-1 border rounded-md select-2 w-full" required onchange="StyleNo()">
+                        <option value="">Select an option</option>
+                        <option value="1">Yes</option>
+                        <option value="0">No</option>
+                    </select>
+                </div>
+
+                <!-- Input Fields Row 1 -->
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="buyer_code" class="font-semibold text-sm">Buyer Name :</label>
+                    <select id="buyer_code" name="buyer_code" class="px-2 py-1 border rounded-md select-2 w-full" onchange="StyleNo()" required>
+                        <option value="">Select an option</option>
+                        {% for row in dropdown_buyers %}
+                            <option value="{{ row.apps_buyer_code }}">{{ row.buyer_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="flex flex-col w-1/5 px-2">
+                    <!-- <label for="style_no" class="font-semibold text-sm">Style No :</label> -->
+                    <label for="style_no" class="font-semibold text-sm">Repeat of Style :</label>
+                    <select id="style_no" name="style_no" class="px-2 py-1 border rounded-md w-full" onchange="clearinputs()" required>
+                        <option value="" >Select an option</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-col w-1/5 px-2 hidden" id="rew_style_div">
+                    <label for="new_style_no" class="font-semibold text-sm">New Style No :</label>
+                    <input type="text" id="new_style_no" name="new_style_no" placeholder="New Style No..."
+                            class="px-2 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" readonly required>
+                </div>
+
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="designer_name" class="font-semibold text-sm">Designer :</label>
+                    <input type="text" id="designer_name" name="designer_name" placeholder="Designer name here..."
+                        class="px-2 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" readonly required>
+                </div>
+                    
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="merchant_name" class="font-semibold text-sm">Merchant :</label>
+                    <select id="merchant_name" name="merchant_name" class="px-2 py-1 border rounded-md select-2 w-full" required>
+                        <option value="">Select an option</option>
+                        {% for row in merchant_data %}
+                            <option value="{{ row.empcode }}">{{ row.empname }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="order_grp" class="font-semibold text-sm">Order Grp :</label>
+                    <select id="order_grp" name="order_grp" class="px-2 py-1 border rounded-md select-2 w-full" required>
+                        <option value="">Select an option</option>
+                        {% for row in order_grp %}
+                            <option value="{{ row.order_group_code }}">{{ row.order_group_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Input Fields Row 2 -->
+            <div class="flex flex-wrap py-1">
+
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="dev_code" class="font-semibold text-sm">Dev Code :</label>
+                    <input type="text" id="dev_code" name="dev_code" placeholder="Dev Code here..."
+                        class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" readonly required>
+                </div>
+
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="season_code" class="font-semibold text-sm">Season :</label>
+                    <select id="season_code" name="season_code" class="form-input select-2">
+                    <option value="">Select an option</option>
+                    {% for row in seasons %}
+                        <option value="{{ row.code_id }}">{{ row.season_name }}</option>
+                    {% endfor %}
+                    </select>
+                </div>
+
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="product_category" class="font-semibold text-sm">Product Category :</label>
+                    <select name="product_category" id="product_category" class="form-input select-2" required>
+                        <option value="">Select an option</option>
+                        {% for row in product_categories %}
+                            <option value="{{row.code_id}}">{{row.product_name}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="order_qty" class="font-semibold text-sm">Order Quantity :</label>
+                    <input type="number" id="order_qty" name="order_qty" placeholder="Order Quantity here..."
+                        class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full  outline-none focus:border-none" min="0" required>
+                </div>
+
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="order_no" class="font-semibold text-sm">Apps Order No :</label>
+                    <input type="text" id="order_no" name="order_no" placeholder="Apps Order No..."
+                        class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full  outline-none focus:border-none" min="0">
+                </div>
+
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="order_rcv_date" class="font-semibold text-sm">Order Rcv Date :</label>
+                    <input type="date" id="order_rcv_date" name="order_rcv_date"
+                        class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none">
+                </div>
+
+                <div class="flex flex-col w-1/5 px-2">
+                    <label for="ex_factory" class="font-semibold text-sm">Ex-Factory :</label>
+                    <input type="date" id="ex_factory" name="ex_factory"
+                        class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none">
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Image Preview -->
+        <div class="flex flex-col w-1/6 h-48 border-8">
+            <a id="style_link" href="#" target="_blank">
+                <img id="style_image" src="" alt="Style Image" class="hidden w-full h-44 object-contain rounded-md">
+            </a>
+        </div>
+    </div>
+    <div class="border-t-2 border-red-500 mt-2 py-4"> 
+
+        <!-- Input Fields Row 2 -->
+        <div class="flex flex-wrap py-1 border-b-2 pb-2 replicate-shell" id="replicate_div">
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="shell_qlty" class="font-semibold text-sm">Shell Fabric Quality :</label>
+                <select id="shell_qlty" name="shell_qlty" class="px-2 py-1 border rounded-md select-2 w-full" onchange="fabricValidation()" required>
+                    <option value="">Select an option</option>
+                    {% for row in shell_fab_qlty %}
+                        <option value="{{ row.quality_name }}">{{ row.quality_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="shell_sustainable" class="font-semibold text-sm">Shell Sustainable Fabric :</label>
+                <select id="shell_sustainable" name="shell_sustainable" class="px-2 py-1 border rounded-md select-2 w-full" required multiple>
+                    <option value="">Select an option</option>
+                    {% for row in sustainable_fabric_data %}
+                        <option value="{{ row.su_fabric_name }}">{{ row.su_fabric_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="shell_avg" class="font-semibold text-sm">Shell Avg :</label>
+                <input type="number" id="shell_avg" name="shell_avg" placeholder="Shell Avg here..."
+                    class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" min="0" step="0.01">
+            </div>
+
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="shell_width" class="font-semibold text-sm">Shell Width :</label>
+                <input type="number" id="shell_width" name="shell_width" placeholder="Shell Width here..."
+                    class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" min="0">
+            </div>
+
+            <div class="flex flex-wrap w-1/6 px-2">
+                <div class="w-1/2 px-1">
+                    <label for="shell_greige_price" class="font-semibold text-sm">Shell Greige Price :</label>
+                    <input type="number" id="shell_greige_price" name="shell_greige_price" placeholder="Shell Price here..."
+                        class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" min="0" step="0.01">
+                </div>
+                <div class="w-1/2 px-1">
+                    <label for="shell_price" class="font-semibold text-sm">Shell Final Price :</label>
+                    <input type="number" id="shell_price" name="shell_price" placeholder="Shell Price here..."
+                        class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" min="0" step="0.01">
+                </div>
+            </div>
+
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="shell_vendor" class="font-semibold text-sm">Vendor :</label>
+                <select id="shell_vendor" name="shell_vendor" class="px-2 py-1 border rounded-md select-2 w-full" required>
+                    <option value="">Select an option</option>
+                    {% for row in dropdown_vendors %}
+                        <option value="{{ row.VENDOR_CODE }}">{{ row.VENDOR_NAME }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex flex-col w-1/6 px-1 justify-end">
+                <label class="px-2 py-1 bg-blue-400 text-white rounded hover:bg-blue-500 max-w-fit font-semibold cursor-pointer" onclick="addshell()">Add More +</label>
+            </div>
+        </div>
+
+        <!-- Input Fields Row 2 -->
+        <div class="flex flex-wrap py-1 border-b-2 pb-2">
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="lining_qlty" class="font-semibold text-sm">Lining Fabric Quality :</label>
+                <select id="lining_qlty" name="lining_qlty" class="px-2 py-1 border rounded-md select-2 w-full" onchange="fabricValidation()" required>
+                    <option value="">Select an option</option>
+                    {% for row in lining_fab_qlty %}
+                        <option value="{{ row.quality_name }}">{{ row.quality_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="lining_sustainable" class="font-semibold text-sm">Lining Sustainable Fabric :</label>
+                <select id="lining_sustainable" name="lining_sustainable" class="px-2 py-1 border rounded-md select-2 w-full" multiple>
+                    <option value="">Select an option</option>
+                    {% for row in sustainable_fabric_data %}
+                        <option value="{{ row.su_fabric_name }}">{{ row.su_fabric_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="lining_avg" class="font-semibold text-sm">Lining Avg :</label>
+                <input type="number" id="lining_avg" name="lining_avg" placeholder="Lining Avg here..."
+                class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" min="0" step="0.01">
+            </div>
+
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="lining_width" class="font-semibold text-sm">Lining Width :</label>
+                <input type="number" id="lining_width" name="lining_width" placeholder="Lining Width here..."
+                    class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" min="0">
+            </div>
+
+            <div class="flex flex-wrap  w-1/6 px-2">
+                <div class="w-1/2 px-1">
+                    <label for="lining_greige_price" class="font-semibold text-sm">Lining Greige Price :</label>
+                    <input type="number" id="lining_greige_price" name="lining_greige_price" placeholder="Lining Greige Price here..."
+                        class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" min="0" step="0.01">
+                </div>
+                <div class="w-1/2 px-1">
+                    <label for="lining_price" class="font-semibold text-sm">Lining Final Price :</label>
+                    <input type="number" id="lining_price" name="lining_price" placeholder="Lining Price here..."
+                        class="px-3 border border-gray-500 rounded focus:ring focus:ring-blue-300 w-full outline-none focus:border-none" min="0" step="0.01">
+                </div>
+            </div>
+
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="lining_vendor" class="font-semibold text-sm">Vendor :</label>
+                <select id="lining_vendor" name="lining_vendor" class="px-2 py-1 border rounded-md select-2 w-full">
+                    <option value="">Select an option</option>
+                    {% for row in dropdown_vendors %}
+                        <option value="{{ row.VENDOR_CODE }}">{{ row.VENDOR_NAME }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="border-t-2 border-red-500 mt-2">
+        <div class="flex border-b-2 py-4"> 
+            <div class="flex flex-col w-1/5 px-2">
+                <label for="quotation_count" class="font-semibold text-sm">Quotation Count :</label>
+                <select id="quotation_count" name="quotation_count" class="px-2 py-1 border rounded-md select-2 w-full" onchange="QuotationCriteria('C')">
+                    <option value="">Select an option</option>
+                    <option value="1">1st Quotation</option>
+                    <option value="2">2nd Quotation</option>
+                    <option value="3">3rd Quotation</option>
+                    <option value="4">4th Quotation</option>
+                    <option value="5">5th Quotation</option>
+                </select>
+            </div>
+
+            <div class="px-2">
+                <label for="buyer_quoted" class="font-semibold text-sm">Buyer Target Price </label>
+                <input type="number" id="buyer_quoted" name="buyer_quoted" class="px-3 border border-gray-500 rounded 
+                        focus:ring focus:ring-blue-300 w-full" min="0" placeholder="Buyer's Quotation..." step="0.01">
+            </div>
+            
+            <div class="px-2">
+                <label for="buyer_quoted_date" class="font-semibold text-sm">Buyer Quoted Date </label>
+                <input type="date" id="buyer_quoted_date" name="buyer_quoted_date" class="px-3 border border-gray-500 rounded 
+                        focus:ring focus:ring-blue-300 w-full">
+            </div>
+
+            <div class="px-2">
+                <label for="cost_price" class="font-semibold text-sm">COST Price </label>
+                <input type="number" id="cost_price" name="cost_price" class="px-3 border border-gray-500 rounded 
+                        focus:ring focus:ring-blue-300 w-full" min="0" placeholder="Ishman's Quotation..." step="0.01" onblur="RemarkMandatory()">
+            </div>
+            <div class="px-2">
+                <label for="ishman_quoted" class="font-semibold text-sm">ISHMAN Price </label>
+                <input type="number" id="ishman_quoted" name="ishman_quoted" class="px-3 border border-gray-500 rounded 
+                        focus:ring focus:ring-blue-300 w-full" min="0" placeholder="Ishman's Quotation..." step="0.01">
+            </div>
+
+            <div class="px-2">
+                <label for="closed_quoted" class="font-semibold text-sm">Closed Price </label>
+                <input type="number" id="closed_quoted" name="closed_quoted" class="px-3 border border-gray-500 rounded 
+                        focus:ring focus:ring-blue-300 w-full" min="0" placeholder="Closed Quotation..." step="0.01" onblur="RemarkMandatory()">
+            </div>
+
+            <div class="px-2">
+                <label for="remarks" class="font-semibold text-sm">Remarks</label>
+                <textarea id="remarks" type="text" name="remarks" placeholder="Remarks here..." rows="1" class="px-3 border border-gray-500 rounded 
+                    focus:ring focus:ring-blue-300 w-full"></textarea>
+            </div>
+
+            <div class="flex flex-col w-1/6 px-2">
+                <label for="closed_status" class="font-semibold text-sm">Closed Status </label>
+                <select id="closed_status" name="closed_status" class="px-2 py-1 border rounded-md select-2 w-full" onchange="QuotationCriteria('M')">
+                    <option value="">Select an option</option>
+                    <option value="1">Yes</option>
+                    <option value="0">No</option>
+                </select>
+            </div>
+
+            <div class="px-2">
+                <label for="closed_date" class="font-semibold text-sm">Closed Date </label>
+                <input type="date" id="closed_date" name="closed_date" class="px-3 border border-gray-500 rounded 
+                        focus:ring focus:ring-blue-300 w-full" oninput="QuotationCriteria('M')">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="table-container overflow-x-auto mt-3 border rounded-lg flex items-center justify-center w-full">
+    <div class="max-h-[20vh] overflow-y-auto">
+        <table id="reportTable" class="w-full text-sm border-separate">
+            <thead class="bg-gray-200 text-gray-600 uppercase text-xs sticky top-0 border-spacing-0">
+                <tr>
+                    <th class="border px-4 py-2">Quoted Count</th>
+                    <th class="border px-4 py-2">Buyer Price</th>
+                    <th class="border px-4 py-2">Ishman Price</th>
+                    <th class="border px-4 py-2">Closed Price</th>
+                    <th class="border px-4 py-2">Closed Date</th>
+                    <th class="border px-4 py-2">Closed Status</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-900">
+                <tr class="text-center font-semibold"> 
+                    <td colspan="6" >NO DATA</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+
+    // sets the min and max attribute for the date fields 
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('order_rcv_date').setAttribute('max', today);
+    document.getElementById('ex_factory').setAttribute('min', today);
+    document.getElementById('buyer_quoted_date').setAttribute('max', today);
+    document.getElementById('closed_date').setAttribute('max', today);
+
+
+    // function to make remarks mandatory if the cost proces is greater than closed price
+    function RemarkMandatory(){
+        let ClosedPrice = parseFloat($('#closed_quoted').val())
+        let CostPrice = parseFloat($('#cost_price').val())
+
+        if (ClosedPrice <= CostPrice) {
+            $('#remarks').attr('required', true);
+        } else {
+            $('#remarks').removeAttr('required');  // Ensure it's removed if not needed
+        }
+    }
+    
+    // function to make the field required if closed status is YES or clear the field on change of the dropdown quotation Count 
+    function QuotationCriteria(Type){
+        if (Type === 'M'){
+
+            let closedStatus = $('#closed_status').val()
+            let closed_date = $('#closed_date').val()
+            if (closedStatus === '1' || closed_date){
+                $('#quotation_count, #buyer_quoted, #cost_price, #ishman_quoted, #closed_quoted, #closed_date, #closed_status, #season_code, #order_rcv_date, #ex_factory').attr('required', true);
+            }else{
+                $('#quotation_count, #buyer_quoted, #cost_price, #ishman_quoted, #closed_quoted, #closed_date, #closed_status, #season_code, #order_rcv_date, #ex_factory').removeAttr('required');
+            }
+        }
+        else if(Type === 'C'){
+            $('#buyer_quoted, #cost_price, #ishman_quoted, #closed_quoted, #closed_date, #buyer_quoted_date').removeAttr('required').val('');
+            $('#closed_status').val('').trigger('change');
+        }
+    }
+
+    $('#form-save-btn').on('click',function(){
+          var buyer = $("#buyer_code").val()
+          var style_no = $("#style_no").val()
+          var designer_name = $('#designer_name').val()
+          var dev_code =$("#dev_code").val()
+
+          if (buyer && style_no && designer_name && dev_code){
+            
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+    })
+
+    $(document).ready(function () {
+        $('#style_no').select2(); // Initialize Select2
+        updateRecords()
+
+        // Detect hover over Select2 options for #style_no dropdown only
+        $(document).on('mouseenter', '#select2-style_no-results .select2-results__option', function () {
+            let hoveredValue = $(this).text().trim(); // Get the actual text of the option
+            
+            if (hoveredValue) {
+                console.log('Hovered Style No:', hoveredValue);
+                onStyleHover(hoveredValue);
+            }
+        });
+    });
+
+
+    // function to fill the input fields on hover the style dropdown's option
+    function onStyleHover(styleNo) {
+        if (styleNo) {
+            $.ajax({
+                url: '', // Your API endpoint
+                data: { 'call': 'get_input', 'style_no': styleNo },
+                success: function (response) {
+                    console.log('response : ',response)
+
+                    if(response.length > 0){
+
+                        let inq_code = $('#inq_code').val()
+
+                        let input_dtls = response[0]
+
+                        if(input_dtls['designer_names']){
+                            $('#designer_name').val(input_dtls['designer_names'])
+                        } else {
+                            $('#designer_name').val('')
+                        }
+                        
+                        let selectedMerchant = $('#merchant_name').val();
+                        if(input_dtls['Merchant_Name']){
+                            $('#merchant_name').val(input_dtls['Merchant_Name']).trigger('change');
+                        } else {
+                            $('#merchant_name').val('').trigger('change');
+                        }
+
+                        let selectedGroup = $('#order_grp').val();
+                        if(input_dtls['Order_Group']){
+                            $('#order_grp').val(input_dtls['Order_Group']).trigger('change');
+                        } else {
+                            $('#order_grp').val('').trigger('change');
+                        }
+
+                        let selectedSeason = $('#season_code').val();
+                        if(input_dtls['Season_Code']){
+                            $('#season_code').val(input_dtls['Season_Code']).trigger('change');
+                        } else {
+                            $('#season_code').val('').trigger('change');
+                        }
+
+                        let selectedProduct = $('#product_category').val();
+                        if(input_dtls['Category_Code']){
+                            $('#product_category').val(input_dtls['Category_Code']).trigger('change');
+                        } else {
+                            $('#product_category').val('').trigger('change');
+                        }
+                        
+
+                        // ---------------------------------------
+                        if (input_dtls['Shell_Sustainable_Fabric']) {
+                            let shell_fab_qlty = input_dtls['Shell_Sustainable_Fabric'].split(","); // convert string to array
+                            // Loop through each option and mark selected if in array
+                            $('#shell_sustainable option').each(function() {
+                                if (shell_fab_qlty.includes($(this).val())) {
+                                    $(this).prop('selected', true);
+                                }
+                            });
+                            
+                            $('.select-2').select2()
+                            $('.select2-search__field').prop('readonly', true);
+                        } else {
+                            $('#shell_sustainable').val('').trigger('change');
+
+                            $('.select-2').select2()
+                            $('.select2-search__field').prop('readonly', true);
+                        }
+                        // ------- multiple 
+                        // let shell_fab_qlty = (input_dtls['Shell_Sustainable_Fabric']).split(",") // we convert string to array 
+                        // $('#shell_sustainable option').each(function(){
+                        //     if (shell_fab_qlty.includes($(this).val())){ // for using 'in' in javascript we use include
+                        //         $(this).attr('selected',true)
+                        //     }
+                        // })
+                        // if(input_dtls['Shell_Sustainable_Fabric']){
+                        //     $('#shell_sustainable').val(input_dtls['Shell_Sustainable_Fabric']).trigger('change');
+                        // }
+
+                        if(input_dtls['Shell_Avg']){
+                            $('#shell_avg').val(input_dtls['Shell_Avg'])
+                        } else {
+                            $('#shell_avg').val('')
+                        }
+
+                        if(input_dtls['Shell_Width']){
+                            $('#shell_width').val(input_dtls['Shell_Width'])
+                        } else {
+                            $('#shell_width').val('')
+                        }
+
+                        if(input_dtls['Greige_Shell_Price']){
+                            $('#shell_greige_price').val(input_dtls['Greige_Shell_Price'])
+                        } else {
+                            $('#shell_greige_price').val('')
+                        }
+
+                        if(input_dtls['Final_Shell_Price']){
+                            $('#shell_price').val(input_dtls['Final_Shell_Price'])
+                        } else {
+                            $('#shell_price').val('')
+                        }
+
+                        if(input_dtls['Shell_Vendor']){
+                            $('#shell_vendor').val(input_dtls['Shell_Vendor']).trigger('change');
+                        } else {
+                            $('#shell_vendor').val('').trigger('change');
+                        }
+                        // ---------------------------------------
+
+
+                        // --------------------------------------
+                        // ------- multiple 
+                        if (input_dtls['Lining_Sustainable_Fabric']) {
+                            let lining_fab_qlty = input_dtls['Lining_Sustainable_Fabric'].split(","); // convert string to array
+                            // Loop through each option and mark selected if in array
+                            $('#lining_sustainable option').each(function() {
+                                if (lining_fab_qlty.includes($(this).val())) {
+                                    $(this).prop('selected', true);
+                                }
+                            });
+
+                            $('.select-2').select2()
+                            $('.select2-search__field').prop('readonly', true);
+                        } else {
+                            $('#lining_sustainable').val('').trigger('change');
+
+                            $('.select-2').select2()
+                            $('.select2-search__field').prop('readonly', true);
+                        }
+
+
+
+                        // if(input_dtls['Lining_Sustainable_Fabric']){
+                        //     $('#shell_sustainable').val(input_dtls['Lining_Sustainable_Fabric']).trigger('change');
+                        // }
+
+                        if(input_dtls['Lining_Avg']){
+                            $('#lining_avg').val(input_dtls['Lining_Avg'])
+                        } else {
+                            $('#lining_avg').val('')
+                        }
+
+                        if(input_dtls['Lining_Width']){
+                            $('#lining_width').val(input_dtls['Lining_Width'])
+                        } else {
+                            $('#lining_width').val('')
+                        }
+
+                        if(input_dtls['Greige_Lining_Price']){
+                            $('#lining_greige_price').val(input_dtls['Greige_Lining_Price'])
+                        } else {
+                            $('#lining_greige_price').val('')
+                        }
+
+                        if(input_dtls['Final_Lining_Price']){
+                            $('#lining_price').val(input_dtls['Final_Lining_Price'])
+                        } else {
+                            $('#lining_price').val('')
+                        }
+
+                        if(input_dtls['Lining_Vendor']){
+                            $('#lining_vendor').val(input_dtls['Lining_Vendor']).trigger('change');
+                        } else {
+                            $('#lining_vendor').val('').trigger('change');
+                        }
+                        // ---------------------------------------
+
+
+
+                        if(!inq_code){
+                            $('#shell_qlty').val(input_dtls['Shell_Fab_Qlty']).trigger('change');
+                            $('#lining_qlty').val(input_dtls['Lining_Fab_Qlty']).trigger('change');
+                        }
+
+                        if (response[0].Dev_Code) {
+                            $('#dev_code').val(response[0].Dev_Code)
+
+                            garment_image(response[0].Dev_Code)
+                        }
+
+
+                        // if(input_dtls['order_grp_id']){
+                        //     $('#order_grp').val(input_dtls['order_grp_id'])
+                        // }
+
+
+                        // if(input_dtls['shell_fab_qlty']){
+                        //     $('#shell_qlty').val(input_dtls['shell_fab_qlty'])
+                        // }else{
+                        //     $('#shell_qlty').val('')
+                        // }
+                        // let selectedShell = $('#shell_qlty').val();
+                        // if(!selectedShell){
+                        //     $('#shell_qlty').val(input_dtls['shell_fab_qlty']).trigger('change');
+                        // }
+
+                        // if(input_dtls['lining_fab_qlty']){
+                        //     $('#lining_qlty').val(input_dtls['lining_fab_qlty'])
+                        // }else{
+                        //     $('#lining_qlty').val('')
+                        // }
+                        // let selectedLining = $('#lining_qlty').val();
+                        // if(!selectedLining){
+                        //     $('#lining_qlty').val(input_dtls['lining_fab_qlty']).trigger('change');
+                        // }
+                        
+                        // $('#merchant_name').val(response[0].merchant_name)
+                        // $('#order_grp').val(response[0].order_grp_id)
+
+                        // Check if image URL exists and update the elements
+                        // if (response[0].final_garment_pic) {
+                        //     $('#style_image').attr('src','/media/'+response[0].final_garment_pic).show();
+                        //     $('#style_link').attr('href','/media/'+response[0].final_garment_pic).show();
+                        // } else {
+                        //     $('#style_image').hide(); // Hide image if URL is missing
+                        //     $('#style_link').attr('href', '#'); // Reset the link
+                        // }
+                    }   
+                },
+                error: function (xhr, data, error) {
+                    console.warn('Error fetching data:', error);
+                }
+            });
+        }
+    }
+
+    // function shows the style of the specific buyer and clear already filled inputs 
+    function StyleNo(){
+        let Buyer_Code = $('#buyer_code').val()
+        let is_repeat = $('#is_repeat').val()
+        let inq_code = $('#inq_code').val()
+
+        $('#designer_name, #dev_code, #shell_avg, #shell_width, #shell_price, #lining_avg, #lining_width,\
+             #lining_price, #quotation_count, #buyer_quoted, #ishman_quoted, #closed_quoted,\
+             #closed_date, #ex_factory, #order_rcv_date').val('');
+
+
+        $('#merchant_name').val('').trigger('change')
+        $('#order_grp').val('').trigger('change')
+
+        $('#shell_qlty').val('').trigger('change')
+        $('#shell_vendor').val('').trigger('change')
+        $('#lining_qlty').val('').trigger('change')
+        $('#lining_vendor').val('').trigger('change')
+
+        $('#quotation_count').val('').trigger('change')
+        $('#closed_status').val('').trigger('change')
+        $('#season_code').val('').trigger('change')
+
+        if(Buyer_Code){
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_style',
+                    'buyer': Buyer_Code,
+                    'inq_code': inq_code,
+                    'is_repeat': is_repeat,
+                },success: function(response){
+                    console.log('response 11 : ', response)
+
+                    let dropdownStyles = response['dropdown_styles']
+                    let Status = response['Status']
+
+                    let StyleDropdown = $('#style_no')
+                    StyleDropdown.empty()
+
+                    StyleDropdown.append(
+                        `<option value="">Select an option</option>`
+                    )
+
+                    if (Status == 'Repeat Updation') {
+                        dropdownStyles.forEach(function(item) {
+                            StyleDropdown.append(`<option value="${item.style_no}"> ${item.style_no} </option>`);
+                        });
+                    } else {
+                        dropdownStyles.forEach(function(item) {
+                            StyleDropdown.append(`<option value="${item.style_no}"> ${item.style_no} </option>`);
+                        });
+                    }
+
+
+
+                },error: function(xhr,data,error){
+                    console.warn('alert unable to fetch the data : ',error)
+                }
+            })
+        }
+    }
+
+    // function to update the record
+    function updateRecords(){
+        let inq_code = $('#inq_code').val()
+
+        if (inq_code) {
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_data',
+                    'inq_code': inq_code
+                },success: function(response){
+                    
+                    let record = response.saved_data[0]
+                    let quotation = response.saved_quotation
+                    let fab_dtls = response.fab_dtls
+                    
+                    console.log('record-------',record)
+                    if(record){
+
+                        $('#order_qty').val(record['Order_Qty']).attr('readonly',true)
+
+                        $('#is_repeat option').each(function(){  
+                            if ($(this).val() == record['Is_Repeat']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#buyer_code').val(record['Buyer_Code']).change();
+
+                        setTimeout(function() {
+                            $('#style_no').val(record['Style_No']).change();
+                            onStyleHover(record['Style_No'])
+                        }, 700);
+
+                        $('#designer_name').val(record['Designers'])
+
+                        if(record['Cost_Price']){
+                            $('#cost_price').val(record['Cost_Price'])
+                        }
+                        // merchant
+
+                        $('#merchant_name option').each(function(){
+                            if ($(this).val() == record['Merchant_Code']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#order_grp option').each(function(){
+                            if ($(this).val() == record['Order_Group']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        if (record['Dev_Code']) {
+                            $('#dev_code').val(record['Dev_Code'])
+                            garment_image(record['Dev_Code'])
+                        }
+
+
+                        if(record['Season_Code']){
+                            $('#season_code option').each(function(){
+                                if ($(this).val() == record['Season_Code']){
+                                    $(this).attr('selected',true)
+                                }
+                            })
+                        }
+
+                        if(record['Category_Code']){
+                            $('#product_category option').each(function(){
+                                if ($(this).val() == record['Category_Code']){
+                                    $(this).attr('selected',true)
+                                }
+                            })
+                        }
+
+                        if(record['Order_No']){
+                            $('#order_no').val(record['Order_No']).attr('readonly',true)
+                        }
+
+                        if(record['Order_Rcv_Date']){
+                            $('#order_rcv_date').val(record['Order_Rcv_Date']).removeAttr('max').attr('readonly',true)
+                        }
+
+                        if(record['Ex_Factory_Date']){
+                            $('#ex_factory').val(record['Ex_Factory_Date']).removeAttr('min').attr('readonly',true)
+                        }
+
+                        // $('#shell_qlty').val(record['Shell_Fab_Qlty'])
+                        var shell_fab_qlty = (record['Shell_Fab_Qlty']).split(",") 
+                        $('#shell_qlty option').each(function(){
+                            if (shell_fab_qlty.includes($(this).val())){ 
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        var shell_sustainable = (record['Shell_Sustainable_Fabric'])
+                        
+                        if (shell_sustainable){
+                            shell_sustainable = shell_sustainable.split(",")
+
+                            $('#shell_sustainable option').each(function(){
+                                if (shell_sustainable.includes($(this).val())){ 
+                                    $(this).attr('selected',true)
+                                }
+                            })
+                        }
+                        
+                        $('#shell_avg').val(record['Shell_Avg'])
+                        $('#shell_width').val(record['Shell_Width'])
+                        $('#shell_price').val(record['Shell_Price'])
+
+                        let shell_greige_price = record['Greige_Shell_Price']
+
+                        if (shell_greige_price){
+                            $('#shell_greige_price').val(record['Greige_Shell_Price'])
+                        }
+
+                        $('#shell_vendor option').each(function(){
+                            if ($(this).val() == record['Shell_Vendor']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        // $('#lining_qlty').val(record['Lining_Fab_Qlty'])
+
+                        var lining_fab_qlty = (record['Lining_Fab_Qlty']).split(",")
+                        console.log(lining_fab_qlty)
+                        $('#lining_qlty option').each(function(){
+                            if (lining_fab_qlty.includes($(this).val())){ 
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        var lining_sustainable = (record['Lining_Sustainable_Fabric'])
+                        if(lining_sustainable){
+                            lining_sustainable = lining_sustainable.split(",")
+                            $('#lining_sustainable option').each(function(){
+                                if (lining_sustainable.includes($(this).val())){ 
+                                    $(this).attr('selected',true)
+                                }
+                            })
+                        }
+
+                        $('#lining_avg').val(record['Lining_Avg'])
+                        $('#lining_width').val(record['Lining_Width'])
+                        $('#lining_price').val(record['Lining_Price'])
+
+                        let lining_greige_price = record['Greige_Lining_Price']
+
+                        if (lining_greige_price){
+                            $('#lining_greige_price').val(record['Greige_Lining_Price'])
+                        }
+
+                        $('#lining_vendor option').each(function(){
+                            if ($(this).val() == record['Lining_Vendor']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        // if(record['Quotation_Count']){
+                        //     $('#quotation_count option').each(function(){
+                        //         if ($(this).val() == record['Quotation_Count']){
+                        //             $(this).attr('selected',true)
+                        //         }
+                        //     })
+                        // }
+                        if (record['Quotation_Count']) {
+                            let qCount = parseInt(record['Quotation_Count']);
+
+                            $('#quotation_count option').each(function() {
+                                let val = parseInt($(this).val());
+                                
+                                // Disable values less than selected Quotation_Count
+                                if (val < qCount) {
+                                    $(this).prop('disabled', true);
+                                } else {
+                                    $(this).prop('disabled', false); // Just to be safe
+                                }
+
+                                // Set the selected option
+                                if (val === qCount) {
+                                    $(this).prop('selected', true);
+                                }
+                            });
+                        }
+
+
+                        if(record['Buyer_Price']){
+                            $('#buyer_quoted').val(record['Buyer_Price'])
+                        }
+
+                        if(record['Buyer_Price_Date']){
+                            $('#buyer_quoted_date').val(record['Buyer_Price_Date']).removeAttr('max')
+                        }
+
+                        if(record['ISHMAN_Price']){
+                            $('#ishman_quoted').val(record['ISHMAN_Price'])
+                        }
+
+                        if(record['Closed_Price']){
+                            $('#closed_quoted').val(record['Closed_Price'])
+                        }
+                        if(record['Remarks']){
+                            $('#remarks').val(record['Remarks'])
+                        }
+                        if(record['Closed_Date']){
+                            $('#closed_date').val(record['Closed_Date']).removeAttr('max')
+                        }
+
+                        if(record['Closed_Status']){
+                            $('#closed_status option').each(function(){
+                                if ($(this).val() == record['Closed_Status']){
+                                    $(this).attr('selected',true)
+                                }
+                            })
+                        }
+
+                        if (fab_dtls && fab_dtls.length > 0) {
+
+                            console.log('ifgfsgfsgfsgfdgfsdgfds')
+
+                            for (let i = 0; i < fab_dtls.length; i++) {
+                                console.log('for')
+                                addshell(); // Clone new shells if needed
+                            }
+
+                            fab_dtls.forEach((fab, i) => {
+                                $(`#shell_qlty_${i+1}`).val(fab.Fabric_Qlty).trigger('change');
+                                $(`#shell_sustainable_${i+1}`).val(fab.Sustainable_Type).trigger('change');
+                                $(`#shell_avg_${i+1}`).val(fab.Fabric_Avg);
+                                $(`#shell_width_${i+1}`).val(fab.Fabric_Width);
+                                $(`#shell_price_${i+1}`).val(fab.Fabric_Price);
+                                $(`#shell_greige_price_${i+1}`).val(fab.Greige_Fabric_Price);
+                                $(`#shell_vendor_${i+1}`).val(fab.Vendor_Code).trigger('change');
+                            });
+                        }
+
+                        $('.select-2').select2()
+                        $('.select2-search__field').prop('readonly', true);
+                    }
+
+                    // Populate the reportTable
+                    if (quotation) {
+                        let tableBody = $('#reportTable tbody');
+                        tableBody.empty(); // Clear existing rows
+
+                        quotation.forEach(function(q) {
+                            let closedDate = q.Closed_Date ? new Date(q.Closed_Date).toLocaleDateString("en-GB", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "2-digit"
+                            }).replace(",", "") : ""; // Format as "11-Jan-25"
+
+                            let row = `
+                                <tr class="text-center hover:bg-gray-100">
+                                    <td class="numeric font-semibold border px-4 py-1">${q.Quotation_Count}</td>
+                                    <td class="numeric font-semibold border px-4 py-1">${q.Buyer_Price || ''}</td>
+                                    <td class="numeric border px-4 py-1 text-red-500 font-bold">${q.ISHMAN_Price}</td>
+                                    <td class="numeric font-semibold border px-4 py-1">${q.Closed_Price ? q.Closed_Price : 0}</td>
+                                    <td class="numeric border px-4 py-1 text-green-600 font-bold whitespace-nowrap">${closedDate}</td>
+                                    <td class="numeric font-semibold border px-4 py-1">${String(q.Closed_Status || "").toUpperCase()}</td>
+                                </tr>`;
+                            tableBody.append(row);
+                        })
+                    }
+
+                    // console.log(record)
+                },error: function(xhr,data,error){
+                    console.log("alert unable to fetch data : ", error)
+                }
+            })   
+        }
+    }
+
+    // function clear the input on the hover of the Style No
+    function clearinputs(){
+        // let style = $('#style_no').val()
+        // let inq_code = $('#inq_code').val()
+
+        // if(!inq_code){
+                
+        //     console.log('-----------------------------1')
+        //     $('#shell_avg, #shell_width, #shell_price, #lining_avg, #lining_width, \
+        //         #lining_price, #buyer_quoted, #ishman_quoted,\
+        //         #closed_quoted, #closed_date').val('');
+
+        //     $('#shell_vendor').val('').trigger('change')
+        //     $('#lining_vendor').val('').trigger('change')
+
+        //     $('#quotation_count').val('').trigger('change')
+        //     $('#closed_status').val('').trigger('change')
+        //     // $('#season_code').val('').trigger('change')
+        // }
+
+        console.log('hello')
+    }
+
+    // function to make the input required is contains lining or shell
+    function fabricValidation(){
+        let lining_qlty = $('#lining_qlty').val()
+        let shell_qlty = $('#shell_qlty').val()
+
+        // Define elements for easy selection
+        let shellFields = $('#shell_avg, #shell_width, #shell_price, #shell_vendor, #shell_sustainable');
+        let liningFields = $('#lining_avg, #lining_width, #lining_price, #lining_vendor, #lining_sustainable');
+
+        if (lining_qlty && shell_qlty){
+            shellFields.attr('required', true);
+            liningFields.attr('required', true);
+        }else if(lining_qlty){
+            liningFields.attr('required', true);
+            shellFields.removeAttr('required');
+            $('#shell_qlty').removeAttr('required');
+        }else{
+            shellFields.attr('required', true);
+            liningFields.removeAttr('required');
+            $('#lining_qlty').removeAttr('required');
+        }
+    }
+
+    // ---------------------------------------------------- [ IMPORTANT ] -----------------------------
+
+    // // function to add one more shell adding columns 
+    // let shellIndex = 1;
+    // let hasClonedShell = false;  // Flag to prevent multiple clones
+
+    // function addshell() {
+    //     if (hasClonedShell) {
+    //         alert("Shell Fabric Quality already added. You can only add it once.");
+    //         return;
+    //     }
+
+    //     const originalDiv = document.getElementById('replicate_div');
+
+    //     // Step 1: Destroy Select2 before cloning
+    //     $(originalDiv).find('.select-2').each(function () {
+    //         if ($(this).hasClass('select2-hidden-accessible')) {
+    //             $(this).select2('destroy');
+    //         }
+    //     });
+
+    //     // Step 2: Clone the div
+    //     const clonedDiv = originalDiv.cloneNode(true);
+
+    //     // Step 3: Update IDs and names
+    //     const inputs = clonedDiv.querySelectorAll('input, select, label');
+    //     inputs.forEach(el => {
+    //         if (el.hasAttribute('id')) {
+    //             const oldId = el.getAttribute('id');
+    //             el.setAttribute('id', `${oldId}_${shellIndex}`);
+    //         }
+
+    //         if (el.hasAttribute('name')) {
+    //             const oldName = el.getAttribute('name');
+    //             el.setAttribute('name', `${oldName}_${shellIndex}`);
+    //         }
+
+    //         if (el.tagName.toLowerCase() === 'label') {
+    //             const oldFor = el.getAttribute('for');
+    //             if (oldFor) {
+    //                 el.setAttribute('for', `${oldFor}_${shellIndex}`);
+    //             }
+    //         }
+    //     });
+
+    //     // Step 4: Clear input/select values
+    //     clonedDiv.querySelectorAll('input, select').forEach(el => {
+    //         if (el.tagName.toLowerCase() === 'select') {
+    //             el.selectedIndex = 0;
+    //         } else {
+    //             el.value = '';
+    //         }
+    //     });
+
+    //     // Step 5: Re-initialize Select2 on both original and cloned
+    //     originalDiv.insertAdjacentElement('afterend', clonedDiv);
+
+    //     // Reinitialize Select2 only for current select boxes
+    //     $(originalDiv).find('.select-2').select2({ width: '100%' });
+    //     $(clonedDiv).find('.select-2').select2({ width: '100%' });
+
+    //     hasClonedShell = true;
+    //     shellIndex++;
+    // }
+    
+    // ----------------------------------------------------- [ IMPORTANT ENDS ] -----------------------------------------
+
+    // let shellIndex = 1;
+    // const maxShells = 5;
+
+    // function addshell() {
+    //     if (shellIndex >= maxShells) {
+    //         alert("You can only add up to 5 Shell Fabric Quality sections.");
+    //         return;
+    //     }
+
+    //     const originalDiv = document.getElementById('replicate_div');
+
+    //     // Step 1: Destroy Select2 before cloning
+    //     $(originalDiv).find('.select-2').each(function () {
+    //         if ($(this).hasClass('select2-hidden-accessible')) {
+    //             $(this).select2('destroy');
+    //         }
+    //     });
+
+    //     // Step 2: Clone the div
+    //     const clonedDiv = originalDiv.cloneNode(true);
+
+    //     // Step 3: Update IDs and names
+    //     const inputs = clonedDiv.querySelectorAll('input, select, label');
+    //     inputs.forEach(el => {
+    //         if (el.hasAttribute('id')) {
+    //             const oldId = el.getAttribute('id');
+    //             el.setAttribute('id', `${oldId}_${shellIndex}`);
+    //         }
+
+    //         if (el.hasAttribute('name')) {
+    //             const oldName = el.getAttribute('name');
+    //             el.setAttribute('name', `${oldName}_${shellIndex}`);
+    //         }
+
+    //         if (el.tagName.toLowerCase() === 'label') {
+    //             const oldFor = el.getAttribute('for');
+    //             if (oldFor) {
+    //                 el.setAttribute('for', `${oldFor}_${shellIndex}`);
+    //             }
+    //         }
+    //     });
+
+    //     // Step 4: Clear input/select values
+    //     clonedDiv.querySelectorAll('input, select').forEach(el => {
+    //         if (el.tagName.toLowerCase() === 'select') {
+    //             el.selectedIndex = 0;
+    //         } else {
+    //             el.value = '';
+    //         }
+    //     });
+
+    //     // Step 5: Re-initialize Select2
+    //     originalDiv.insertAdjacentElement('afterend', clonedDiv);
+    //     $(originalDiv).find('.select-2').select2({ width: '100%' });
+    //     $(clonedDiv).find('.select-2').select2({ width: '100%' });
+
+    //     shellIndex++;
+    // }
+
+    let shellIndex = 1;
+    const maxShells = 5;
+
+    function addshell() {
+        if (shellIndex >= maxShells) {
+            alert("You can only add up to 5 Shell Fabric Quality sections.");
+            return;
+        }
+
+        const originalDiv = document.getElementById('replicate_div');
+
+        // Step 1: Destroy Select2 before cloning
+        $(originalDiv).find('.select-2').each(function () {
+            if ($(this).hasClass('select2-hidden-accessible')) {
+                $(this).select2('destroy');
+            }
+        });
+
+        // Step 2: Clone the div
+        const clonedDiv = originalDiv.cloneNode(true);
+
+        // Optional: Add a class to identify clones
+        clonedDiv.classList.add('replicate-shell');
+
+        // Step 3: Update IDs and names inside the clone
+        const inputs = clonedDiv.querySelectorAll('input, select, label');
+        inputs.forEach(el => {
+            if (el.hasAttribute('id')) {
+                const oldId = el.getAttribute('id');
+                el.setAttribute('id', `${oldId}_${shellIndex}`);
+            }
+
+            if (el.hasAttribute('name')) {
+                const oldName = el.getAttribute('name');
+                el.setAttribute('name', `${oldName}_${shellIndex}`);
+            }
+
+            if (el.tagName.toLowerCase() === 'label') {
+                const oldFor = el.getAttribute('for');
+                if (oldFor) {
+                    el.setAttribute('for', `${oldFor}_${shellIndex}`);
+                }
+            }
+        });
+
+        // Step 4: Clear values
+        clonedDiv.querySelectorAll('input, select').forEach(el => {
+            if (el.tagName.toLowerCase() === 'select') {
+                el.selectedIndex = 0;
+            } else {
+                el.value = '';
+            }
+        });
+
+        // Step 5: Find the last inserted clone OR the original
+        const allShells = document.querySelectorAll('.replicate-shell');
+        const lastDiv = allShells.length > 0 ? allShells[allShells.length - 1] : originalDiv;
+
+        lastDiv.insertAdjacentElement('afterend', clonedDiv);
+
+        // Step 6: Re-initialize Select2 only on the new clone
+        $(originalDiv).find('.select-2').select2({ width: '100%', placeholder: 'Select an option' });
+        $(clonedDiv).find('.select-2').select2({ width: '100%', placeholder: 'Select an option' });
+
+        shellIndex++;
+    }
+
+
+    const garment_image = (dev_code) => {
+
+        if (dev_code) {
+            $.ajax({
+                url: '', // Your API endpoint
+                data: { 'call': 'get_image', 'dev_code': dev_code },
+                success: function (response) {
+
+                    if(response.length > 0){
+                        // Check if image URL exists and update the elements
+                        if (response[0].final_garment_pic) {
+                            $('#style_image').attr('src','/media/'+response[0].final_garment_pic).show();
+                            $('#style_link').attr('href','/media/'+response[0].final_garment_pic).show();
+                        } else {
+                            $('#style_image').hide(); // Hide image if URL is missing
+                            $('#style_link').attr('href', '#'); // Reset the link
+                        }
+                    }   
+                },
+                error: function (xhr, data, error) {
+                    console.warn('Error fetching data:', error);
+                }
+            });
+        }
+    }
+
+</script>
+{% endblock extraJs %}

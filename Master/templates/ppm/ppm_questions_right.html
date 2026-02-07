@@ -1,0 +1,149 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} Masters | PPM Ques Rights {% endblock Title %}
+{% block pageName %} PPM Questions Rights {% endblock pageName %}
+
+{% block bodyContent %}
+
+<input type="text" class="hidden" id="count" name="count">
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="emp_code" class="form-labels">Employee Name :</label>
+    <select name="emp_code" id="emp_code" class="form-input select-2">
+        <option value="">Select an option</option>
+        {% for row in emp_data %}
+            <option value="{{row.EmpCode}}">{{row.EmpName}} - [{{row.EmpCode}}]</option>
+        {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="responsible" class="form-labels">Rights Category :</label>
+    <select class="form-input select-2" id="responsible" name="responsible">
+        <option value=""> Select an Option </option>
+        <option value="QA-Manager"> QA-Manager </option>
+        <option value="Merchant"> Merchant </option>
+        <option value="QA-Tech"> QA-Tech </option>
+        <option value="RnD-HO"> RnD-HO </option>
+    </select> 
+</div>
+
+<div style="display: flex; justify-content: center; align-items: end; margin-bottom: 5px;">
+  &nbsp;<label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn" onclick="getdata()">Show</label>
+  &nbsp;<label class="border-2 border-blue-500 text-blue-500 font-semibold px-4 rounded hover:bg-blue-500 hover:text-white transition text-sm cursor-pointer" onclick="active()">Active All</label>
+</div>
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+
+    const getdata = () => {
+        let emp_code  = $('#emp_code').val()
+        let responsible  = $('#responsible').val()
+
+        if (emp_code && responsible) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call': 'get_data',
+                    'emp_code' : emp_code,
+                    'responsible' : responsible, 
+                }, 
+                success : (response) => {
+                    let new_data = response.ques_data
+                    console.log("Received data:", new_data)
+
+                    let thead = `
+                        <tr class="text-center">
+                            <th>S No</th>
+                            <th>Action</th>
+                            <th>Seq No</th>
+                            <th>Question</th>
+                            <th>Process</th>
+                            <th>Title</th>
+                            <th>Sub Question</th>
+                            <th>Responsible</th>
+                            <th>Is Mandatory</th>
+                        </tr>
+                        <tr>`
+                    thead += `<th>
+                                <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+                            </th>`.repeat(9)
+                    thead += `</tr>`
+
+                    if (new_data && new_data.length > 0) {
+                        let tr_row = ''
+
+                        new_data.forEach((row, i) => {
+                            tr_row += `<tr class='text-center'>
+                                <td>${i + 1}</td>
+                                <td>
+                                    <div class="flex items-center justify-center">
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" class="sr-only peer" id="active_${i}" name="active_${i}" ${row.Active ? 'checked' : ''}>
+                                            <div class="w-10 h-6 bg-gray-300 rounded-lg peer-checked:bg-blue-400 peer-focus:ring-2 peer-focus:ring-blue-300"></div>
+                                            <div class="w-4 h-4 bg-white rounded-lg absolute left-1 top-1 peer-checked:translate-x-4 transition-transform"></div>
+                                        </label>
+                                    </div>
+                                </td>
+                                <td>${row.Seq_No}</td>
+                                <td class='text-left px-3'>
+                                    <input type="text" id='ques_id_${i}' name='ques_id_${i}' class='hidden' value='${row.Ques_Id}' />
+                                    ${row.Ques}
+                                </td>
+                                <td class='text-left px-3'>${row.Process}</td>
+                                <td>${row.Title}</td>
+                                <td>${row.Sub_Ques}</td>
+                                <td>${row.Responsible}</td>
+                                <td>${row.Is_Mandatory ? 'YES' : 'NO'}</td>
+                            </tr>`
+                            $('#count').val(i)
+                        });
+                        $("tbody").html(tr_row)
+                        
+                    } else {
+
+                        $("thead").html('');
+                        $("tbody").html('<tr><td colspan="9" class="text-center">No data available</td></tr>');
+                    }
+                    
+                    $("thead").html(thead)
+                }, 
+                error : (xhr, data, error) => {
+                    console.log('Unable to fetch the data:', error)
+                }
+            })
+        }else {
+            alert('Select Both Employee and Rights Category');
+        }
+    }
+
+
+    const active = () => {
+        let count = parseInt($('#count').val()) + 1;
+
+        for (let i = 0; i < count; i++) {
+            $(`#active_${i}`).prop('checked', true);
+            console.log(`Checkbox #active_${i} is now checked`);
+        }
+    }
+
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+    $('#form-save-btn').on('click',function(){
+
+        var emp_code = $("#emp_code").val();
+        var responsible = $("#responsible").val();
+
+        if (emp_code && responsible){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+</script>
+{% endblock extraJs %}

@@ -1,0 +1,77 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Currency | Type {% endblock Title %}
+{% block pageName %} Currency {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<input id="auto_currency_code" type="text" name="auto_currency_code" value="{{request.GET.auto_currency_code}}" placeholder="Type here" class="form-input hidden" />
+<!-- <div class="p-1 w-1/2 md:w-1/6">
+    <label for="country_name" class="form-labels">Country Name :</label>
+    <input id="country_name" type="text" name="country_name" value="{{selected_data.country_name}}" placeholder="Type here" class="form-input" />
+</div> -->
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="currency_name" class="form-labels">Currency Name :</label>
+    <input id="currency_name" type="text" name="currency_name" value="{{selected_data.currency_name}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="currency_code" class="form-labels">Currency Code :</label>
+    <input id="currency_code" type="text" name="currency_code" value="{{selected_data.currency_code}}" placeholder="Type here" class="form-input" />
+</div>
+
+<!-- Select With Search Functionality -->
+<!-- <div class="p-1 w-1/2 md:w-1/6">
+    <label for="apps_currency_code" class="form-labels">Apps Currency Code :</label>
+    <select name="apps_currency_code" id="apps_currency_code" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="RI">RI</option>
+      <option value="PRMIR">PRMIR</option> 
+      <option value="MNG">MNG</option>
+      <option value="SPF">SPF</option>
+      <option value="NLR">NLR</option>
+      <option value="DNS">DNS</option>
+      Add more options as needed
+    </select>
+</div> -->
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+
+{% endblock bodyContent %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <th>ID</th>
+  <th>Auto Currency Code</th>
+  <th>Currency Code</th>
+  <!-- <th>Country Name</th> -->
+  <th>Currency Name</th>
+  <!-- <th>Apps Currency Code</th> -->
+  <th>Active</th>
+  <!-- <th>Created at</th>
+  <th>Created by</th>
+  <th>Modified by</th> -->
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in currency_data %}
+<tr class="hover {% if request.GET.auto_currency_code == row.auto_currency_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td>{{ row.code_id }}</a></td>
+    <td><a href="/master/currency/?auto_currency_code={{ row.auto_currency_code }}" class="link link-primary">{{row.auto_currency_code}}</a></td>
+    <td>{{row.currency_code}}</td>
+    <!-- <td>{{row.country_name}}</td> -->
+    <td>{{row.currency_name}}</td>
+    <!-- <td>{{row.apps_currency_code}}</td> -->
+    <td>{{row.active}}</td>
+</tr> 
+{% endfor %}
+{% endblock tbody %}

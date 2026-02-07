@@ -1,0 +1,628 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Sampling | New Design {% endblock Title %}
+{% block pageName %} New Design {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" name="dev_code" id="dev_code" value="{{ request.GET.dev_code }}" class="form-input hidden">
+
+<!-- row 1 -->
+<div class="flex flex-wrap">
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="merchant" class="form-labels">Merchant Name :</label>
+        <select name="merchant" id="merchant" class="form-input select-2">
+            <option value=""></option>
+            {% for row in merchant_data %}
+                <option value="{{ row.empcode }}">{{ row.empname }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="design_type" class="form-labels">Design Type <span class="text-red-400">*</span> :</label>
+        <!-- <select name="design_type" id="design_type" class="form-input select-2" onchange="GeneralSampling()" required> -->
+        <select name="design_type" id="design_type" class="form-input select-2" required>
+            <option value=""></option>
+            <option value="GEN">ShowRoom Sample</option>
+            <option value="INH">Selected In House Sampling</option>
+            <option value="TP">Tech Pack</option>
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="booking_type" class="form-labels">Sample Type <span class="text-red-400">*</span> :</label>
+        <select name="booking_type" id="booking_type" class="form-input select-2" onchange="ContinuedStyle(); StyleToggle()" required>
+            <option value=""></option>
+            <option value="F">Fresh</option>
+            <option value="opt1">Option 1</option>
+            <option value="opt2">Option 2</option>
+            <option value="opt3">Option 3</option>
+            <option value="opt4">Option 4</option>
+            <option value="Rpt1">Repeat 1</option>
+            <option value="Rpt2">Repeat 2</option>
+            <option value="Rpt3">Repeat 3</option>
+            <option value="Rpt4">Repeat 4</option>
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="buyer" class="form-labels">Buyer <span class="text-red-400">*</span> :</label>
+        <select name="buyer" id="buyer" class="form-input select-2" onchange="ContinuedStyle()" required>
+            <option value=""></option>
+            {% for row in buyer_data %}
+            <option value="{{ row.buyer_code }}">{{ row.buyer_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="order_grp" class="form-labels">Order Grp :</label>
+        <select name="order_grp" id="order_grp" class="form-input select-2">
+            <option value=""></option>
+            {% for row in order_grp %}
+                <option value="{{ row.order_group_code }}">{{ row.order_group_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6 hidden" id="existing_style_div">
+        <label for="existing_style" class="form-labels">Existing Style :</label>
+        <select name="existing_style" id="existing_style" class="form-input select-2" onchange="repeatStyle()">
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="style_no" class="form-labels">Style No <span class="text-red-400">*</span> :</label>
+        <input id="style_no" type="text" name="style_no" placeholder="Type here" class="form-input" required/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="shell_fab_qlty" class="form-labels">Shell Fabric Quality :</label>
+        <select name="shell_fab_qlty" id="shell_fab_qlty" class="form-input select-2" multiple>
+            {% for row in shell_fab_qlty %}
+            <option value="{{ row.quality_name }}">{{ row.quality_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="lining_fab_qlty" class="form-labels">Lining Fabric Quality :</label>
+        <select name="lining_fab_qlty" id="lining_fab_qlty" class="form-input select-2" multiple>
+            {% for row in lining_fab_qlty %}
+            <option value="{{ row.quality_name }}">{{ row.quality_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="cloth_source" class="form-labels">Cloth Source :</label>
+        <select name="cloth_source" id="cloth_source" class="form-input select-2">
+            <option value=""></option>
+            <option value="Stock">Stock</option>
+            <option value="Market Place">Market Place</option>
+            <option value="Fabric Supplier">Fabric Supplier</option>
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="qty" class="form-labels">Quantity <span class="text-red-400">*</span> :</label>
+        <input id="qty" type="number" name="qty" placeholder="Type here" class="form-input w-full" min="0" required />
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="prg_rcv_date" class="form-labels">Program RCV Date <span class="text-red-400">*</span> :</label>
+        <input id="prg_rcv_date" type="date" name="prg_rcv_date" class="form-input w-full" onchange="validateDates()" required/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="byr_cmts" class="form-labels">Buyer Comments <span class="text-red-400">*</span> :</label>
+        <textarea id="byr_cmts" type="text" name="byr_cmts" placeholder="Type here" cols="22" rows="1" class="form-input w-full" required></textarea>
+    </div>
+</div>
+
+<!-- row 2 -->
+<div class="flex flex-wrap w-full border-y my-2 py-2 border-red-400">
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="rcv_pic" class="form-labels">RCV Pic ( Block Image ) <span class="text-red-400">*</span> :</label>
+        <input id="rcv_pic" type="file" name="rcv_pic" class="form-input w-full" accept=".jpg,.jpeg" required/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="rcv_pic_cad" class="form-labels">Approved CAD Pic : </label>
+        <input id="rcv_pic_cad" type="file" name="rcv_pic_cad" class="form-input w-full" accept=".jpg,.jpeg"/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="rcv_pic_fab" class="form-labels">RCV Pic ( Fabric Image ) :</label>
+        <input id="rcv_pic_fab" type="file" name="rcv_pic_fab" class="form-input w-full" accept=".jpg,.jpeg"/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="rcv_pic_trims" class="form-labels">RCV Pic ( Trims & Accessories ) :</label>
+        <input id="rcv_pic_trims" type="file" name="rcv_pic_trims" class="form-input w-full" accept=".jpg,.jpeg"/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="rcv_pic_extra" class="form-labels">RCV Pic ( ExtraProcess ) :</label>
+        <input id="rcv_pic_extra" type="file" name="rcv_pic_extra" class="form-input w-full" accept=".jpg,.jpeg"/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6 border-l-2 border-red-400">
+        <label for="final_pic" class="form-labels">Final Garment Pic ( jpg, jpeg ) :</label>
+        <input id="final_pic" type="file" name="final_pic" class="form-input w-full" accept=".jpg,.jpeg" />
+    </div>
+</div>
+
+<!-- row 3 -->
+<div class="flex flex-wrap w-full">
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="target_submission_date" class="form-labels">Buyer Submission Date <span class="text-red-400">*</span> :</label>
+        <input id="target_submission_date" type="date" name="target_submission_date" placeholder="Type here" class="form-input w-full" onchange="validateDates()" />
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="ready_target_date" class="form-labels">Ready Target Date <span class="text-red-400">*</span> :</label>
+        <input id="ready_target_date" type="date" name="ready_target_date" placeholder="Type here" class="form-input w-full" onchange="validateDates()" required/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6 hidden">
+        <label for="ready_date" class="form-labels">Ready Date :</label>
+        <input id="ready_date" type="date" name="ready_date" placeholder="Type here" class="form-input w-full" onchange="validateDates()" />
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6 hidden">
+        <label for="courier_date" class="form-labels">Courier Date :</label>
+        <input id="courier_date" type="date" name="courier_date" class="form-input w-full" onchange="validateDates(); RequiredTracking()" />
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6 hidden">
+        <label for="tracking_no" class="form-labels">Tracking No :</label>
+        <input id="tracking_no" type="text" name="tracking_no" placeholder="Type here" class="form-input" oninput="RequiredTracking()"/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="ishman_cmt" class="form-labels">Ishman Comments :</label>
+        <textarea id="ishman_cmt" name="ishman_cmt" placeholder="Type here" class="form-input w-full" cols="22" rows="1"></textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="process_type" class="form-labels">Process Type :</label>
+        <select name="process_type" id="process_type" class="form-input select-2" multiple required>
+            {% for row in process_type_data %}
+                <option value="{{ row.process_type_name }}" 
+                    {% if row.process_type_name == 'CUT AND SEW' and not request.GET.dev_code or row.process_type_name == 'PATTERN MAKING' and not request.GET.dev_code %} 
+                        selected 
+                    {% endif %}>
+                    {{ row.process_type_name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- hidden -->
+    <div class="p-1 w-1/2 md:w-1/6 hidden">
+        <label for="remarks" class="form-labels">Remarks :</label>
+        <textarea id="remarks" name="remarks" placeholder="Type here" class="form-input w-full" cols="22" rows="1"></textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="designers" class="form-labels">Designer <span class="text-red-400">*</span> :</label>
+        <select name="designers" id="designers" class="form-input select-2" multiple required>
+            <option value=""></option>
+            {% for row in dropdown_designers %}
+            <option value="{{ row.emp_code }}">{{ row.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="panel_code" class="form-labels">Panel Used (if any) :</label>
+        <select name="panel_code" id="panel_code" class="form-input select-2">
+            <option value=""></option>
+            {% for row in dropdown_panel %}
+                <option value="{{ row.Panel_Code }}">{{ row.Panel_Name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+
+
+
+
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+
+    // =============================== [ Form Save Validation ] =======================================
+    function validateJPEGInput(inputId) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+
+        input.addEventListener('change', function () {
+            const file = this.files[0];
+            const allowedTypes = ['image/jpeg'];
+
+            if (file && !allowedTypes.includes(file.type)) {
+                alert("Only JPEG files are allowed!");
+                this.value = ''; // Clear the file input
+            }
+        });
+    }
+
+    validateJPEGInput('rcv_pic');
+    validateJPEGInput('rcv_pic_fab');
+    validateJPEGInput('rcv_pic_trims');
+    validateJPEGInput('rcv_pic_extra');
+    validateJPEGInput('final_pic');
+
+
+    // document.getElementById('rcv_pic').addEventListener('change', function() {
+    //     const file = this.files[0];
+    //     if (file) {
+    //         const allowedTypes = ['image/jpeg'];
+    //         if (!allowedTypes.includes(file.type)) {
+    //             alert("Only JPEG files are allowed!");
+    //             this.value = '';  // Clear the file input
+    //         }
+    //     }
+    // });
+
+    // document.getElementById('final_pic').addEventListener('change', function() {
+    //     const file = this.files[0];
+    //     if (file) {
+    //         const allowedTypes = ['image/jpeg'];
+    //         if (!allowedTypes.includes(file.type)) {
+    //             alert("Only JPEG files are allowed!");
+    //             this.value = '';  // Clear the file input
+    //         }
+    //     }
+    // });
+
+    // $('#form-save-btn').on('click',function(){
+        
+    //     var style_no = $("#style_no").val()
+
+    //     if (style_no){
+    //         $('input[type="submit"]').trigger('click')
+    //     }else{
+    //         alert('Kindly fill data properly.')
+    //     }
+    // })
+
+    $('#form-save-btn').on('click', function() {
+        var style_no = $("#style_no").val();
+        let dev_code = $('#dev_code').val()
+
+        if (!style_no) {
+            alert('Kindly fill data properly.');
+            return;
+        }
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'check_style',
+                'filledStyle': style_no,
+            },
+            success: function(response) {
+                if (response.length > 0 && !dev_code) {
+                    alert("Style already exists!");
+                    return; // Stop form submission
+                }
+
+                // Check date validation
+                if (validateDates()) {
+                    $('input[type="submit"]').trigger('click'); // Submit form if all checks pass
+                }
+            },
+            error: function(xhr, data, error) {
+                console.warn('Unable to match with existing styles:', error);
+            }
+        });
+    });
+
+    // ============================ [ Form Updation ] =========================================
+
+    function fetchdata(){
+        var DevCode = $('#dev_code').val()
+        if(DevCode){
+            $('#rcv_pic').removeAttr('required');
+
+            $('#booking_type').prop("disabled",true)
+            $('#buyer').prop("disabled",true)
+            $('#existing_style').prop("disabled",true)
+            $('#style_no').prop("readonly",true)
+            // $('#shell_fab_qlty').prop("disabled",true)
+            // $('#lining_fab_qlty').prop("disabled",true)
+            $('#qty').prop("readonly",true)
+            $('#prg_rcv_date').prop("readonly",true)
+            $('#designers').prop("disabled",true)
+            
+            $.ajax({
+                url:'',
+                data:{
+                    "call":"get_record",
+                    "dev_code": DevCode,
+                },success: function(response){
+
+                    console.log('cloth_source : ', response)
+
+                    if(response.length > 0){
+                        $('#style_no').val(response[0].style_no)
+                        $('#qty').val(response[0].quantity)
+                        $('#prg_rcv_date').val(response[0].program_rcv_date)
+                        $('#byr_cmts').val(response[0].buyer_comment)
+                        $('#ready_target_date').val(response[0].ready_target_date)
+
+                        if(response[0].ready_target_date){
+                            $('#ready_target_date').val(response[0].ready_target_date)
+                            $('#ready_target_date').prop("readonly",true)
+                        }
+
+                        if(response[0].ready_date){
+                            $('#ready_date').val(response[0].ready_date)
+                            $('#ready_date').prop("readonly",true)
+                        }   
+                        $('#courier_target_date').val(response[0].courier_target_date)
+                        
+                        if(response[0].courier_date){
+                            $('#courier_date').val(response[0].courier_date)
+                            $('#courier_date').prop("readonly",true)
+                        }
+                        $('#tracking_no').val(response[0].tracking_no)
+                        $('#ishman_cmt').val(response[0].ishman_comment)
+                        $('#remarks').val(response[0].remark)
+                        $('#recieve_pic').val(response[0].rcv_pic)
+                        $('#final_garment_pic').val(response[0].final_garment_pic)
+                        
+                        if(response[0].target_submission_date){
+                            $('#target_submission_date').val(response[0].target_submission_date)
+                            $('#target_submission_date').prop("readonly",true)
+                        }
+
+                        
+                        $('#booking_type option').each(function(){
+                            if ($(this).val() == response[0].booking_type ){
+                                    $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#cloth_source option').each(function(){
+                            if ($(this).val() == response[0].cloth_source ){
+                                    $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#order_grp option').each(function(){
+                            if ($(this).val() == response[0].order_grp){
+                                    $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#design_type option').each(function(){
+                            if ($(this).val() == response[0].design_type){
+                                    $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#merchant option').each(function(){
+                            if ($(this).val() == response[0].merchant_name){
+                                    $(this).attr('selected',true)
+                            }
+                        })
+
+                        // Call StyleToggle to update the visibility of #existing_style_div
+                        StyleToggle();
+                        
+                        $('#buyer option').each(function(){
+                            if ($(this).val() == response[0].buyer_code ){
+                                    $(this).attr('selected',true)
+                            }
+                        })
+                        $('#existing_style').show()
+
+                        var existingStyle = response[0].existing_style;
+                        ContinuedStyle(existingStyle); //call ContinuedStyle to auto selects the existingstyle
+
+                        var shell_fab_qlty = (response[0].shell_fab_qlty).split(",") 
+                        $('#shell_fab_qlty option').each(function(){
+                            if (shell_fab_qlty.includes($(this).val())){ 
+                                $(this).attr('selected',true)
+                            }
+                        })
+                
+                        var lining_fab_qlty = (response[0].lining_fab_qlty).split(",") 
+                        $('#lining_fab_qlty option').each(function(){
+                            if (lining_fab_qlty.includes($(this).val())){ 
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        var process_type = (response[0].process_type).split(',')
+                        $('#process_type option').each(function(){
+                            if(process_type.includes($(this).val())){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        var designers_name = response[0].designer.split(',')
+
+                        $("#designers option").each(function(){
+                            if (designers_name.includes($(this).val())){
+                                $(this).attr('selected', true)
+                            }
+                        })
+
+                        $('#panel_code option').each(function(){
+                            if ($(this).val() == response[0].panel_code){
+                                    $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('.select-2').select2({
+                            width: '100%', // Ensure the dropdown takes the full width
+                            tags: false,
+                            placeholder: 'Select an option',
+                        });
+                    }
+                }
+            })
+        }else{
+            $('#rcv_pic').attr('required', true);
+        }
+    }
+
+    // ================================== [ To Show the Existing Style of Particular Buyer ] =====================================
+    
+    function ContinuedStyle(existingStyle) {
+        var BookingType = $('#booking_type').val();
+        var Buyer = $('#buyer').val();
+
+        if (BookingType != 'F' && Buyer) {
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_oldStyle',
+                    'bookingtype': BookingType,
+                    'buyer': Buyer,
+                },
+                success: function(response) {
+
+                    if (response.length > 0) {
+                        // Clear existing options in the dropdown
+                        $('#existing_style').empty();
+                        
+                        // Add a default empty option
+                        $('#existing_style').append('<option value=""></option>');
+                        
+                        // Loop through the response and append options
+                        response.forEach(function(item) {
+                            let selected = item.style_no === existingStyle ? 'selected' : '';
+                            $('#existing_style').append(
+                                `<option value="${item.style_no}" ${selected}>${item.style_no}</option>`
+                            );
+                        });
+                    }else{
+                        $('#existing_style').empty();
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error:", error);
+                }
+            });
+        }
+    }
+
+    // ==================================== [ Hide/Show the Existing Style Div ] =================================
+
+    function StyleToggle(){
+        var Booking_Type = $('#booking_type').val()
+        if(Booking_Type=='F'){
+            $('#existing_style_div').hide()
+        }else{
+            $('#existing_style_div').show()
+        }
+    }
+
+    // ================================= [ Dates Validation ] =====================================
+
+    function validateDates() {
+        // Get the date values from the input fields
+        const programRcvDate = document.getElementById("prg_rcv_date").value;
+        const buyerSubmissionDate = document.getElementById("target_submission_date").value;
+        const readyDate = document.getElementById("ready_date").value;
+        const courierDate = document.getElementById("courier_date").value;
+        const readytargetdate = document.getElementById("ready_target_date").value;
+
+        // Convert string dates to Date objects for comparison
+        const prgRcvDate = new Date(programRcvDate);
+        const ready = new Date(readyDate);
+        const readytarget = new Date(readytargetdate);
+        const courier = new Date(courierDate);
+        const buyersubmission = new Date(buyerSubmissionDate);
+
+        $('#target_submission_date').attr('min',programRcvDate)
+        $('#ready_target_date').attr('min',programRcvDate)
+        $('#courier_date').attr('min',readyDate)
+        $('#ready_date').attr('min',programRcvDate)
+
+        // Validate courier_date should be greater than or equals to ready_date
+        if (prgRcvDate > buyersubmission){
+            alert("Program Receive Date must be less than Buyer Submission Date.");
+            return false;
+        }
+        if (ready < prgRcvDate) {
+            alert("Ready Date must be more than or equal to Rcv Date.");
+            return false;
+        }
+        if(prgRcvDate > readytarget){
+            alert("Ready Target Date must be greater than Program Receive Date.");
+            return false;
+        }
+        if (courier && readyDate && courier < ready) {
+            alert("Courier Date must be more than or equal to Ready Date.");
+            return false;
+        }
+        if (courierDate && !readyDate) {
+            console.log(courierDate)
+            console.log(readyDate)
+            alert ('kindly fill the Cut & Sew Issue Rcv Dates first');
+            return false;
+        }
+        // If all conditions are met, return true
+        return true;
+    }
+
+    // ================================ [ function to remove the required from the field in case of Sampling ]  ===========
+    // function GeneralSampling() {
+    //     const DesignType = $("#design_type").val();
+    //     const fields = ['#buyer', '#prg_rcv_date', '#byr_cmts', '#rcv_pic', '#ready_target_date'];
+
+    //     if (DesignType === 'GEN') {
+    //         fields.forEach(field => $(field).removeAttr('required'));
+    //     } else {
+    //         fields.forEach(field => $(field).attr('required', true));
+    //     }
+    // }
+
+    // ================================== [To Call the Function after DOM is ready] ================================
+
+    $(document).ready(function(){
+        fetchdata();
+    })
+
+    function RequiredTracking(){
+
+        let tracking_no = $(`#tracking_no`).val()
+        let courier_date = $(`#courier_date`).val()
+
+        if(tracking_no && tracking_no.length > 0 || courier_date ){
+            $(`#tracking_no`).attr('required',true)
+            $(`#courier_date`).attr('required',true)
+        }else{
+            $(`#tracking_no`).removeAttr('required')
+            $(`#courier_date`).removeAttr('required')
+        }
+    }
+
+    // =========================== [ function to append the rpt/opt in style no incase of repeat/fresh ] ============
+    function repeatStyle() {
+        let existing_style = $('#existing_style').val()
+        let booking_type = $('#booking_type').val()
+        let buyer = $('#buyer').val()
+
+        if(booking_type !== 'F' && existing_style && buyer){
+
+            let repeatStyle = existing_style + ' - ' + booking_type
+
+            $('#style_no').val(repeatStyle)
+        }
+        else{
+             $('#style_no').val().attr('readonly',false)
+        }
+    }
+
+</script>
+
+{% endblock extraJs %}

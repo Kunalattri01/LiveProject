@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        h1 {
+            text-align: center;
+            color: #007bff;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background-color: #f4f4f4;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>New CB Code Details</h1>
+        <!-- <p>Hello {{ user_name }},</p> -->
+        <p>A new CB Code has been generated. Below are the details:</p>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>CBR Code</th>
+                    <th>CBR Date</th>
+                    <th>Buyer Code</th>
+                    <th>Style No</th>
+                    <!-- <th>Quantity</th> -->
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>{{ cbr_code }}</td>
+                    <td>{{ cbr_date }}</td>
+                    <td>{{ buyer_code }}</td>
+                    <td>{{ style_no }}</td>
+                    <!-- <td>{{ qty }}</td> -->
+                </tr>
+            </tbody>
+        </table>
+        
+        <p class="footer">Thank you for your attention!</p>
+    </div>
+</body>
+</html>

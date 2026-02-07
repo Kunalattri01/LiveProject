@@ -1,0 +1,93 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} Floor {% endblock Title %}
+{% block pageName %} Floor {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+
+<input type="text" class="hidden" value="{{request.GET.floor_code}}" name="floor_code">
+
+<!-- <div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="floor_name" class="form-labels">Floor Name :</label>
+    <input id="floor_name" type="text" value="{{selected_data.floor_name}}" name="floor_name"  placeholder="Type here" class="form-input" />
+</div> -->
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit" class="form-labels">Unit :</label>
+    <select name="unit" id="unit" class="form-input select-2">
+      <option value="">Select an option</option>
+      {% for row in unit_data %}
+        <option value="{{row.unit_code}}" {% if selected_data.unit.unit_code == row.unit_code %} selected {% endif %}>{{row.unit_name}}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="floor_name" class="form-labels">Floor Name :</label>
+  <select name="floor_name" id="floor_name" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="GroundFLR" {% if selected_data.floor_name == "GroundFLR" %} selected {% endif %}>Ground Floor</option>
+    <option value="FirstFLR" {% if selected_data.floor_name == "FirstFLR" %} selected {% endif %}>First Floor</option> 
+    <option value="SecondFLR" {% if selected_data.floor_name == "SecondFLR" %} selected {% endif %}>Second Floor</option> 
+    <option value="ThirdFLR" {% if selected_data.floor_name == "ThirdFLR" %} selected {% endif %}>Third Floor</option> 
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+
+{% endblock bodyContent %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <th>S No</th>
+  <th>Floor Id</th>
+  <th>Floor Name</th>
+  <th>Unit</th>
+  <th>Active</th>
+  <!-- <th>Created at</th>
+  <th>Created by</th>
+  <th>Modified by</th> -->
+</tr>
+{% endblock thead %}
+{% block tbody %}
+{% for row in floor_data %}
+<tr class="hover {% if request.GET.floor_code == row.floor_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td>{{forloop.counter}}</td>
+    <td><a href="/master/floor/?floor_code={{ row.floor_code }}" class="link link-primary">{{ row.floor_code }}</a></td>
+    <td>{{row.floor_name}}</td>
+    <td>{{row.unit.unit_name}}</td>
+    <!-- <td>{{row.active}}</td> -->
+    <td class=`{% if row.active == False %}text-red-900{% else %}text-green{% endif %}`>
+      {{ row.active }}
+    </td>
+  
+    <!-- <td>{% if row.active == False %}class="bg-teal-100" {% endif %}{{row.active}}</td> -->
+</tr> 
+{% endfor %}
+{% endblock tbody %}
+
+
+{% block extraJs %}
+<script>
+      $('#form-save-btn').on('click',function(){
+            var floor = $("#floor_name").val()
+            var unit = $("#unit").val()
+            var active =$("#active").val()
+
+            if (floor && unit && active){
+              $('input[type="submit"]').trigger('click')
+            }else{
+              alert('Kindly fill data properly.')
+            }
+      })
+</script>
+
+{% endblock extraJs %}

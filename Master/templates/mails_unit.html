@@ -1,0 +1,151 @@
+{% extends './base/base-form-table-new.html' %}
+{% load custom_filters %}
+{% block Title %} Master | Unit Mails  {% endblock Title %}
+{% block pageName %} Unit Mails {% endblock pageName %}
+
+{% block bodyContent %}
+    <input type="text" id="Unit_Id" name="Unit_Id" value="{{request.GET.Unit_Id}}" class="hidden">
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="unit_code" class="form-labels">Unit Name <span class="text-red-400">*</span> :</label>
+        <select name="unit_code" id="unit_code" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            {% for row in dropdown_unit %}
+                <option value="{{row.unit_code}}" {% if selected_data.0.UNIT_CODE == row.unit_code %} selected {% endif %}>{{ row.unit_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="gm_mail_to" class="form-labels">GM Mails To <span class="text-red-400">*</span> :</label>
+        <textarea id="gm_mail_to" name="gm_mail_to" placeholder="GM Mails to here..." cols="22" rows="1" class="form-input w-full">{% if selected_data.0.GM_MAIL %} {{ selected_data.0.GM_MAIL }} {% endif %}</textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="ppm_mail_to" class="form-labels">PPM Mails To :</label>
+        <textarea id="ppm_mail_to" name="ppm_mail_to" placeholder="PPM Mails To here..." cols="22" rows="1" class="form-input w-full">{% if selected_data.0.PPM_MAIL_TO %} {{ selected_data.0.PPM_MAIL_TO }} {% endif %}</textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="active" class="form-labels">Active <span class="text-red-400">*</span> :</label>
+        <select name="active" id="active" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            <option value="1" {% if selected_data.0.UNIT_STATUS == 1 %} selected {% endif %}>True</option>
+            <option value="0" {% if selected_data.0.UNIT_STATUS == 0 %} selected {% endif %}>False</option> 
+        </select>
+    </div>
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+    <th>S No</th>
+    {% if 'M' in base_rights %}
+        <th>ACTION</th>
+    {% endif %}
+    <th>UNIT NAME</th>
+    <th>UNIT_TYPE</th>
+    <th>UNIT_PROD</th>
+    <th>ADDRESS</th>
+    <th>GM_MAIL</th>
+    <th>PPM_MAIL_TO</th>
+    <th>UNIT_ENTRY_BY</th>
+    <th>UNIT_ENTRY_DATE</th>
+    <th>UNIT_UPDATE_BY</th>
+    <th>UNIT_UPDATE_DATE</th>
+    <th>UNIT_STATUS</th>
+</tr>
+
+<tr>
+    {% for row in search_indices %}
+        <th class="p-1">
+            <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+        </th>
+    {% endfor %}
+    {% if 'M' in base_rights %}
+        <th class="p-1">
+            <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+        </th>
+    {% endif %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+    {% for row in Mails_data %}
+        <tr>
+            <td>{{ forloop.counter }}</td>
+            {% if 'M' in base_rights %}
+                <td>
+                    <a href="/master/unit_mails/?Unit_Id={{row.UNIT_ID}}" 
+                            class="inline-flex items-center px-3 py-0.5 text-sm font-semibold text-blue-900 bg-sky-100 rounded hover:bg-sky-200 transition duration-150 ease-in-out shadow-sm border border-gray-300">
+                        Update 
+                    </a>
+                </td>
+            {% endif %}
+            <td>{{ row.UNIT_NAME }}</td>
+            <td>{{ row.UNIT_TYPE }}</td>
+            <td>{{ row.UNIT_PROD|default:'' }}</td>
+            <td>{{ row.ADDRESS }}</td>
+            <td>{{ row.GM_MAIL|default:'' }}</td>
+            <td>{{ row.PPM_MAIL_TO|default:'' }}</td>
+            <td>{{ row.EmpName }}</td>
+            <td>{{ row.UNIT_ENTRY_DATE }}</td>
+            <td>{{ row.EmpName_2|default:'' }}</td>
+            <td>{{ row.UNIT_UPDATE_DATE|default:'' }}</td>
+            <td>{{ row.UNIT_STATUS }}</td>
+        </tr>
+    {% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    $('#form-save-btn').on('click',function(){
+
+        var unit_code = $("#unit_code").val()
+        var active = $("#active").val()
+
+        if (unit_code && active) {
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+// -------------------- [ enable column search ] ----------------------------
+    document.addEventListener('DOMContentLoaded',function() {
+        enableColumnSearch('example')
+
+        // let table = document.getElementById('inner_table_div')
+        // table.classList.remove('max-h-[62vh]')
+        // table.classList.add('max-h-[66vh]')
+    })
+    
+    function enableColumnSearch(tableId) {
+
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+</script>
+{% endblock extraJs %}

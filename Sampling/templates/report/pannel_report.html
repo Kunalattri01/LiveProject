@@ -1,0 +1,559 @@
+{% extends '../base/base.html' %}
+{% load custom_filters %}
+{% block Title %} Sampling | Pannel Report {% endblock Title %}
+{% block pageName %} Pannel Report {% endblock pageName %}
+
+{% block titleRight %}
+<style>
+    .buttons-excel{
+        display: none !important;
+    }
+    input[type="search"]{
+        outline : 2px solid rgb(193, 193, 193);
+    }
+    input[type="search"]:focus{
+        outline : 2px solid black;
+    }
+    #example_length select {
+        outline: 1px solid gray; /* Add a gray outline */
+        border-radius: 4px; /* Rounded corners */
+        transition: outline-color 0.3s ease; /* Smooth transition for focus state */
+    }
+
+    #example_length select:focus {
+        outline-color: 2px solid gray; /* Change the outline color on focus */
+    }
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+    
+    <input type="text" name="counter" value="{{report_data|length}}" class="hidden">
+
+    <!-- Order Date From -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="from_date" class="font-semibold mr-2 whitespace-nowrap">ORDER DT FROM :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered w-full sm:w-auto" 
+        value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <!-- Order Date To -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="to_date" class="font-semibold mr-2 whitespace-nowrap">ORDER DT TO :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered w-full sm:w-auto"
+        value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <!-- Buyer -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="buyer" class="font-semibold mr-2 whitespace-nowrap">BUYER :</label>
+        <select name="buyer" id="buyer" class="border rounded text-sm input-xs w-full sm:w-40">
+            <option value="">Select an option</option>
+                {% for row in dropdown_buyer %}
+                    <option value="{{ row.buyercode }}" {% if row.buyercode == request.GET.buyer %} selected {% endif %}>{{ row.buyer_name }}</option>
+                {% endfor %}
+        </select>
+    </div>
+
+    <!-- Show Button -->
+    <div class="p-1 sm:w-auto w-full flex justify-end items-center">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1 w-full sm:w-auto" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+{% block thead %}
+<div class="flex gap-x-2 mb-2">
+    <div onclick="filterStatuses('Due in 48 hours')" class="flex flex-col items-center cursor-pointer">
+        <div class="flex items-center gap-x-2">
+            <div class="w-6 h-6 border border-black bg-yellow-400 rounded-2xl" ></div>
+            <span>Due in 48 hours</span>
+        </div>
+        <span class="text-sm font-bold">( <span id="count-yellow">0</span> )</span>
+    </div>
+
+        <div onclick="filterStatuses('Delayed / Not ready')" class="flex flex-col items-center cursor-pointer">
+        <div class="flex items-center gap-x-2">
+            <div class="w-6 h-6 border border-black bg-red-600 rounded-2xl" ></div>
+            <span>Delayed / Not ready</span>
+        </div>
+        <span class="text-sm font-bold">( <span id="count-red">0</span> )</span>
+    </div>
+
+
+    <div onclick="filterStatuses('Ready but not couriered')" class="flex flex-col items-center cursor-pointer">
+        <div class="flex items-center gap-x-2">
+            <div class="w-6 h-6 border border-black bg-blue-600 rounded-2xl" ></div>
+            <span>Ready but not couriered</span>
+        </div>
+        <span class="text-sm font-bold">( <span id="count-blue">0</span> )</span>
+    </div>
+
+    <div onclick="filterStatuses('Couriered with tracking')" class="flex flex-col items-center cursor-pointer">
+        <div class="flex items-center gap-x-2">
+            <div class="w-6 h-6 border border-black bg-green-600 rounded-2xl" ></div>
+            <span>Couriered with tracking</span>
+        </div>
+        <span class="text-sm font-bold">( <span id="count-green">0</span> )</span>
+    </div>
+
+    <div onclick="filterStatuses('Used Panels')" class="flex flex-col items-center cursor-pointer">
+        <div class="flex items-center gap-x-2">
+            <div class="w-6 h-6 border border-black bg-orange-600 rounded-2xl" ></div>
+            <span>Used Panels</span>
+        </div>
+        <span class="text-sm font-bold">( <span id="count-used">0</span> )</span>
+    </div>
+
+    <div onclick="filterStatuses('All')" class="flex flex-col items-center cursor-pointer">
+        <div class="flex items-center gap-x-2">
+            <div class="w-6 h-6 border border-black bg-gray-600 rounded-2xl" ></div>
+            <span>All</span>
+        </div>
+        <span class="text-sm font-bold">( <span id="count-all">0</span> )</span>
+    </div>
+    
+    <div onclick="filterStatuses('Unused')" class="flex flex-col items-center cursor-pointer">
+        <div class="flex items-center gap-x-2">
+            <div class="w-6 h-6 border border-black bg-cyan-300 rounded-2xl" ></div>
+            <span>Unused Panels</span>
+        </div>
+        <span class="text-sm font-bold">( <span id="count-Unused">0</span> )</span>
+    </div>
+
+</div>
+
+<tr class="text-sm text-black">
+    <th>S No</th>
+    {% if 'M' in base_rights %}
+        <th>Action</th>
+    {% endif %}
+    {% if 'M' in base_rights %}
+        <th>UPDATE COURIER</th>
+    {% endif %}
+    <th>Panel_Name</th>
+    <th>Panel_Type</th>
+    <th>Buyer_Name</th>
+    <th>Order Group</th>
+    <th>Rcv_Pic</th>
+    <th>Final_Pic</th>
+    <th>artwork_pic</th>
+    <th>Courier_Date</th>
+    <th>Tracking_No</th>
+    <th>Receiving_Date</th>
+    <th>Buyer_Submission_Date</th>
+    <th>Ready_Target_Date</th>
+    <th>Ready_Date</th>
+    <th>Comments</th>
+    <th>Shell_Fabric</th>
+    <th>Lining_Fabric</th>
+    <th>Qty</th>
+    <th>Activity_Name</th>
+    <th>Process</th>
+    <th>VENDOR_NAME</th>
+    <th>Send_Date</th>
+    <th>Rcv_Date</th>
+    <th>Style No</th>
+    <th>Entry_On</th>
+    <th>Entry_By</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th>
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endfor %}
+    {% if 'M' in base_rights %}
+        <th>
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endif %}
+    {% if 'M' in base_rights %}
+        <th>
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endif %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in report_data %}
+
+<tr class="data-row">
+    <td> 
+        {{ forloop.counter }}
+
+        <div class="p-0.5 flex gap-x-1 items-center">
+            {% if row.show_yellow %} <div class="p-0.5 bg-yellow-400 rounded-lg w-3 h-3"></div> {% endif %}
+            {% if not row.Ready_Date and row.Buyer_Submission_Date < today %}
+                <div class="p-0.5 bg-red-600 rounded-lg w-3 h-3"></div>
+            {% elif row.Ready_Target_Date < row.Ready_Date %}
+                <div class="p-0.5 bg-red-600 rounded-lg w-3 h-3"></div>
+            {% endif %}
+
+            {% if row.Ready_Date and not row.Courier_Date and not row.Tracking_No %} <div class="p-0.5 bg-blue-600 rounded-lg w-3 h-3"> </div> {% endif %}
+            {% if row.Style_Nos %} <div class="p-0.5 bg-orange-600 rounded-lg w-3 h-3"> </div> {% endif %} 
+            {% if row.Ready_Date and row.Courier_Date and row.Tracking_No  %} <div class="p-0.5 bg-green-600 rounded-lg w-3 h-3"> </div> {% endif %}
+            {% if not row.Style_Nos %} <div class="p-0.5 bg-cyan-300 rounded-lg w-3 h-3"> </div> {% endif %}
+        </div>
+
+    </td>
+    {% if 'M' in base_rights %}
+        <td>
+            <a href="/sampling/pannel/?panel_code={{ row.Panel_Code }}" class="btn btn-xs text-blue-900 font-bold bg-sky-100 hover:bg-sky-200 text-xs" target="_blank">Update</a>
+        </td>
+    {% endif %}
+    {% if 'M' in base_rights %}
+        <td>
+            <label class="btn btn-xs bg-green-500 hover:bg-green-700 text-white font-bold rounded-md cursor-pointer text-xs save-btn"> 
+                Save
+            </label>
+        </td>
+    {% endif %}
+    <td> 
+        {{ row.Panel_Name }}
+        <input type="text" id="panel_code_{{forloop.counter}}" name="panel_code_{{forloop.counter}}" value="{{row.Panel_Code}}" class="hidden">
+    </td>
+    <td> {{ row.Panel_Type }} </td>
+    <td> {{ row.Buyer_Name }} </td>
+    <td> {{ row.Order_Group_Name }} </td>
+    <td> 
+        {% if row.Rcv_Pic %}
+            <a href="/media/{{ row.Rcv_Pic }}" target="_blank">
+                <img src="/media/{{ row.Rcv_Pic }}" alt="Rcv Image" loading="lazy" style="width:100px;height:50px;">
+            </a>
+        {% else %}
+            No Img
+        {% endif %}
+    </td>
+    <td> 
+        {% if row.Final_Pic %}
+            <a href="/media/{{ row.Final_Pic }}" target="_blank">
+                <img src="/media/{{ row.Final_Pic }}" alt="Final Image" loading="lazy" style="width:100px;height:50px;">
+            </a>
+        {% else %}
+            No Img
+        {% endif %}
+    </td>
+    <td> 
+        {% if row.artwork_pic %}
+            <a href="/media/{{ row.artwork_pic }}" target="_blank">
+                <img src="/media/{{ row.artwork_pic }}" alt="ArtWork Image" loading="lazy" style="width:100px;height:50px;">
+            </a>
+        {% else %} 
+            No Img
+        {% endif %}
+    </td>
+        <td class="{% if row.Courier_Date %} bg-green-200 {% endif %}"> 
+        {% if not row.Courier_Date %}
+            <input type="date" id="courier_date_{{forloop.counter}}" name="courier_date_{{forloop.counter}}" class="input input-bordered input-xs w-full" max="{{today|date:'Y-m-d'}}" oninput="RequiredTracking('{{forloop.counter}}','{{row.Ready_Date}}')" />
+        {% else %}
+            {{ row.Courier_Date|date:'d-M-y' }} 
+        {% endif %}
+    </td>
+    <td class="{% if row.Tracking_No %} bg-green-200 {% endif %}"> 
+        {% if not row.Tracking_No %}
+            <input type="text" id="tracking_no_{{forloop.counter}}" name="tracking_no_{{forloop.counter}}" class="input input-bordered input-xs w-full" oninput="RequiredTracking('{{forloop.counter}}','{{row.Ready_Date}}')" />
+        {% else %}
+            {{ row.Tracking_No|default:'' }} 
+        {% endif %}
+    </td>
+    <td> {{ row.Receiving_Date|date:'d-M-y' }} </td>
+    <td> {{ row.Buyer_Submission_Date|date:'d-M-y' }} </td>
+    <td class="font-bold
+        {% if row.Buyer_Submission_Date < row.Ready_Target_Date %} text-red-600 {% else %} text-green-600 {% endif %}"> 
+        {{ row.Ready_Target_Date|date:'d-M-y' }} 
+    </td>
+    <td class="font-bold
+        {% if row.Ready_Target_Date < row.Ready_Date  %} text-red-600 {% else %} text-green-600 {% endif %}"> 
+        {{ row.Ready_Date|date:'d-M-y' }} 
+    </td>
+
+    <td> {{ row.Comments }} </td>
+    <td> 
+        <ol style="margin: 0; padding-left: 20px; list-style-type: decimal; font-weight: 700;">
+            {% for fab in row.Shell_Fabric|split:',' %}
+                <li class="whitespace-nowrap text-xs font-bold">
+                    {{ fab|default:'--' }}
+                </li>
+            {% endfor %}
+        </ol>
+    </td>
+
+    <td> 
+        <ol style="margin: 0; padding-left: 20px; list-style-type: decimal; font-weight: 700;">
+            {% for fab in row.Lining_Fabric|split:',' %}
+                <li class="whitespace-nowrap text-xs font-bold">
+                    {{ fab|default:'--' }}
+                </li>
+            {% endfor %}
+        </ol>
+    </td>
+    <td> {{ row.Qty|indian_format }} </td>
+
+    <td>
+        {% for activity in row.Activities %}
+            <li class="whitespace-nowrap text-xs font-bold">
+                {{ activity|default:'--' }}
+            </li>
+        {% endfor %} 
+    </td>
+    <td>         
+        {% for process in row.Processes %}
+            <li class="whitespace-nowrap text-xs font-bold">
+                {{ process|default:'--' }}
+            </li>
+        {% endfor %}  
+    </td>
+    <td>         
+        {% for name in row.Vendors %}
+            <li class="whitespace-nowrap text-xs font-bold">
+                {{ name|default:'--' }}
+            </li>
+        {% endfor %}  
+    </td>
+    <td>         
+        {% for date in row.Send_On %}
+            <li class="whitespace-nowrap text-xs font-bold">
+                {{ date|date:'d-M-y' }}
+            </li>
+        {% endfor %}  
+    </td>
+    <td>    
+        {% for date in row.Rcv_On %}
+            <li class="whitespace-nowrap text-xs font-bold">
+                {{ date|date:'d-M-y' }}
+            </li>
+        {% endfor %}  
+    </td>
+    <td> 
+        <ol style="margin: 0; padding-left: 20px; list-style-type: decimal; font-weight: 700;">
+            {% for style in row.Style_Nos|split:',' %}
+                <li class="whitespace-nowrap text-xs font-bold">
+                    {{ style|default:'--' }}
+                </li>
+            {% endfor %}
+        </ol>
+    </td>
+    <td> {{ row.Entry_On|date:'d-M-y' }} </td>
+    <td> {{ row.EmpName }} </td>
+</tr>
+
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&buyer='+$('#buyer').val()
+        })
+    })
+
+ 
+    $(document).ready(function() {
+        let isLargeScreen = window.innerWidth >= 1500;
+
+        table = $('#example').DataTable({
+            scrollX: true,
+            // dom: '<"top"lB>rt<"bottom"ip>',
+            dom: '<"top flex justify-between items-center p-2"<"left-section"l><"right-section flex gap-2"fB>>rt<"bottom"ip>',
+            scrollY: "500px",       // Set the height for the vertical scroll (adjust as needed)
+            scrollCollapse: true,
+            buttons: [
+                {
+                    extend: 'excelHtml5',
+                    title: 'Design Report',
+                    exportOptions: {
+                        format: {
+                            body: function (data, row, column, node) {
+                                const $node = $(node);
+
+                                // Collect all input values (if any)
+                                let inputs = $node.find('input').not('hidden')
+                                if (inputs.length) {
+                                    let values = [];
+                                    inputs.each(function () {
+                                        values.push($(this).val());
+                                    });
+                                    return values.join(', ');
+                                }
+
+                                // If no input, return the cell text
+                                return $node.text().trim();
+                            }
+                        },
+                    }
+                }
+            ],
+            "pageLength": 10,
+            "lengthMenu": [[10, 20, 50, -1], [10, 20, 50, "All"]],
+            ordering: false,
+            fixedHeader: true,
+            fixedColumns: isLargeScreen ? { leftColumns: 10 } : false,
+            initComplete: function() {
+                // Apply the search for each column
+                this.api().columns().every(function() {
+                    var that = this;
+
+                    $('input', this.header()).on('keyup change clear', function() {
+                        if (that.search() !== this.value) {
+                            that
+                                .search(this.value)
+                                .draw();
+                        }
+                    });
+                });
+            }
+        });
+    });
+    
+// Confirm that tracking and courier date should be filled in a single time
+    function RequiredTracking(index, ready_date){
+
+        if (ready_date && ready_date!== 'None') {
+
+            let tracking_no = $(`#tracking_no_${index}`).val()
+            let courier_date = $(`#courier_date_${index}`).val()
+
+            if (tracking_no && tracking_no.length > 0 || courier_date ) {
+                $(`#tracking_no_${index}`).attr('required',true)
+                $(`#courier_date_${index}`).attr('required',true)
+            } 
+            else {
+                $(`#tracking_no_${index}`).removeAttr('required')
+                $(`#courier_date_${index}`).removeAttr('required')
+            }
+        } else {
+            alert('Kindly Fill the Ready Date to Update Courier Details')
+                $(`#tracking_no_${index}`).val('')
+                $(`#courier_date_${index}`).val('')
+        }
+    }
+
+// ------------------ show rows on the basis of the color bullets ------------------------
+    function filterStatuses(status) {
+        // Clear any previous custom search
+        $.fn.dataTable.ext.search.pop();
+
+        // Add a new custom filter
+        $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+            const row = table.row(dataIndex).node();
+
+            const hasYellow = row.querySelector('.bg-yellow-400');
+            const hasRed = row.querySelector('.bg-red-600');
+            const hasBlue = row.querySelector('.bg-blue-600');
+            const hasGreen = row.querySelector('.bg-green-600');
+            const hasOrange = row.querySelector('.bg-orange-600');
+            const hasCyan = row.querySelector('.bg-cyan-300');
+
+            if (status === 'All') {
+                return true; // Show all
+            } else if (status === 'Due in 48 hours') {
+                return !!hasYellow;
+            } else if (status === 'Delayed / Not ready') {
+                return !!hasRed;
+            } else if (status === 'Ready but not couriered') {
+                return !!hasBlue;
+            } else if (status === 'Couriered with tracking') {
+                return !!hasGreen;
+            } else if (status === 'Used Panels') {
+                return !!hasOrange;
+            } else if (status === 'Unused') {
+                return !!hasCyan;
+            }
+            else {
+                return false; // Hide everything else
+            }
+        });
+
+        // Redraw the table to apply the filter
+        table.draw();
+    }
+
+// ------------------- Show the Count of each color bullets ------------------
+    function countAllStatuses() {
+        const rows = document.querySelectorAll('.data-row');
+
+        let countYellow = 0;
+        let countRed = 0;
+        let countBlue = 0;
+        let countGreen = 0;
+        //let countSelected = 0;
+        let countOrange=0;
+        let countAll = 0;
+        let countRunning = 0;
+
+        rows.forEach(row => {
+            const hasYellow = row.querySelector('.bg-yellow-400');
+            const hasRed = row.querySelector('.bg-red-600');
+            const hasBlue = row.querySelector('.bg-blue-600');
+            const hasGreen = row.querySelector('.bg-green-600');
+            const hasorange = row.querySelector('.bg-orange-600')
+            const hascyan = row.querySelector('.bg-cyan-300')
+            // const selectionStatusCell = row.querySelector('.selection-status');
+            // const cell = row.querySelector('.selection-status');
+            //     if (cell && cell.textContent.trim().toLowerCase() === 'yes') {
+            //         countSelected++;
+            //     }
+
+            if (hasYellow) countYellow++;
+            if (hasRed) countRed++;
+            if (hasBlue) countBlue++;
+            if (hasGreen) countGreen++;
+            if (hasorange) countOrange++;
+            if (hascyan) countRunning++;
+        // if (isSelected) countSelected++;
+
+        countAll++;
+        });
+
+        // Update UI
+        document.getElementById('count-yellow').textContent = countYellow;
+        document.getElementById('count-red').textContent = countRed;
+        document.getElementById('count-blue').textContent = countBlue;
+        document.getElementById('count-green').textContent = countGreen;
+        document.getElementById('count-used').textContent = countOrange;
+        document.getElementById('count-all').textContent = countAll;
+        document.getElementById('count-Unused').textContent = countRunning;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        countAllStatuses(); // Populate counts immediately
+    });
+
+// ------------------------ Get Excel --------------------------------
+
+    $(document).ready(function () {
+        // Create your custom button
+        const customBtn = $('<label class="bg-emerald-400 text-white px-4 rounded font-semibold cursor-pointer" id="export_excel" onclick="Export_Excel()"> Excel </label>');
+
+        // Append it inside the dt-buttons div
+        $('.dt-buttons').append(customBtn);
+    });
+
+
+    function Export_Excel(){
+        const url = new URL(window.location.href);
+        url.searchParams.set('call', 'get_excel');
+
+        window.location.href = url.toString();  // Triggers file download
+        document.getElementById('customModal').classList.add('hidden');
+    }
+
+
+// ------------------------ form validation -------------------------------------
+    $('.save-btn').on('click', function() {
+        var style_no = true
+
+        // Check if style_no is filled
+        if (style_no) {
+            // Run date validation function
+            $('input[type="submit"]').trigger('click');
+        } else {
+            alert('Kindly fill data properly.');
+        }
+    });
+
+</script>
+{% endblock extraJs %}

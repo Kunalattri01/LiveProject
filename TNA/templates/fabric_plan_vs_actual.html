@@ -1,0 +1,1838 @@
+{% extends './base/base.html' %}
+{% load custom_filters %}
+{% block Title %} TNA | Fabric Plan Vs Actual {% endblock Title %}
+{% block pageName %} Fabric Plan Vs Actual {% endblock pageName %}
+
+{% block titleRight %} 
+
+<style>
+    /* Set a fixed width for the Select2 container */
+    .select2-container--default {
+        width: 16rem; 
+    }
+
+    /* Ensure the Select2 selection box has a fixed width */
+    .select2-container--default .select2-selection--single {
+        width: 100%; 
+        max-width: 16rem; 
+        height: 24px;
+        /* padding: 0.25rem; */
+        display: flex; 
+        align-items: center;
+        justify-content: center;
+        
+    }
+
+    /* Fix the width of the dropdown */
+    .select2-container--default .select2-dropdown {
+        width: 100%; 
+        min-width: 13rem; 
+        max-width: 12rem; 
+        z-index: 70;
+    }
+
+    /* Handle overflow for long selected options */
+    .select2-container--default .select2-selection__rendered {
+        overflow: hidden; /* Hide overflow content */
+        text-overflow: ellipsis; /* Show ellipsis for long text */
+        white-space: nowrap; /* Prevent wrapping of selected text */
+        width: 12rem; /* Prevent the dropdown from expanding */
+    }
+    .dataTables_wrapper table.dataTable tbody td {
+        padding: 14px; /* Adjust the padding value as needed */
+    }
+    .icon-disable{
+        cursor: not-allowed;
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    #example_length select {
+        outline: 1px solid gray; /* Add a gray outline */
+        border-radius: 4px; /* Rounded corners */
+        transition: outline-color 0.3s ease; /* Smooth transition for focus state */
+    }
+
+    #example_length select:focus {
+        outline-color: 2px solid gray; /* Change the outline color on focus */
+    }
+    .dataTables_empty{
+        padding: 8px !important;
+    }
+
+    input[type="search"]{
+        outline : 2px solid rgb(193, 193, 193);
+    }
+    input[type="search"]:focus{
+        outline : 2px solid black;
+    }
+
+
+</style>
+
+<div class="flex flex-wrap leading-3 space-x-2">
+    <input type="text" class="hidden" name="cmt_right" id="cmt_right" value="{{ rights }}">
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    <div class="flex items-center space-x-2 w-64">
+        <label for="buyer" class="text-md">Buyer:</label>
+        <select name="buyer" id="buyer" class="select-2 w-full border rounded text-xs sm:text-sm input-xs">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+            <option value="{{ row.app_buyer_code }}" {% if request.GET.buyer == row.app_buyer_code %} selected {% endif %}>
+            {{ row.buyer_name }} [{{ row.app_buyer_code }}]
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+
+{% endblock titleRight %}
+
+{% block thead %}
+<div class="flex gap-x-2 mb-2">
+    <div class="flex gap-x-2">
+        <div class="w-6 h-6 border border-1 border-black rounded-md" style="background-color: #ffff72;"></div>
+        <span>No Fabric Planning Done Yet</span>
+    </div>
+
+    <div class="flex gap-x-2">
+        <div class="w-6 h-6 border border-1 border-black rounded-md" style="background-color: orange;"></div>
+        <span>Greige Fabric Planning Done</span>
+    </div>
+    <div class="flex gap-x-2">
+        <div class="w-6 h-6 border border-1 border-black rounded-md" style="background-color: rgb(196, 230, 141);"></div>
+        <span>Process Fabric Planning Done</span>
+    </div>
+</div>
+
+<div class="w-full flex flex-wrap justify-start py-1 space-x-2">
+        <a href="/tna/fabric_tna/" target="_blank">
+            <label class="text-xs inline-block bg-lime-200 border border-black text-black px-1 py-0.5 font-semibold rounded shadow-md hover:bg-lime-300 transition duration-200 cursor-pointer">
+                Add+ Process TNA
+            </label>
+        </a>
+        <a href="/tna/greige_fabric_tna/" target="_blank">
+            <label class="text-xs inline-block bg-orange-400 border border-black text-black px-1 py-0.5 font-semibold rounded shadow-md hover:bg-orange-600 transition duration-200 cursor-pointer">
+                Add+ Greige TNA
+            </label>
+        </a>
+</div>
+<tr>
+    <th style="position:sticky;left:0rem;">S No</th>
+    <th>Outline</th>
+    <th>Process / Greige</th>
+    <!-- <th>Merchant</th> -->
+    <th>Buyer</th>
+    <th>Style</th>
+    <th>Order</th>
+    <th>Color</th>
+    <th>Fabric Qlty</th>
+    <th>PO No</th>
+    <th>Order Qty</th>
+    <th>Order RCV Date</th>
+    <th>FOD</th>
+    <th>FOD Status</th>
+    <th>PCD</th>
+    <th>Delivery Date</th>
+    <th>Plan Delivery Date</th>
+    <th>Plan Start Date</th>
+    <th>Plan End Date</th>
+    <th>Required Qty</th>
+    <th>Plan Qty</th>
+    <th>Actual Qty</th>
+    <th>Variance</th>
+    <th>Filter Color</th>
+    <th>PPC Comment</th>
+    <th>FOB Plan Date</th>
+    <th>Fabric Comment</th>
+    <th>FOB Handover Date</th>
+    <th>Merchant Comment</th>
+    <th>FOB Approval Date</th>
+    <th>Allocate Unit</th>
+    <!-- <th>CBR Code</th> -->
+</tr>
+
+<tr>
+    {% for row in search_indices %}
+        <th>
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in data %}
+<tr {% if row.Tna_Id  > 0 %}
+    style="background-color: rgb(176, 253, 176);"
+{% else %}
+    style="background-color: #ffff72;"
+{% endif %}>
+
+    <td>{{ forloop.counter }}</td>
+    <td>{{ row.outline }}</td>
+    <td {% if row.IS_RAW == 'P' %} style="background-color:#c4e68d;" {% elif row.IS_RAW == 'G' %} style="background-color:orange;" {% else %} style="background-color:pink;" {% endif %}>
+        {% if row.IS_RAW == 'P' %}
+            Process
+        {% elif row.IS_RAW == 'G' %}
+            Greige
+        {% elif row.IS_RAW == 'E' %}
+            EMBROIDERY
+        {% else %}
+        {% endif %}
+    </td>
+    <!-- <td></td> -->
+    <td>
+        {{row.Buyer_Name}}
+    </td>
+    <td style="background-color: lightcyan;" >
+        <!-- <a href="/tna/print_fabric/?buyer={{ row.Buyer_Code }}&style={{row.STYLE_NO}}&Order={{row.ORDER_NO}}" target="_blank">{{row.STYLE_NO}}</a> -->
+        <a href="#" onclick="openInNewWindow('/master/print_fabric/?buyer={{ row.BUYER_CODE }}&style={{row.STYLE_NO}}&Order={{row.ORDER_NO}}&is_process={{row.IS_RAW}}'); return false;">
+            <span class="underline">{{ row.STYLE_NO }}</span>
+        </a>
+    </td>
+    <td>{{row.ORDER_NO}}</td>
+
+    <td>
+        <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+            {% for colors in row.COLOR_COMBO|split:'|' %}
+                <li class="whitespace-nowrap text-xs">{{ colors|default:'--' }}</li>
+            {% endfor %}
+        </ul>
+    </td>
+
+    <td>
+        <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+            {% for fab in row.FAB_QLTY|split:',' %}
+                <li class="whitespace-nowrap text-xs">{{ fab|default:'--' }}</li>
+            {% endfor %}
+        </ul>
+    </td>
+
+    <td>
+        <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+            {% for PO in row.PO_NO|split:'|' %}
+                <li class="whitespace-nowrap text-xs">{{ PO|default:'--' }}</li>
+            {% endfor %}
+        </ul>
+    </td>
+    <td>{{row.Order_Qty|indian_format|default:0}}</td>
+    <td data-order="{{row.Order_Rcv_Date|date:'Y-m-d'}}">{{row.Order_Rcv_Date|date:'d-M-y'}}</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td data-order="{{row.DELIVERY_DATE|date:'Y-m-d'}}">{{row.DELIVERY_DATE|date:'d-M-y'}}</td>
+    <td data-order="{{row.Plan_Delivery_Date|date:'Y-m-d'}}">{{row.Plan_Delivery_Date|date:'d-M-y'}}</td>
+    <td data-order="{{row.Plan_Start_Date|date:'Y-m-d'}}">{{row.Plan_Start_Date|date:'d-M-y'}}</td>
+    <td data-order="{{row.Plan_End_Date|date:'Y-m-d'}}">{{row.Plan_End_Date|date:'d-M-y'}}</td>
+    <td>{{row.REQ_QUANTITY|format_number}}</td>
+    <td>
+        {% if row.Plan_Qty %}
+            {{ row.Plan_Qty|format_number }}
+        {% else %}
+        {% endif %}
+    </td>
+    <td>{{row.Actual_Qty|format_number}}</td>
+    <td id="color-cell" 
+        {% if row.Actual_Qty and row.Plan_Qty <= row.Actual_Qty %}
+            style="background-color:#6cf76c;"
+            data-color="green"
+        {% elif row.Variance_Percentage >= 1 and row.Variance_Percentage <= 10 %}
+            style="background-color:#ffff9c;"
+            data-color="yellow"
+        {% elif row.Variance_Percentage > 10 %}
+            style="background-color:#ffbdbd;"
+            data-color="red"
+        {% endif %}>
+        <!-- Table cell content goes here -->
+        <p> {{ row.Variance|floatformat:2 }} | {{ row.Variance_Percentage }} % </p>
+    </td>
+
+    <td>
+        {% if row.Actual_Qty and row.Plan_Qty <= row.Actual_Qty %}
+            Green
+        {% elif row.Variance_Percentage >= 1 and row.Variance_Percentage <= 10 %}
+            Yellow
+        {% elif row.Variance_Percentage > 10 %}
+            Red
+        {% endif %}
+    </td>
+    <td onclick="OpenCommentModal('{{row.BUYER_CODE}}','{{row.Buyer_Name}}','{{row.STYLE_NO}}','{{row.ORDER_NO}}','{{row.IS_RAW}}','P' )">
+        {% if not row.Comment %}
+            <i class="ppc-icon fa-regular fa-comment cursor-pointer"></i>
+        {% else %}
+            {{row.Comment}}
+        {% endif %}
+    </td>
+    <td></td>
+    <td onclick="OpenCommentModal('{{row.BUYER_CODE}}','{{row.Buyer_Name}}','{{row.STYLE_NO}}','{{row.ORDER_NO}}','{{row.IS_RAW}}','F' )">
+        {% if not row.Comment %}
+            <i class="fabric-icon fa-regular fa-comment cursor-pointer"></i>
+        {% else %}
+            {{row.Comment}}
+        {% endif %}
+    </td>
+    <td></td>
+    <td onclick="OpenCommentModal('{{row.BUYER_CODE}}','{{row.Buyer_Name}}','{{row.STYLE_NO}}','{{row.ORDER_NO}}','{{row.IS_RAW}}','M' )">
+        {% if not row.Comment %}
+            <i class="merchant-icon fa-regular fa-comment cursor-pointer"></i>
+        {% else %}
+            {{row.Comment}}
+        {% endif %}
+    </td>
+    <td></td>
+    <td>
+        {% if row.Allocate_Unit %}
+            {{ row.Allocate_Unit }}
+        {% endif %}
+    </td>
+    <!-- <td></td> -->
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    // JavaScript to dynamically set the color value in the second <td>
+    // var colorCell = document.getElementById('color-cell');
+    // var colorValCell = document.getElementById('color-val-cell');
+    // colorValCell.textContent = colorCell.getAttribute('data-color');
+
+    // new DataTable('#example', {
+    //     ordering: true,  // Enables sorting for all columns
+    //     scrollX: true, // Enables horizontal scrolling
+    //     scrollY: true,
+    //     scrollY: "468px", 
+    //     dom: '<"top"lB>rt<"bottom"ip>',
+    //     buttons: ['excel'],
+    //     lengthMenu: [15, 25, 100, { label: "All", value: -1 }],
+
+    //     // footerCallback: function(row, data, start, end, display) {
+    //     //     var api = this.api();
+
+    //     //     // Initialize totals for displayed and filtered data
+    //     //     var displayedQuantity = 0;
+    //     //     var displayedFOBValue = 0;
+    //     //     var displayedINRValue = 0;
+    //     //     var filteredQuantity = 0;
+    //     //     var filteredFOBValue = 0;
+    //     //     var filteredINRValue = 0;
+
+    //     //     // Calculate totals for currently displayed rows (pagination-based)
+    //     //     api.rows({ page: 'current' }).every(function() {
+    //     //         var rowData = this.data();
+    //     //         displayedQuantity += parseFloat(rowData[11].replace(/,/g, '')) || 0;
+    //     //         displayedFOBValue += parseFloat(rowData[14].replace(/,/g, '')) || 0;
+    //     //         displayedINRValue += parseFloat(rowData[16].replace(/,/g, '')) || 0;
+    //     //     });
+
+    //     //     // Calculate totals for filtered rows
+    //     //     api.rows({ filter: 'applied' }).every(function() {
+    //     //         var rowData = this.data();
+    //     //         filteredQuantity += parseFloat(rowData[11].replace(/,/g, '')) || 0;
+    //     //         filteredFOBValue += parseFloat(rowData[14].replace(/,/g, '')) || 0;
+    //     //         filteredINRValue += parseFloat(rowData[16].replace(/,/g, '')) || 0;
+    //     //     });
+
+    //     //     // Update footer cells with formatted totals for displayed rows
+    //     //     $('#displayedQuantity').html(displayedQuantity.toLocaleString('en-IN'));
+    //     //     $('#displayedFOBValue').html(formatToIndianNumbering(displayedFOBValue));
+    //     //     $('#displayedINRValue').html(displayedINRValue.toLocaleString('en-IN'));
+
+    //     //     // Update footer cells with formatted totals for filtered rows
+    //     //     $('#totalQuantity').html(filteredQuantity.toLocaleString('en-IN'));
+    //     //     $('#totalFOBValue').html(formatToIndianNumbering(filteredFOBValue));
+    //     //     $('#totalINRValue').html(filteredINRValue.toLocaleString('en-IN'));
+
+    //     //     // Show or hide the footer based on filtered data
+    //     //     var filteredRows = api.rows({ filter: 'applied' }).count();
+    //     //     if (filteredRows > 0) {
+    //     //         $('tfoot').show();  // Show the footer if there are filtered rows
+    //     //     } else {
+    //     //         $('tfoot').hide();  // Hide the footer if no rows are visible
+    //     //     }
+    //     // },
+        
+    //     createdRow: function (row, data, dataIndex) {
+    //         $('td', row).css({
+    //             'padding-left': '10px',  // Horizontal padding (X-axis)
+    //             'padding-right': '10px',
+    //             'padding-top': '4px',  // Vertical padding (Y-axis)
+    //             'padding-bottom': '4px'
+    //         }); // Adjust padding dynamically
+    //     },
+    //     initComplete: function() {
+    //         // Apply the search for each column
+    //         this.api().columns().every(function() {
+    //             var that = this;
+
+    //             // Select the search input in the second header row
+    //             $('input', this.header()).on('keyup change clear', function() {
+    //                 if (that.search() !== this.value) {
+    //                     that
+    //                         .search(this.value)
+    //                         .draw();
+    //                 }
+    //             });
+    //         });
+    //     }
+    // });
+    
+
+    // $(document).ready(function () {
+    //     // Initialize DataTable with FixedColumns and Buttons
+    //     var table = $('#example').DataTable({
+    //         ordering: true, // Enables sorting for all columns
+    //         scrollX: true, // Enables horizontal scrolling
+    //         scrollY: "400px",
+    //         dom: '<"top"lB>rt<"bottom"ip>',
+    //         buttons: ['excel'],
+    //         lengthMenu: [15, 25, 100, 150],
+    //         fixedColumns: {
+    //             leftColumns: 5,
+    //         },
+    //         createdRow: function (row, data, dataIndex) {
+    //             $('td', row).css({
+    //                 'padding-left': '10px', // Horizontal padding (X-axis)
+    //                 'padding-right': '10px',
+    //                 'padding-top': '4px', // Vertical padding (Y-axis)
+    //                 'padding-bottom': '4px',
+    //             }); // Adjust padding dynamically
+    //         },
+    //         initComplete: function () {
+    //             // Apply the search for each column
+    //             this.api().columns().every(function () {
+    //                 var that = this;
+
+    //                 // Select the search input in the second header row
+    //                 $('input', this.header()).on('keyup change clear', function () {
+    //                     if (that.search() !== this.value) {
+    //                         that.search(this.value).draw();
+    //                     }
+    //                 });
+    //             });
+    //         },
+    //         drawCallback: function () {
+    //             let cmt_rights_str = $('#cmt_right').val();
+
+    //             // Convert the string into an actual array
+    //             let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+    //             console.log(cmt_rights_arr);
+
+    //             // Loop through all rows and apply the logic
+    //             $('#example tbody .merchant-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('Merchant Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+
+    //             $('#example tbody .ppc-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('PPC Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+
+    //             $('#example tbody .fabric-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('Fabric Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+    //         },
+    //     });
+
+    //     $('#go-btn').click(function () {
+    //         window.location = "" + "?buyer=" + $('#buyer').val();
+    //     });
+    // });
+    // ==================== [ IMPORTANT ] ================================
+
+    // $(document).ready(function () {
+    //     var hasData = $('#example tbody tr').length > 0; // Check if table has data
+
+    //     // Initialize DataTable with FixedColumns and Buttons
+    //     var table = $('#example').DataTable({
+    //         ordering: true, // Enables sorting for all columns
+    //         scrollX: true, // Enables horizontal scrolling
+    //         searching: true,
+    //         scrollY: hasData ? "400px" : "", // Conditionally set scrollY if there is data
+    //         dom: '<"top"lB>rt<"bottom"ip>',
+    //         buttons: ['excel'],
+    //         lengthMenu: [
+    //             [15, 25, 100, -1],
+    //             [15, 25, 100, "All"]
+    //         ],
+    //         fixedColumns: {
+    //             leftColumns: 5,
+    //         },
+    //         createdRow: function (row, data, dataIndex) {
+    //             $('td', row).css({
+    //                 'padding-left': '10px', // Horizontal padding (X-axis)
+    //                 'padding-right': '10px',
+    //                 'padding-top': '4px', // Vertical padding (Y-axis)
+    //                 'padding-bottom': '4px',
+    //             }); // Adjust padding dynamically
+    //         },
+    //         initComplete: function () {
+
+    //             // Apply the search for each column
+    //             this.api().columns().every(function () {
+    //                 var that = this;
+
+    //                 // Select the search input in the second header row
+    //                 $('input', this.header()).on('keyup change clear', function () {
+    //                     if (that.search() !== this.value) {
+    //                         that.search(this.value).draw();
+    //                     }
+    //                 });
+    //             });
+    //         },
+    //         drawCallback: function () {
+    //             let cmt_rights_str = $('#cmt_right').val();
+
+    //             // Convert the string into an actual array
+    //             let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+    //             console.log(cmt_rights_arr);
+
+    //             // Loop through all rows and apply the logic
+    //             $('#example tbody .merchant-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('Merchant Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+
+    //             $('#example tbody .ppc-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('PPC Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+
+    //             $('#example tbody .fabric-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('Fabric Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+    //         },
+    //     });
+
+    //     $('#go-btn').click(function () {
+    //         window.location = "" + "?buyer=" + $('#buyer').val();
+    //     });
+    // });
+    // ============================= [ End IMPORTANT ] ======================
+
+    $(document).ready(function () {
+        var hasData = $('#example tbody tr').length > 0; // Check if table has data
+        let isLargeScreen = window.innerWidth >= 1500;
+
+        // Initialize DataTable with FixedColumns and Buttons
+        var table = $('#example').DataTable({
+            ordering: true, // Enables sorting for all columns
+            scrollX: true, // Enables horizontal scrolling
+            scrollY: hasData ? "400px" : "", // Conditionally set scrollY if there is data
+            // dom: '<"top"lB>rt<"bottom"ip>',
+            dom: '<"top flex justify-between items-center p-2"<"left-section"l><"right-section flex gap-2"fB>>rt<"bottom"ip>',
+            buttons: ['excel'],
+            // lengthMenu: [15, 25, 100, 150],
+            "lengthMenu": [[10, 20, 50, -1], [10, 20, 50, "All"]],
+            // fixedColumns: {
+            //     leftColumns: 5,
+            // },
+            fixedColumns: isLargeScreen ? { leftColumns: 9 } : false,
+            createdRow: function (row, data, dataIndex) {
+                // Apply inline style directly to each td
+                if (data[1] == 'True') {
+                    $('td', row).css('border-top', '3px solid teal');
+                }
+                $('td', row).css({
+                    'padding-left': '10px', // Horizontal padding (X-axis)
+                    'padding-right': '10px',
+                    'padding-top': '4px', // Vertical padding (Y-axis)
+                    'padding-bottom': '4px',
+                }); // Adjust padding dynamically
+            },
+            initComplete: function () {
+                // Apply the search for each column
+                this.api().columns().every(function () {
+                    var that = this;
+
+                    // Select the search input in the second header row
+                    $('input', this.header()).on('keyup change clear', function () {
+                        if (that.search() !== this.value) {
+                            that.search(this.value).draw();
+                        }
+                    });
+                });
+            },
+            drawCallback: function () {
+                let cmt_rights_str = $('#cmt_right').val();
+
+                // Convert the string into an actual array
+                let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+
+                // Loop through all rows and apply the logic
+                $('#example tbody .merchant-icon').each(function () {
+                    if (!cmt_rights_arr.includes('Merchant Comment')) {
+                        $(this).removeClass('cursor-pointer').addClass('icon-disable');
+                    }
+                });
+
+                $('#example tbody .ppc-icon').each(function () {
+                    if (!cmt_rights_arr.includes('PPC Comment')) {
+                        $(this).removeClass('cursor-pointer').addClass('icon-disable');
+                    }
+                });
+
+                $('#example tbody .fabric-icon').each(function () {
+                    if (!cmt_rights_arr.includes('Fabric Comment')) {
+                        $(this).removeClass('cursor-pointer').addClass('icon-disable');
+                    }
+                });
+            },
+        });
+
+        $('#go-btn').click(function () {
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&buyer='+$('#buyer').val()
+            // window.location = "" + "?buyer=" + $('#buyer').val() +'&to_date='+$('#to_date').val();
+        });
+    });
+
+
+
+
+    // $(document).ready(function() {
+    //     // Initialize DataTable with FixedColumns and Buttons
+    //     $('#example').DataTable({
+    //         ordering: true,  // Enables sorting for all columns
+    //         scrollX: true, // Enables horizontal scrolling
+    //         scrollY: true,
+    //         scrollY: "400px", 
+    //         dom: '<"top"lB>rt<"bottom"ip>',
+    //         buttons: ['excel'],
+    //         lengthMenu: [15, 25, 100, 150  ],
+    //         fixedColumns: { 
+    //             leftColumns: 5,
+    //         },
+
+    //         // footerCallback: function(row, data, start, end, display) {
+    //         //     var api = this.api();
+
+    //         //     // Initialize totals for displayed and filtered data
+    //         //     var displayedQuantity = 0;
+    //         //     var displayedFOBValue = 0;
+    //         //     var displayedINRValue = 0;
+    //         //     var filteredQuantity = 0;
+    //         //     var filteredFOBValue = 0;
+    //         //     var filteredINRValue = 0;
+
+    //         //     // Calculate totals for currently displayed rows (pagination-based)
+    //         //     api.rows({ page: 'current' }).every(function() {
+    //         //         var rowData = this.data();
+    //         //         displayedQuantity += parseFloat(rowData[11].replace(/,/g, '')) || 0;
+    //         //         displayedFOBValue += parseFloat(rowData[14].replace(/,/g, '')) || 0;
+    //         //         displayedINRValue += parseFloat(rowData[16].replace(/,/g, '')) || 0;
+    //         //     });
+
+    //         //     // Calculate totals for filtered rows
+    //         //     api.rows({ filter: 'applied' }).every(function() {
+    //         //         var rowData = this.data();
+    //         //         filteredQuantity += parseFloat(rowData[11].replace(/,/g, '')) || 0;
+    //         //         filteredFOBValue += parseFloat(rowData[14].replace(/,/g, '')) || 0;
+    //         //         filteredINRValue += parseFloat(rowData[16].replace(/,/g, '')) || 0;
+    //         //     });
+
+    //         //     // Update footer cells with formatted totals for displayed rows
+    //         //     $('#displayedQuantity').html(displayedQuantity.toLocaleString('en-IN'));
+    //         //     $('#displayedFOBValue').html(formatToIndianNumbering(displayedFOBValue));
+    //         //     $('#displayedINRValue').html(displayedINRValue.toLocaleString('en-IN'));
+
+    //         //     // Update footer cells with formatted totals for filtered rows
+    //         //     $('#totalQuantity').html(filteredQuantity.toLocaleString('en-IN'));
+    //         //     $('#totalFOBValue').html(formatToIndianNumbering(filteredFOBValue));
+    //         //     $('#totalINRValue').html(filteredINRValue.toLocaleString('en-IN'));
+
+    //         //     // Show or hide the footer based on filtered data
+    //         //     var filteredRows = api.rows({ filter: 'applied' }).count();
+    //         //     if (filteredRows > 0) {
+    //         //         $('tfoot').show();  // Show the footer if there are filtered rows
+    //         //     } else {
+    //         //         $('tfoot').hide();  // Hide the footer if no rows are visible
+    //         //     }
+    //         // },
+            
+    //         createdRow: function (row, data, dataIndex) {
+    //             $('td', row).css({
+    //                 'padding-left': '10px',  // Horizontal padding (X-axis)
+    //                 'padding-right': '10px',
+    //                 'padding-top': '4px',  // Vertical padding (Y-axis)
+    //                 'padding-bottom': '4px'
+    //             }); // Adjust padding dynamically
+    //         },
+    //         initComplete: function() {
+    //             // Apply the search for each column
+    //             this.api().columns().every(function() {
+    //                 var that = this;
+
+    //                 // Select the search input in the second header row
+    //                 $('input', this.header()).on('keyup change clear', function() {
+    //                     if (that.search() !== this.value) {
+    //                         that
+    //                             .search(this.value)
+    //                             .draw();
+    //                     }
+    //                 });
+    //             });
+    //         }
+    //     });
+
+    //     let cmt_rights_str = $('#cmt_right').val()
+
+    //     // Convert the string into an actual array
+    //     let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+    //     console.log(cmt_rights_arr)
+
+    //     // Now you can perform operations like checking if a value exists
+    //     if (!cmt_rights_arr.includes('Merchant Comment')) {
+    //         $('.merchant-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('Merchant Comment does NOT exist in the array!');
+    //     }
+    //     if (!cmt_rights_arr.includes('PPC Comment')) {
+    //         $('.ppc-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('PPC Comment does NOT exist in the array!');
+    //     }
+    //     if (!cmt_rights_arr.includes('Fabric Comment')) {
+    //         $('.fabric-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('Fabric Comment does NOT exist in the array!');
+    //     }
+
+    //     $('#go-btn').click(function(){
+    //         window.location = ""+"?buyer="+$('#buyer').val()
+    //     })
+    // });
+    
+
+    // Open modal on button click
+    function OpenCommentModal(BuyerCode, BuyerName, Style, Order, IS_RAW, Desg){
+
+        document.getElementById('modal').classList.remove('hidden');
+
+        console.log(BuyerCode)
+        console.log(BuyerName)
+
+        $('#buyer_name').val(BuyerName)
+        $('#buyer_code').val(BuyerCode)
+        $('#style').val(Style)
+        $('#order').val(Order)
+        $('#comment_dept').val(Desg)
+        if(IS_RAW === 'P'){
+            $('#process_type').val('Process')
+        }else if (IS_RAW === 'G'){
+            $('#process_type').val('Greige')
+        } else {
+            $('#process_type').val(' ')
+        }
+        // Fetch the saved comments for this combination of BuyerCode, Style, Order, and Process
+        $.ajax({
+            url: '', // Django view URL that returns comments
+            data: {
+                'call': 'get_comments',
+                'buyer_code': BuyerCode,
+                'style': Style,
+                'order': Order,
+                'process_type': IS_RAW // Or you can use 'process_type' from the form if you need this value
+            },
+            success: function(response) {
+
+                console.log('response : ', response)
+
+                // Assuming 'response' contains the list of comments
+                // Assuming 'response' contains the list of comments
+                var comments = response.comments; // Extract the comments from the response
+                var commentsTableBody = $('#commentsTableBody'); // Get the tbody element
+
+                commentsTableBody.empty(); // Clear existing rows
+
+                if (response.length === 0) {
+                    commentsTableBody.append('<tr><td colspan="5" class="text-center text-sm text-gray-500">No comments available.</td></tr>');
+                } else {
+                    // Loop through each comment and append to the table
+                    response.forEach(function(comment) {
+                        let formattedDate = new Date(comment.Entry_Date).toLocaleDateString('en-GB', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: '2-digit'
+                        }).replace(/ /g, '-'); // Replaces spaces with dashes
+
+                        commentsTableBody.append(`
+                            <tr class="border-b">
+                                <td class="px-4 py-1 text-sm text-gray-700 border-r whitespace-nowrap">
+                                    ${formattedDate}
+                                </td>
+                                <td class="px-4 py-1 text-sm text-gray-700 border-r">${comment.Comment}</td>
+                                <td class="px-4 py-1 text-sm text-gray-700 border-r">${comment.EmpName}</td>
+                            </tr>
+                        `);
+                    });
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log('Error fetching comments:', error);
+            }
+        });
+
+    }
+
+    // Close modal on button click
+    document.getElementById('closeModal').addEventListener('click', function() {
+        document.getElementById('modal').classList.add('hidden');
+    });
+
+    // // function to send the the selected option into url 
+    // $(document).ready(function(){
+
+    //     let cmt_rights_str = $('#cmt_right').val()
+
+    //     // Convert the string into an actual array
+    //     let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+    //     console.log(cmt_rights_arr)
+
+    //     // Now you can perform operations like checking if a value exists
+    //     if (!cmt_rights_arr.includes('Merchant Comment')) {
+    //         $('.merchant-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('Merchant Comment does NOT exist in the array!');
+    //     }
+    //     if (!cmt_rights_arr.includes('PPC Comment')) {
+    //         $('.ppc-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('PPC Comment does NOT exist in the array!');
+    //     }
+    //     if (!cmt_rights_arr.includes('Fabric Comment')) {
+    //         $('.fabric-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('Fabric Comment does NOT exist in the array!');
+    //     }
+
+    //     $('#go-btn').click(function(){
+    //         window.location = ""+"?buyer="+$('#buyer').val()
+    //     })
+    // })
+
+    $('#SaveCmt').on('click',function(){
+        var Comment = $("#comment").val()
+        if (Comment && Comment.length > 0){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Please fill the comment before saving.')
+        }
+    })
+
+    function openInNewWindow(url) {
+        window.open(url, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+    }
+
+</script>
+{% endblock extraJs %}
+
+{% block extraHtml %}
+<!-- Modal Structure -->
+<div id="modal" class="fixed inset-0 z-50 hidden bg-gray-500 bg-opacity-75 flex items-center justify-center">
+    <div class="bg-white p-5 rounded-lg shadow-lg w-2/6 max-w-full">
+        <h2 class="text-xl font-semibold text-gray-800 mb-3">Add a Comment</h2>
+        
+        <!-- Modal Content (form) -->
+        <form action="#" method="POST">
+            <!-- Buyer Selection -->
+            <div class="mb-2 grid grid-cols-1 sm:grid-cols-2 gap-4 hidden">
+                <div>
+                    <label for="buyer_name" class="block text-gray-700 font-medium">Buyer</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="buyer_name" id="buyer_name">
+                    <input type="text" class="hidden mt-1 w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="buyer_code" id="buyer_code">
+                </div>
+                <div>
+                    <label for="style" class="block text-gray-700 font-medium">Style No</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="style" id="style">
+                </div>
+            </div>
+
+            <!-- Order and Process Type Selection -->
+            <div class="mb-2 grid grid-cols-1 sm:grid-cols-2 gap-4 hidden">
+                <!-- Order Selection -->
+                <div>
+                    <label for="order" class="block text-gray-700 font-medium">Order No</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="order" id="order">
+                </div>
+
+                <!-- Process Type Selection -->
+                <div>
+                    <label for="process_type" class="block text-gray-700 font-medium">Process Type</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="process_type" id="process_type">
+                    <input type="text" class="mt-1 hidden w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="comment_dept" id="comment_dept">
+                </div>
+            </div>
+
+            <!-- Table to Display Existing Comments -->
+            <div class="mb-4 overflow-x-auto max-h-60">
+                <table class="min-w-full table-auto">
+                    <thead class="bg-gray-100 border-b">
+                        <tr>
+                            <th class="px-4 py-1 text-left text-sm text-gray-600">Date</th>
+                            <th class="px-4 py-1 text-left text-sm text-gray-600">Comment</th>
+                            <th class="px-4 py-1 text-left text-sm text-gray-600">Comment By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="commentsTableBody" class="overflow-x-scroll">
+                        <!-- showing the commments using the function  -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Comment TextArea -->
+            <div class="mb-4">
+                <label for="comment" class="block text-gray-700 font-medium">Comment</label>
+                <textarea id="comment" name="comment" rows="4" class="mt-2 block w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="Enter your comment here..."></textarea>
+            </div>
+
+            <!-- Modal Action Buttons -->
+            <div class="flex justify-between">
+                <label id="closeModal" class="bg-gray-500 text-white px-4 py-1 rounded hover:bg-gray-600 cursor-pointer">Cancel</label>
+                <label id="SaveCmt" class="bg-blue-500 text-white px-4 py-1 rounded hover:bg-blue-600">Save Comment</label>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock extraHtml %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+{% comment %}
+# ------------------------------------- [ 01-10-25 last ] --------------------------------------
+
+{% extends './base/base.html' %}
+{% load custom_filters %}
+{% block Title %} TNA | Fabric Plan Vs Actual {% endblock Title %}
+{% block pageName %} Fabric Plan Vs Actual {% endblock pageName %}
+
+{% block titleRight %} 
+
+<style>
+    /* Set a fixed width for the Select2 container */
+    .select2-container--default {
+        width: 16rem; 
+    }
+
+    /* Ensure the Select2 selection box has a fixed width */
+    .select2-container--default .select2-selection--single {
+        width: 100%; 
+        max-width: 16rem; 
+        height: 24px;
+        /* padding: 0.25rem; */
+        display: flex; 
+        align-items: center;
+        justify-content: center;
+        
+    }
+
+    /* Fix the width of the dropdown */
+    .select2-container--default .select2-dropdown {
+        width: 100%; 
+        min-width: 13rem; 
+        max-width: 12rem; 
+        z-index: 70;
+    }
+
+    /* Handle overflow for long selected options */
+    .select2-container--default .select2-selection__rendered {
+        overflow: hidden; /* Hide overflow content */
+        text-overflow: ellipsis; /* Show ellipsis for long text */
+        white-space: nowrap; /* Prevent wrapping of selected text */
+        width: 12rem; /* Prevent the dropdown from expanding */
+    }
+    .dataTables_wrapper table.dataTable tbody td {
+        padding: 14px; /* Adjust the padding value as needed */
+    }
+    .icon-disable{
+        cursor: not-allowed;
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    #example_length select {
+        outline: 1px solid gray; /* Add a gray outline */
+        border-radius: 4px; /* Rounded corners */
+        transition: outline-color 0.3s ease; /* Smooth transition for focus state */
+    }
+
+    #example_length select:focus {
+        outline-color: 2px solid gray; /* Change the outline color on focus */
+    }
+    .dataTables_empty{
+        padding: 8px !important;
+    }
+
+    input[type="search"]{
+        outline : 2px solid rgb(193, 193, 193);
+    }
+    input[type="search"]:focus{
+        outline : 2px solid black;
+    }
+
+
+</style>
+
+<div class="flex flex-wrap leading-3 space-x-2">
+    <input type="text" class="hidden" name="cmt_right" id="cmt_right" value="{{ rights }}">
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    <div class="flex items-center space-x-2 w-64">
+        <label for="buyer" class="text-md">Buyer:</label>
+        <select name="buyer" id="buyer" class="select-2 w-full border rounded text-xs sm:text-sm input-xs">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+            <option value="{{ row.app_buyer_code }}" {% if request.GET.buyer == row.app_buyer_code %} selected {% endif %}>
+            {{ row.buyer_name }} [{{ row.app_buyer_code }}]
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+
+{% endblock titleRight %}
+
+{% block thead %}
+<div class="flex gap-x-2 mb-2">
+    <div class="flex gap-x-2">
+        <div class="w-6 h-6 border border-1 border-black rounded-md" style="background-color: #ffff72;"></div>
+        <span>No Fabric Planning Done Yet</span>
+    </div>
+
+    <div class="flex gap-x-2">
+        <div class="w-6 h-6 border border-1 border-black rounded-md" style="background-color: orange;"></div>
+        <span>Greige Fabric Planning Done</span>
+    </div>
+    <div class="flex gap-x-2">
+        <div class="w-6 h-6 border border-1 border-black rounded-md" style="background-color: rgb(196, 230, 141);"></div>
+        <span>Process Fabric Planning Done</span>
+    </div>
+</div>
+
+<div class="w-full flex flex-wrap justify-start py-1 space-x-2">
+        <a href="/tna/fabric_tna/" target="_blank">
+            <label class="text-xs inline-block bg-lime-200 border border-black text-black px-1 py-0.5 font-semibold rounded shadow-md hover:bg-lime-300 transition duration-200 cursor-pointer">
+                Add+ Process TNA
+            </label>
+        </a>
+        <a href="/tna/greige_fabric_tna/" target="_blank">
+            <label class="text-xs inline-block bg-orange-400 border border-black text-black px-1 py-0.5 font-semibold rounded shadow-md hover:bg-orange-600 transition duration-200 cursor-pointer">
+                Add+ Greige TNA
+            </label>
+        </a>
+</div>
+<tr>
+    <th style="position:sticky;left:0rem;">S No</th>
+    <th>Outline</th>
+    <th>Process / Greige</th>
+    <!-- <th>Merchant</th> -->
+    <th>Buyer</th>
+    <th>Style</th>
+    <th>Order</th>
+    <th>Color</th>
+    <th>Fabric Qlty</th>
+    <th>Order Qty</th>
+    <th>Order RCV Date</th>
+    <th>FOD</th>
+    <th>FOD Status</th>
+    <th>PCD</th>
+    <th>Delivery Date</th>
+    <th>Plan Delivery Date</th>
+    <th>Plan Start Date</th>
+    <th>Plan End Date</th>
+    <th>Required Qty</th>
+    <th>Plan Qty</th>
+    <th>Actual Qty</th>
+    <th>Variance</th>
+    <th>Filter Color</th>
+    <th>PPC Comment</th>
+    <th>FOB Plan Date</th>
+    <th>Fabric Comment</th>
+    <th>FOB Handover Date</th>
+    <th>Merchant Comment</th>
+    <th>FOB Approval Date</th>
+    <th>Allocate Unit</th>
+    <!-- <th>CBR Code</th> -->
+</tr>
+
+<tr>
+    {% for row in search_indices %}
+        <th>
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in data %}
+<tr {% if row.Tna_Id %}
+    style="background-color: rgb(176, 253, 176);"
+{% else %}
+    style="background-color: #ffff72;"
+{% endif %}>
+
+    <td>{{ forloop.counter }}</td>
+    <td>{{ row.outline }}</td>
+    <td {% if row.Is_Process == 'P' %} style="background-color:#c4e68d;" {% elif row.Is_Process == 'G' %} style="background-color:orange;" {% else %} style="background-color:pink;" {% endif %}>
+        {% if row.Is_Process == 'P' %}
+            Process
+        {% elif row.Is_Process == 'G' %}
+            Greige
+        {% elif row.Is_Process == 'E' %}
+            EMBROIDERY
+        {% else %}
+        {% endif %}
+    </td>
+    <!-- <td></td> -->
+    <td>
+        {{row.Buyer_Name}}
+    </td>
+    <td style="background-color: lightcyan;" >
+        <!-- <a href="/tna/print_fabric/?buyer={{ row.Buyer_Code }}&style={{row.Style_No}}&Order={{row.Order_No}}" target="_blank">{{row.Style_No}}</a> -->
+        <a href="#" onclick="openInNewWindow('/master/print_fabric/?buyer={{ row.BUYER_CODE }}&style={{row.Style_No}}&Order={{row.Order_No}}&is_process={{row.Is_Process}}'); return false;">
+            <span class="underline">{{ row.Style_No }}</span>
+        </a>
+    </td>
+    <td>{{row.Order_No}}</td>
+    <td>
+        <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+            {% for color in row.ColorName|split:',' %}
+                <li class="whitespace-nowrap text-xs">{{ color|default:'--' }}</li>
+            {% endfor %}
+        </ul>
+    </td>
+    <td>{{row.Fab_Qlty}}</td>
+    <td>{{row.Order_Qty|indian_format|default:0}}</td>
+    <td data-order="{{row.Order_Rcv_Date|date:'Y-m-d'}}">{{row.Order_Rcv_Date|date:'d-M-y'}}</td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td data-order="{{row.DELIVERY_DATE|date:'Y-m-d'}}">{{row.DELIVERY_DATE|date:'d-M-y'}}</td>
+    <td data-order="{{row.Plan_Delivery_Date|date:'Y-m-d'}}">{{row.Plan_Delivery_Date|date:'d-M-y'}}</td>
+    <td data-order="{{row.Plan_Start_Date|date:'Y-m-d'}}">{{row.Plan_Start_Date|date:'d-M-y'}}</td>
+    <td data-order="{{row.Plan_End_Date|date:'Y-m-d'}}">{{row.Plan_End_Date|date:'d-M-y'}}</td>
+    <td>{{row.Required_Qty|format_number}}</td>
+    <td>
+        {% if row.Plan_Qty %}
+            {{ row.Plan_Qty|format_number }}
+        {% else %}
+            N/A
+        {% endif %}
+    </td>
+    <td>{{row.Actual_Qty|format_number}}</td>
+    <td id="color-cell" 
+        {% if row.Actual_Qty and row.Plan_Qty <= row.Actual_Qty %}
+            style="background-color:#6cf76c;"
+            data-color="green"
+        {% elif row.Variance_Percentage >= 1 and row.Variance_Percentage <= 10 %}
+            style="background-color:#ffff9c;"
+            data-color="yellow"
+        {% elif row.Variance_Percentage > 10 %}
+            style="background-color:#ffbdbd;"
+            data-color="red"
+        {% endif %}>
+        <!-- Table cell content goes here -->
+        <p> {{ row.Variance|floatformat:2 }} | {{ row.Variance_Percentage }} % </p>
+    </td>
+
+    <td>
+        {% if row.Actual_Qty and row.Plan_Qty <= row.Actual_Qty %}
+            Green
+        {% elif row.Variance_Percentage >= 1 and row.Variance_Percentage <= 10 %}
+            Yellow
+        {% elif row.Variance_Percentage > 10 %}
+            Red
+        {% endif %}
+    </td>
+    <td onclick="OpenCommentModal('{{row.BUYER_CODE}}','{{row.Buyer_Name}}','{{row.Style_No}}','{{row.Order_No}}','{{row.Is_Process}}','P' )">
+        {% if not row.Comment %}
+            <i class="ppc-icon fa-regular fa-comment cursor-pointer"></i>
+        {% else %}
+            {{row.Comment}}
+        {% endif %}
+    </td>
+    <td></td>
+    <td onclick="OpenCommentModal('{{row.BUYER_CODE}}','{{row.Buyer_Name}}','{{row.Style_No}}','{{row.Order_No}}','{{row.Is_Process}}','F' )">
+        {% if not row.Comment %}
+            <i class="fabric-icon fa-regular fa-comment cursor-pointer"></i>
+        {% else %}
+            {{row.Comment}}
+        {% endif %}
+    </td>
+    <td></td>
+    <td onclick="OpenCommentModal('{{row.BUYER_CODE}}','{{row.Buyer_Name}}','{{row.Style_No}}','{{row.Order_No}}','{{row.Is_Process}}','M' )">
+        {% if not row.Comment %}
+            <i class="merchant-icon fa-regular fa-comment cursor-pointer"></i>
+        {% else %}
+            {{row.Comment}}
+        {% endif %}
+    </td>
+    <td></td>
+    <td>
+        {% if row.Allocate_Unit %}
+            {{ row.Allocate_Unit }}
+        {% endif %}
+    </td>
+    <!-- <td></td> -->
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    // JavaScript to dynamically set the color value in the second <td>
+    // var colorCell = document.getElementById('color-cell');
+    // var colorValCell = document.getElementById('color-val-cell');
+    // colorValCell.textContent = colorCell.getAttribute('data-color');
+
+    // new DataTable('#example', {
+    //     ordering: true,  // Enables sorting for all columns
+    //     scrollX: true, // Enables horizontal scrolling
+    //     scrollY: true,
+    //     scrollY: "468px", 
+    //     dom: '<"top"lB>rt<"bottom"ip>',
+    //     buttons: ['excel'],
+    //     lengthMenu: [15, 25, 100, { label: "All", value: -1 }],
+
+    //     // footerCallback: function(row, data, start, end, display) {
+    //     //     var api = this.api();
+
+    //     //     // Initialize totals for displayed and filtered data
+    //     //     var displayedQuantity = 0;
+    //     //     var displayedFOBValue = 0;
+    //     //     var displayedINRValue = 0;
+    //     //     var filteredQuantity = 0;
+    //     //     var filteredFOBValue = 0;
+    //     //     var filteredINRValue = 0;
+
+    //     //     // Calculate totals for currently displayed rows (pagination-based)
+    //     //     api.rows({ page: 'current' }).every(function() {
+    //     //         var rowData = this.data();
+    //     //         displayedQuantity += parseFloat(rowData[11].replace(/,/g, '')) || 0;
+    //     //         displayedFOBValue += parseFloat(rowData[14].replace(/,/g, '')) || 0;
+    //     //         displayedINRValue += parseFloat(rowData[16].replace(/,/g, '')) || 0;
+    //     //     });
+
+    //     //     // Calculate totals for filtered rows
+    //     //     api.rows({ filter: 'applied' }).every(function() {
+    //     //         var rowData = this.data();
+    //     //         filteredQuantity += parseFloat(rowData[11].replace(/,/g, '')) || 0;
+    //     //         filteredFOBValue += parseFloat(rowData[14].replace(/,/g, '')) || 0;
+    //     //         filteredINRValue += parseFloat(rowData[16].replace(/,/g, '')) || 0;
+    //     //     });
+
+    //     //     // Update footer cells with formatted totals for displayed rows
+    //     //     $('#displayedQuantity').html(displayedQuantity.toLocaleString('en-IN'));
+    //     //     $('#displayedFOBValue').html(formatToIndianNumbering(displayedFOBValue));
+    //     //     $('#displayedINRValue').html(displayedINRValue.toLocaleString('en-IN'));
+
+    //     //     // Update footer cells with formatted totals for filtered rows
+    //     //     $('#totalQuantity').html(filteredQuantity.toLocaleString('en-IN'));
+    //     //     $('#totalFOBValue').html(formatToIndianNumbering(filteredFOBValue));
+    //     //     $('#totalINRValue').html(filteredINRValue.toLocaleString('en-IN'));
+
+    //     //     // Show or hide the footer based on filtered data
+    //     //     var filteredRows = api.rows({ filter: 'applied' }).count();
+    //     //     if (filteredRows > 0) {
+    //     //         $('tfoot').show();  // Show the footer if there are filtered rows
+    //     //     } else {
+    //     //         $('tfoot').hide();  // Hide the footer if no rows are visible
+    //     //     }
+    //     // },
+        
+    //     createdRow: function (row, data, dataIndex) {
+    //         $('td', row).css({
+    //             'padding-left': '10px',  // Horizontal padding (X-axis)
+    //             'padding-right': '10px',
+    //             'padding-top': '4px',  // Vertical padding (Y-axis)
+    //             'padding-bottom': '4px'
+    //         }); // Adjust padding dynamically
+    //     },
+    //     initComplete: function() {
+    //         // Apply the search for each column
+    //         this.api().columns().every(function() {
+    //             var that = this;
+
+    //             // Select the search input in the second header row
+    //             $('input', this.header()).on('keyup change clear', function() {
+    //                 if (that.search() !== this.value) {
+    //                     that
+    //                         .search(this.value)
+    //                         .draw();
+    //                 }
+    //             });
+    //         });
+    //     }
+    // });
+    
+
+    // $(document).ready(function () {
+    //     // Initialize DataTable with FixedColumns and Buttons
+    //     var table = $('#example').DataTable({
+    //         ordering: true, // Enables sorting for all columns
+    //         scrollX: true, // Enables horizontal scrolling
+    //         scrollY: "400px",
+    //         dom: '<"top"lB>rt<"bottom"ip>',
+    //         buttons: ['excel'],
+    //         lengthMenu: [15, 25, 100, 150],
+    //         fixedColumns: {
+    //             leftColumns: 5,
+    //         },
+    //         createdRow: function (row, data, dataIndex) {
+    //             $('td', row).css({
+    //                 'padding-left': '10px', // Horizontal padding (X-axis)
+    //                 'padding-right': '10px',
+    //                 'padding-top': '4px', // Vertical padding (Y-axis)
+    //                 'padding-bottom': '4px',
+    //             }); // Adjust padding dynamically
+    //         },
+    //         initComplete: function () {
+    //             // Apply the search for each column
+    //             this.api().columns().every(function () {
+    //                 var that = this;
+
+    //                 // Select the search input in the second header row
+    //                 $('input', this.header()).on('keyup change clear', function () {
+    //                     if (that.search() !== this.value) {
+    //                         that.search(this.value).draw();
+    //                     }
+    //                 });
+    //             });
+    //         },
+    //         drawCallback: function () {
+    //             let cmt_rights_str = $('#cmt_right').val();
+
+    //             // Convert the string into an actual array
+    //             let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+    //             console.log(cmt_rights_arr);
+
+    //             // Loop through all rows and apply the logic
+    //             $('#example tbody .merchant-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('Merchant Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+
+    //             $('#example tbody .ppc-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('PPC Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+
+    //             $('#example tbody .fabric-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('Fabric Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+    //         },
+    //     });
+
+    //     $('#go-btn').click(function () {
+    //         window.location = "" + "?buyer=" + $('#buyer').val();
+    //     });
+    // });
+    // ==================== [ IMPORTANT ] ================================
+
+    // $(document).ready(function () {
+    //     var hasData = $('#example tbody tr').length > 0; // Check if table has data
+
+    //     // Initialize DataTable with FixedColumns and Buttons
+    //     var table = $('#example').DataTable({
+    //         ordering: true, // Enables sorting for all columns
+    //         scrollX: true, // Enables horizontal scrolling
+    //         searching: true,
+    //         scrollY: hasData ? "400px" : "", // Conditionally set scrollY if there is data
+    //         dom: '<"top"lB>rt<"bottom"ip>',
+    //         buttons: ['excel'],
+    //         lengthMenu: [
+    //             [15, 25, 100, -1],
+    //             [15, 25, 100, "All"]
+    //         ],
+    //         fixedColumns: {
+    //             leftColumns: 5,
+    //         },
+    //         createdRow: function (row, data, dataIndex) {
+    //             $('td', row).css({
+    //                 'padding-left': '10px', // Horizontal padding (X-axis)
+    //                 'padding-right': '10px',
+    //                 'padding-top': '4px', // Vertical padding (Y-axis)
+    //                 'padding-bottom': '4px',
+    //             }); // Adjust padding dynamically
+    //         },
+    //         initComplete: function () {
+
+    //             // Apply the search for each column
+    //             this.api().columns().every(function () {
+    //                 var that = this;
+
+    //                 // Select the search input in the second header row
+    //                 $('input', this.header()).on('keyup change clear', function () {
+    //                     if (that.search() !== this.value) {
+    //                         that.search(this.value).draw();
+    //                     }
+    //                 });
+    //             });
+    //         },
+    //         drawCallback: function () {
+    //             let cmt_rights_str = $('#cmt_right').val();
+
+    //             // Convert the string into an actual array
+    //             let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+    //             console.log(cmt_rights_arr);
+
+    //             // Loop through all rows and apply the logic
+    //             $('#example tbody .merchant-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('Merchant Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+
+    //             $('#example tbody .ppc-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('PPC Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+
+    //             $('#example tbody .fabric-icon').each(function () {
+    //                 if (!cmt_rights_arr.includes('Fabric Comment')) {
+    //                     $(this).removeClass('cursor-pointer').addClass('icon-disable');
+    //                 }
+    //             });
+    //         },
+    //     });
+
+    //     $('#go-btn').click(function () {
+    //         window.location = "" + "?buyer=" + $('#buyer').val();
+    //     });
+    // });
+    // ============================= [ End IMPORTANT ] ======================
+
+    $(document).ready(function () {
+        var hasData = $('#example tbody tr').length > 0; // Check if table has data
+        let isLargeScreen = window.innerWidth >= 1500;
+
+        // Initialize DataTable with FixedColumns and Buttons
+        var table = $('#example').DataTable({
+            ordering: true, // Enables sorting for all columns
+            scrollX: true, // Enables horizontal scrolling
+            scrollY: hasData ? "400px" : "", // Conditionally set scrollY if there is data
+            // dom: '<"top"lB>rt<"bottom"ip>',
+            dom: '<"top flex justify-between items-center p-2"<"left-section"l><"right-section flex gap-2"fB>>rt<"bottom"ip>',
+            buttons: ['excel'],
+            // lengthMenu: [15, 25, 100, 150],
+            "lengthMenu": [[10, 20, 50, -1], [10, 20, 50, "All"]],
+            // fixedColumns: {
+            //     leftColumns: 5,
+            // },
+            fixedColumns: isLargeScreen ? { leftColumns: 9 } : false,
+            createdRow: function (row, data, dataIndex) {
+                // Apply inline style directly to each td
+                if (data[1] == 'True') {
+                    $('td', row).css('border-top', '3px solid teal');
+                }
+                $('td', row).css({
+                    'padding-left': '10px', // Horizontal padding (X-axis)
+                    'padding-right': '10px',
+                    'padding-top': '4px', // Vertical padding (Y-axis)
+                    'padding-bottom': '4px',
+                }); // Adjust padding dynamically
+            },
+            initComplete: function () {
+                // Apply the search for each column
+                this.api().columns().every(function () {
+                    var that = this;
+
+                    // Select the search input in the second header row
+                    $('input', this.header()).on('keyup change clear', function () {
+                        if (that.search() !== this.value) {
+                            that.search(this.value).draw();
+                        }
+                    });
+                });
+            },
+            drawCallback: function () {
+                let cmt_rights_str = $('#cmt_right').val();
+
+                // Convert the string into an actual array
+                let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+
+                // Loop through all rows and apply the logic
+                $('#example tbody .merchant-icon').each(function () {
+                    if (!cmt_rights_arr.includes('Merchant Comment')) {
+                        $(this).removeClass('cursor-pointer').addClass('icon-disable');
+                    }
+                });
+
+                $('#example tbody .ppc-icon').each(function () {
+                    if (!cmt_rights_arr.includes('PPC Comment')) {
+                        $(this).removeClass('cursor-pointer').addClass('icon-disable');
+                    }
+                });
+
+                $('#example tbody .fabric-icon').each(function () {
+                    if (!cmt_rights_arr.includes('Fabric Comment')) {
+                        $(this).removeClass('cursor-pointer').addClass('icon-disable');
+                    }
+                });
+            },
+        });
+
+        $('#go-btn').click(function () {
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&buyer='+$('#buyer').val()
+            // window.location = "" + "?buyer=" + $('#buyer').val() +'&to_date='+$('#to_date').val();
+        });
+    });
+
+
+
+
+    // $(document).ready(function() {
+    //     // Initialize DataTable with FixedColumns and Buttons
+    //     $('#example').DataTable({
+    //         ordering: true,  // Enables sorting for all columns
+    //         scrollX: true, // Enables horizontal scrolling
+    //         scrollY: true,
+    //         scrollY: "400px", 
+    //         dom: '<"top"lB>rt<"bottom"ip>',
+    //         buttons: ['excel'],
+    //         lengthMenu: [15, 25, 100, 150  ],
+    //         fixedColumns: { 
+    //             leftColumns: 5,
+    //         },
+
+    //         // footerCallback: function(row, data, start, end, display) {
+    //         //     var api = this.api();
+
+    //         //     // Initialize totals for displayed and filtered data
+    //         //     var displayedQuantity = 0;
+    //         //     var displayedFOBValue = 0;
+    //         //     var displayedINRValue = 0;
+    //         //     var filteredQuantity = 0;
+    //         //     var filteredFOBValue = 0;
+    //         //     var filteredINRValue = 0;
+
+    //         //     // Calculate totals for currently displayed rows (pagination-based)
+    //         //     api.rows({ page: 'current' }).every(function() {
+    //         //         var rowData = this.data();
+    //         //         displayedQuantity += parseFloat(rowData[11].replace(/,/g, '')) || 0;
+    //         //         displayedFOBValue += parseFloat(rowData[14].replace(/,/g, '')) || 0;
+    //         //         displayedINRValue += parseFloat(rowData[16].replace(/,/g, '')) || 0;
+    //         //     });
+
+    //         //     // Calculate totals for filtered rows
+    //         //     api.rows({ filter: 'applied' }).every(function() {
+    //         //         var rowData = this.data();
+    //         //         filteredQuantity += parseFloat(rowData[11].replace(/,/g, '')) || 0;
+    //         //         filteredFOBValue += parseFloat(rowData[14].replace(/,/g, '')) || 0;
+    //         //         filteredINRValue += parseFloat(rowData[16].replace(/,/g, '')) || 0;
+    //         //     });
+
+    //         //     // Update footer cells with formatted totals for displayed rows
+    //         //     $('#displayedQuantity').html(displayedQuantity.toLocaleString('en-IN'));
+    //         //     $('#displayedFOBValue').html(formatToIndianNumbering(displayedFOBValue));
+    //         //     $('#displayedINRValue').html(displayedINRValue.toLocaleString('en-IN'));
+
+    //         //     // Update footer cells with formatted totals for filtered rows
+    //         //     $('#totalQuantity').html(filteredQuantity.toLocaleString('en-IN'));
+    //         //     $('#totalFOBValue').html(formatToIndianNumbering(filteredFOBValue));
+    //         //     $('#totalINRValue').html(filteredINRValue.toLocaleString('en-IN'));
+
+    //         //     // Show or hide the footer based on filtered data
+    //         //     var filteredRows = api.rows({ filter: 'applied' }).count();
+    //         //     if (filteredRows > 0) {
+    //         //         $('tfoot').show();  // Show the footer if there are filtered rows
+    //         //     } else {
+    //         //         $('tfoot').hide();  // Hide the footer if no rows are visible
+    //         //     }
+    //         // },
+            
+    //         createdRow: function (row, data, dataIndex) {
+    //             $('td', row).css({
+    //                 'padding-left': '10px',  // Horizontal padding (X-axis)
+    //                 'padding-right': '10px',
+    //                 'padding-top': '4px',  // Vertical padding (Y-axis)
+    //                 'padding-bottom': '4px'
+    //             }); // Adjust padding dynamically
+    //         },
+    //         initComplete: function() {
+    //             // Apply the search for each column
+    //             this.api().columns().every(function() {
+    //                 var that = this;
+
+    //                 // Select the search input in the second header row
+    //                 $('input', this.header()).on('keyup change clear', function() {
+    //                     if (that.search() !== this.value) {
+    //                         that
+    //                             .search(this.value)
+    //                             .draw();
+    //                     }
+    //                 });
+    //             });
+    //         }
+    //     });
+
+    //     let cmt_rights_str = $('#cmt_right').val()
+
+    //     // Convert the string into an actual array
+    //     let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+    //     console.log(cmt_rights_arr)
+
+    //     // Now you can perform operations like checking if a value exists
+    //     if (!cmt_rights_arr.includes('Merchant Comment')) {
+    //         $('.merchant-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('Merchant Comment does NOT exist in the array!');
+    //     }
+    //     if (!cmt_rights_arr.includes('PPC Comment')) {
+    //         $('.ppc-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('PPC Comment does NOT exist in the array!');
+    //     }
+    //     if (!cmt_rights_arr.includes('Fabric Comment')) {
+    //         $('.fabric-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('Fabric Comment does NOT exist in the array!');
+    //     }
+
+    //     $('#go-btn').click(function(){
+    //         window.location = ""+"?buyer="+$('#buyer').val()
+    //     })
+    // });
+    
+
+    // Open modal on button click
+    function OpenCommentModal(BuyerCode, BuyerName, Style, Order, Is_Process, Desg){
+
+        document.getElementById('modal').classList.remove('hidden');
+
+        console.log(BuyerCode)
+        console.log(BuyerName)
+
+        $('#buyer_name').val(BuyerName)
+        $('#buyer_code').val(BuyerCode)
+        $('#style').val(Style)
+        $('#order').val(Order)
+        $('#comment_dept').val(Desg)
+        if(Is_Process === 'P'){
+            $('#process_type').val('Process')
+        }else if (Is_Process === 'G'){
+            $('#process_type').val('Greige')
+        } else {
+            $('#process_type').val(' ')
+        }
+        // Fetch the saved comments for this combination of BuyerCode, Style, Order, and Process
+        $.ajax({
+            url: '', // Django view URL that returns comments
+            data: {
+                'call': 'get_comments',
+                'buyer_code': BuyerCode,
+                'style': Style,
+                'order': Order,
+                'process_type': Is_Process // Or you can use 'process_type' from the form if you need this value
+            },
+            success: function(response) {
+
+                console.log('response : ', response)
+
+                // Assuming 'response' contains the list of comments
+                // Assuming 'response' contains the list of comments
+                var comments = response.comments; // Extract the comments from the response
+                var commentsTableBody = $('#commentsTableBody'); // Get the tbody element
+
+                commentsTableBody.empty(); // Clear existing rows
+
+                if (response.length === 0) {
+                    commentsTableBody.append('<tr><td colspan="5" class="text-center text-sm text-gray-500">No comments available.</td></tr>');
+                } else {
+                    // Loop through each comment and append to the table
+                    response.forEach(function(comment) {
+                        let formattedDate = new Date(comment.Entry_Date).toLocaleDateString('en-GB', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: '2-digit'
+                        }).replace(/ /g, '-'); // Replaces spaces with dashes
+
+                        commentsTableBody.append(`
+                            <tr class="border-b">
+                                <td class="px-4 py-1 text-sm text-gray-700 border-r whitespace-nowrap">
+                                    ${formattedDate}
+                                </td>
+                                <td class="px-4 py-1 text-sm text-gray-700 border-r">${comment.Comment}</td>
+                                <td class="px-4 py-1 text-sm text-gray-700 border-r">${comment.EmpName}</td>
+                            </tr>
+                        `);
+                    });
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log('Error fetching comments:', error);
+            }
+        });
+
+    }
+
+    // Close modal on button click
+    document.getElementById('closeModal').addEventListener('click', function() {
+        document.getElementById('modal').classList.add('hidden');
+    });
+
+    // // function to send the the selected option into url 
+    // $(document).ready(function(){
+
+    //     let cmt_rights_str = $('#cmt_right').val()
+
+    //     // Convert the string into an actual array
+    //     let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+    //     console.log(cmt_rights_arr)
+
+    //     // Now you can perform operations like checking if a value exists
+    //     if (!cmt_rights_arr.includes('Merchant Comment')) {
+    //         $('.merchant-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('Merchant Comment does NOT exist in the array!');
+    //     }
+    //     if (!cmt_rights_arr.includes('PPC Comment')) {
+    //         $('.ppc-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('PPC Comment does NOT exist in the array!');
+    //     }
+    //     if (!cmt_rights_arr.includes('Fabric Comment')) {
+    //         $('.fabric-icon').removeClass('cursor-pointer').addClass('icon-disable')
+    //         console.log('Fabric Comment does NOT exist in the array!');
+    //     }
+
+    //     $('#go-btn').click(function(){
+    //         window.location = ""+"?buyer="+$('#buyer').val()
+    //     })
+    // })
+
+    $('#SaveCmt').on('click',function(){
+        var Comment = $("#comment").val()
+        if (Comment && Comment.length > 0){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Please fill the comment before saving.')
+        }
+    })
+
+    function openInNewWindow(url) {
+        window.open(url, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+    }
+
+</script>
+{% endblock extraJs %}
+
+{% block extraHtml %}
+<!-- Modal Structure -->
+<div id="modal" class="fixed inset-0 z-50 hidden bg-gray-500 bg-opacity-75 flex items-center justify-center">
+    <div class="bg-white p-5 rounded-lg shadow-lg w-2/6 max-w-full">
+        <h2 class="text-xl font-semibold text-gray-800 mb-3">Add a Comment</h2>
+        
+        <!-- Modal Content (form) -->
+        <form action="#" method="POST">
+            <!-- Buyer Selection -->
+            <div class="mb-2 grid grid-cols-1 sm:grid-cols-2 gap-4 hidden">
+                <div>
+                    <label for="buyer_name" class="block text-gray-700 font-medium">Buyer</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="buyer_name" id="buyer_name">
+                    <input type="text" class="hidden mt-1 w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="buyer_code" id="buyer_code">
+                </div>
+                <div>
+                    <label for="style" class="block text-gray-700 font-medium">Style No</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="style" id="style">
+                </div>
+            </div>
+
+            <!-- Order and Process Type Selection -->
+            <div class="mb-2 grid grid-cols-1 sm:grid-cols-2 gap-4 hidden">
+                <!-- Order Selection -->
+                <div>
+                    <label for="order" class="block text-gray-700 font-medium">Order No</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="order" id="order">
+                </div>
+
+                <!-- Process Type Selection -->
+                <div>
+                    <label for="process_type" class="block text-gray-700 font-medium">Process Type</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="process_type" id="process_type">
+                    <input type="text" class="mt-1 hidden w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="comment_dept" id="comment_dept">
+                </div>
+            </div>
+
+            <!-- Table to Display Existing Comments -->
+            <div class="mb-4 overflow-x-auto max-h-60">
+                <table class="min-w-full table-auto">
+                    <thead class="bg-gray-100 border-b">
+                        <tr>
+                            <th class="px-4 py-1 text-left text-sm text-gray-600">Date</th>
+                            <th class="px-4 py-1 text-left text-sm text-gray-600">Comment</th>
+                            <th class="px-4 py-1 text-left text-sm text-gray-600">Comment By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="commentsTableBody" class="overflow-x-scroll">
+                        <!-- showing the commments using the function  -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Comment TextArea -->
+            <div class="mb-4">
+                <label for="comment" class="block text-gray-700 font-medium">Comment</label>
+                <textarea id="comment" name="comment" rows="4" class="mt-2 block w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="Enter your comment here..."></textarea>
+            </div>
+
+            <!-- Modal Action Buttons -->
+            <div class="flex justify-between">
+                <label id="closeModal" class="bg-gray-500 text-white px-4 py-1 rounded hover:bg-gray-600 cursor-pointer">Cancel</label>
+                <label id="SaveCmt" class="bg-blue-500 text-white px-4 py-1 rounded hover:bg-blue-600">Save Comment</label>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock extraHtml %}
+{% endcomment %}

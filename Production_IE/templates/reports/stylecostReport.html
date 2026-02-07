@@ -1,0 +1,418 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} Production | Style Cost Report {% endblock Title %}
+{% block pageName %} Style Cost Report (CMT) {% endblock pageName %}
+
+{% comment %}
+{% block titleRight %}
+<div class="flex flex-wrap gap-4 items-center justify-between w-full">
+
+    <label for="style_status" class="text-sm font-semibold">STYLE STATUS :</label>
+    <select name="style_status" id="style_status" class="select-2 flex-grow border rounded text-sm input-xs" onchange="StyleNum()">
+        <option value="">Select an option</option>
+        <option value="1">Closed</option>
+        <option value="0" selected>Running</option>
+    </select>
+
+    <label for="buyer" class="text-sm font-semibold">Buyer :</label>    
+    <select name="buyer" id="buyer" class="select-2 flex-grow border rounded text-sm input-xs" onchange="StyleNum()">
+        <option value="">Select an option</option>
+        {% for row in buyer_data %}
+            <option value="{{ row.buyer_code }}">{{ row.buyer_name }}</option>
+        {% endfor %}
+    </select>
+
+    <label for="season_code" class="text-sm font-semibold">SEASON :</label>
+    <select name="season_code" id="season_code" class="select-2 flex-grow border rounded text-sm input-xs" onchange="StyleNum()">
+        <option value="">Select an option</option>
+        {% for row in dropdown_season %}
+            <option value="{{ row.season_name }}">{{ row.season_name }}</option>
+        {% endfor %}
+    </select>
+
+    <label for="style_no" class="text-sm font-semibold">STYLE :</label>
+    <select name="style_no" id="style_no" class="select-2 flex-grow border rounded text-sm input-xs">
+        <option value="">Select an option</option>
+    </select>
+
+    <!-- Show Button -->
+    <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn" onclick="Reportdata()">Show</label>
+</div>
+{% endblock titleRight %}
+{% endcomment %}
+
+
+{% block titleRight %}
+<style>
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #93c5fd;
+      display: flex;
+      padding: 0rem 0.75rem 0.25rem 0.25rem; /* top right bottom left */
+      /* align-items: center; Align the items vertically in the middle */
+      height: auto; /* Keep height consistent */
+      overflow-y: auto; /* Prevent vertical overflow */
+    }
+    .dt-orderable-none {
+      padding: 0;
+    }
+    .select2-container--default {
+      /* width: 100%; */
+      max-width: 100%; /* Prevent select2 from expanding too wide */
+    }
+    .select2-container--default .select2-dropdown {
+      z-index: 0; /* Adjust as necessary to be higher than other components */
+    }
+
+    /* Make the Select2 selection look like a regular dropdown */
+    .select2-container--default .select2-selection--single {
+      border: 1px solid #b6b6b6; /* Default border */
+      border-radius: 0.375rem; /* Rounded corners */
+      height: 24px; /* Height similar to default select */
+      width: auto;
+      background-color: white; /* Background color */
+      padding: 0.25rem;
+      display: flex; /* Use flex for alignment */
+      align-items: center; /* Center items vertically */
+      font-family: cursive;
+    }
+
+    /* Make the placeholder and selected text look similar */
+    .select2-container--default
+      .select2-selection--single
+      .select2-selection__rendered {
+      color: #555; /* Text color */
+      line-height: 36px; /* Align text vertically */
+    }
+    .select2-results__option {
+        font-size: small; /* You can adjust the size as needed */
+    }
+    .select2-container {
+        width: 100% !important; /* Ensure it remains within the parent */
+        max-width: 200px !important; /* Set a reasonable max width */
+        min-width: 200px !important;
+    }
+
+    .select2-container--default .select2-selection--single {    
+        width: 100% !important;
+        text-overflow: ellipsis;
+        white-space: nowrap; /* Prevent text from wrapping */
+        overflow: hidden;
+    }
+
+    .buttons-excel{
+        display: none;
+    }
+</style>
+
+
+<div class="flex flex-wrap items-center gap-3 w-full px-2">
+
+    <!-- STYLE STATUS -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 w-full sm:w-auto">
+        <label for="style_status" class="text-sm font-semibold whitespace-nowrap">STYLE STATUS :</label>
+        <select name="style_status" id="style_status" class="select-2 border rounded text-sm input-xs w-full sm:w-48" onchange="StyleNum()">
+            <option value="">Select an option</option>
+            <option value="1">Closed</option>
+            <option value="0" selected>Running</option>
+        </select>
+    </div>
+
+    <!-- BUYER -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 w-full sm:w-auto">
+        <label for="buyer" class="text-sm font-semibold whitespace-nowrap">Buyer :</label>    
+        <select name="buyer" id="buyer" class="select-2 border rounded text-sm input-xs w-full sm:w-48" onchange="StyleNum()">
+            <option value="">Select an option</option>
+            {% for row in buyer_data %}
+                <option value="{{ row.buyer_code }}">{{ row.buyer_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- SEASON -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 w-full sm:w-auto">
+        <label for="season_code" class="text-sm font-semibold whitespace-nowrap">SEASON :</label>
+        <select name="season_code" id="season_code" class="select-2 border rounded text-sm input-xs w-full sm:w-48" onchange="StyleNum()">
+            <option value="">Select an option</option>
+            {% for row in dropdown_season %}
+                <option value="{{ row.season_name }}">{{ row.season_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- STYLE -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 w-full sm:w-auto">
+        <label for="style_no" class="text-sm font-semibold whitespace-nowrap">STYLE :</label>
+        <select name="style_no" id="style_no" class="select-2 border rounded text-sm input-xs w-full sm:w-48">
+            <option value="">Select an option</option>
+        </select>
+    </div>
+
+    <!-- SHOW BUTTON -->
+    <div class="w-full sm:w-auto flex justify-start sm:justify-center">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1 mt-2 sm:mt-0" id="go-btn" onclick="Reportdata()">Show</label>
+    </div>
+
+</div>
+{% endblock titleRight %}
+
+
+{% block extraJs %}
+<script>
+
+    // =========================== [ To show styleNo as per the Buyer ] =========================
+
+    function StyleNum(){
+        $.ajax({
+            url : "",
+            data : {
+                "call" : "get_data",
+                "buyer"  : $("#buyer").val(),
+                "style_status"  : $("#style_status").val(),
+                "season_code"  : $("#season_code").val(),
+            },success: function(response){
+                var $styleDropdown = $('#style_no');
+                $styleDropdown.empty().append('<option value="">Select an option</option>'); // Clear previous options
+
+                $.each(response, function(index, styleNumber) {
+                    $styleDropdown.append('<option value="' + styleNumber + '">' + styleNumber + '</option>');
+                });
+            }
+        })
+    }
+
+    // ============================ [To show Report] ===================================
+    
+    function Reportdata() {
+
+        var BuyerData = $("#buyer").val();
+        var StyleNum = $("#style_no").val();
+        var Season_Code = $("#season_code").val();
+        var Style_Status = $("#style_status").val();
+
+        if (BuyerData && Season_Code && Style_Status) {
+            $.ajax({
+                url: "",
+                data: {
+                    "calls": "gets_data",
+                    "buyer": BuyerData,
+                    "style": StyleNum,
+                    "Season_Code": Season_Code,
+                    "Style_Status": Style_Status,
+                },
+                success: function (response) {
+                    console.log(response);
+                    let tr_thead = `
+                        <tr>
+                            <th>S No.</th>
+                            <th>Unit</th>
+                            <th>Buyer</th>
+                            <th>Style No</th>
+                            <th>Actual Cost</th>
+                            <th>Garment_Pic</th>
+                            <th>OB_Attached</th>
+                        </tr>`;
+                    let tr_tbody = '';
+
+                    if (response.style_cost_data.length) {
+                        for (let i = 0; i < response.style_cost_data.length; i++) {
+                            tr_tbody += `<tr>
+                                <td>${i + 1}</td>
+                                <td>${response.style_cost_data[i].unit_name}</td>
+                                <td>${response.style_cost_data[i].buyer_name}</td>
+                                <td>
+                                    <a href="#" onclick="openModal('{{ row.id }}'); StyleDetail('${response.style_cost_data[i].style_no}')" class='text-cyan-600'>
+                                        <input type="text" name="style_detail[${i}]" id="style_detail[${i}]" value="${response.style_cost_data[i].style_no}" class="hidden">
+                                        ${response.style_cost_data[i].style_no}
+                                    </a>
+
+                                    <div id="imageModal-{{ row.id }}" class="fixed inset-0 hidden bg-black bg-opacity-50 flex items-center justify-center">
+                                        <div class="bg-white rounded-lg p-4 max-w-7xl max-h-96 w-full">
+                                            <div class="flex justify-between items-center mb-4">
+                                                <h5 class="text-xl font-bold">Style Record</h5>
+                                                <label onclick="closeModal('{{ row.id }}')" class="text-gray-500 hover:text-gray-700 cursor-pointer">&times;</label>
+                                            </div>
+                                            <div class="flex justify-center overflow-auto max-h-80">
+                                                <div class="overflow-auto">
+                                                    <table class="min-w-full" id="modal">
+                                                        <thead id="modal_thead">
+                                                            <tr>
+                                                                <th>Date</th>
+                                                                <th>Unit</th>
+                                                                <th>Line No</th>
+                                                                <th>Buyer</th>
+                                                                <th>Style No.</th>
+                                                                <th>SAM</th>
+                                                                <th>Re cutting/Press Man</th>
+                                                                <th>Tailors</th>
+                                                                <th>Helpers</th>
+                                                                <th>Checkers</th>
+                                                                <th>Superwiser</th>
+                                                                <th>Target Output</th>
+                                                                <th>Actual Output</th>
+                                                                <th>Target Eff.(%)</th>
+                                                                <th>Achieved Line Eff. (%)</th>
+                                                                <th>Total Expense</th>
+                                                                <th>ACH Cost</th>
+                                                                <th>Target Cost</th>
+                                                                <th>Cost Difference</th>
+                                                                <th>Remarks</th>
+                                                            </tr>
+                                                            <tfoot class="bg-gray-200">
+                                                                <tr>
+                                                                    <th colspan="12">Total</th>
+                                                                    <th id="total_output" class="font-bold text-blue-600" colspan="3"></th>
+                                                                    <th id="total_expense" class="font-bold text-red-600"></th>
+                                                                    <th></th>
+                                                                    <th id="target_cost" class="font-bold text-green-600"></th>
+                                                                    <th colspan="4"></th>
+                                                                </tr>
+                                                            </tfoot>
+                                                        </thead>
+                                                        <tbody id="modal_tbody"></tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>${response.style_cost_data[i].style_cost}</td>
+                                <td>
+                                    <a href="/media/${response.style_cost_data[i].garment_pic}" target="_blank" class="h-40 w-40">
+                                        ${response.style_cost_data[i].garment_pic ? `<img src="/media/${response.style_cost_data[i].garment_pic}" alt="Garment Image" style="width:120px;height:120px;">` : ''}
+                                    </a>
+                                </td>
+                                <td class='text-teal-600'>
+                                    <a href="/media/${response.style_cost_data[i].ob_attached}" target="_blank" class="h-40 w-40">
+                                        ${response.style_cost_data[i].ob_attached}
+                                    </a>
+                                </td>
+                            </tr>`;
+                        }
+                    } else {
+                        tr_tbody = `<tr>
+                                        <td colspan="7" class="text-center text-red-500 font-semibold">No records found</td>
+                                    </tr>`;
+                    }
+
+                    $('thead').html(tr_thead);
+                    $('tbody').html(tr_tbody);
+                }
+            });
+        } else {
+            alert('Select all the required Fields');
+        }
+    }
+
+
+    // function to Detailed report for a particular Style No
+    function StyleDetail(style_dtl) {
+        $.ajax({
+            url: "",
+            data: {
+                "Calls": "gets_Data",
+                "style_dtl": style_dtl
+            },
+            success: function(response) {
+                console.log(response);
+                console.log(response[0].unit_name);
+
+                // Initialize or reinitialize DataTable
+                $('#modal').DataTable({
+                    destroy: true,         // This allows reinitialization
+                    dom: '<"top"lB>rt<"bottom"ip>',
+                    buttons: [
+                        {
+                            extend: 'excel',
+                            title: `ISHMAN INTERNATIONALS  ( ${response[0].unit_name} )`,
+                            messageTop: 'STYLE WISE COST', // Centered message
+                        }
+                    ],
+                    ordering: true,       // Enable column ordering
+                    responsive: true,     // Responsive table
+                    scrollX:true,
+                    data: response,       // Use the new data
+                    columns: [
+                        { "data": "running_date" },
+                        { "data": "unit_name" },
+                        { "data": "line" },
+                        { "data": "buyer_name" },
+                        { "data": "style_no" },
+                        { "data": "sam" },
+                        { "data": "cut_pressman" },
+                        { "data": "tailors" },
+                        { "data": "helpers" },
+                        { "data": "checkers" },
+                        { "data": "superwiser" },
+                        { "data": "target_output" },
+                        { "data": "actual_output" },
+                        { "data": "target_line_efficiency" },
+                        { "data": "achieved_line_efficiency" },
+                        { 
+                            "data": "total_expense",
+                            "render": function(data) {
+                                return data.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); // Format as string with commas
+                            }
+                        },
+                        { 
+                            "data": "achieved_cost",
+                            "render": function(data) {
+                                return data.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); // Format as string with commas
+                            }
+                        },
+                        { 
+                            "data": "target_cost",
+                            "render": function(data) {
+                                return data.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); // Format as string with commas
+                            }
+                        },
+                        { "data": "cost_difference" },
+                        { "data": "remarks" }
+                    ],
+                    footerCallback: function (row, data, start, end, display) {
+                        var api = this.api();
+
+                        // Calculate the total for 'actual_output' and 'total_expense'
+                        var totalActualOutput = api.column(12).data().reduce(function(a, b) {
+                            return parseFloat(a) + parseFloat(b);
+                        }, 0);
+                        
+                        var totalExpense = api.column(15).data().reduce(function(a, b) {
+                            return parseFloat(a) + parseFloat(b);
+                        }, 0);
+
+                        // Calculate target cost using totalExpense and totalActualOutput
+                        var targetCost = totalActualOutput ? (totalExpense / totalActualOutput).toFixed(3) : 0;
+                        
+                        // Update the footer cells
+                        $('#total_output').html(totalActualOutput.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")); // Update Actual Output Total
+                        $('#total_expense').html(totalExpense.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")); // Update Total Expense Total
+                        $('#target_cost').html(targetCost.toString()); // Update Total Expense Total
+                    }
+                });
+            },
+            error: function(err) {
+                console.error("Error fetching data", err);
+            }
+        });
+    }
+
+
+    //============== [Snippet to handle the image modals] =========================
+
+    function openModal(id) {
+        document.getElementById('imageModal-' + id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+        document.getElementById('imageModal-' + id).classList.add('hidden');
+    }
+
+    // $(document).ready(function() {
+    //     $('#buyer').select2({
+    //         placeholder: 'Select an option',
+    //         width: '100%' // Adjusts the width of the Select2 dropdown
+    //     });
+    // });
+
+</script>
+
+{% endblock extraJs %}

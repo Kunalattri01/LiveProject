@@ -1,0 +1,213 @@
+{% extends '../base/base-form-table-new.html' %}
+{% block Title %} Masters | PPM Questions {% endblock Title %}
+{% block pageName %} PPM Questions {% endblock pageName %}
+
+{% block bodyContent %}
+
+<input type="text" id="ques_id" name="ques_id" class="form-input hidden" value="{{selected_data.0.Ques_Id}}" min="0" />
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="seq_no" class="form-labels">Seq No :</label>
+    <input type="number" id="seq_no" name="seq_no"  placeholder="Seq here..." value="{{selected_data.0.Seq_No}}" class="form-input" min="0" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="ques" class="form-labels">Question :</label>
+    <textarea name="ques" id="ques" class="form-input" placeholder="Question here..." cols="22"  rows="1">{{selected_data.0.Ques}}</textarea>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="process" class="form-labels">Process :</label>
+    <select name="process" id="process" class="form-input select-2">
+    <option value="">Select an option</option> 
+    {% for row in dropdown_process %}
+        <option value="{{ row.Id }}" {% if row.Id == selected_data.0.Process_Id %} selected {% endif %}>{{ row.Process }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="title" class="form-labels">Title :</label>
+    <input type="text" id="title" name="title" value="{{selected_data.0.Title}}" placeholder="title here..." class="form-input" min="0" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="field_type" class="form-labels">Field Type</label>
+    <select class="form-input select-2" id="field_type" name="field_type">
+        <option value=""> Select an Option </option>
+        <option value="input_text" {% if selected_data.0.Field_Type == 'input_text' %} selected {% endif %}> Text </option>
+        <option value="dropdown" {% if selected_data.0.Field_Type == 'dropdown' %} selected {% endif %}> Dropdown </option>
+        <option value="title" {% if selected_data.0.Field_Type == 'title' %} selected {% endif %}> Integer </option>
+        <option value="textarea" {% if selected_data.0.Field_Type == 'textarea' %} selected {% endif %}> TextArea </option>
+    </select> 
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="field_value" class="form-labels">Field Value :</label>
+    <input type="text" id="field_value" name="field_value"  placeholder="field value here..." value="{{ selected_data.0.Field_Val }}" class="form-input" min="0" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="sub_ques" class="form-labels">Sub Question :</label>
+    <textarea name="sub_ques" id="sub_ques" class="form-input" placeholder="Sub Question here..." cols="22"  rows="1">{{ selected_data.0.Sub_Ques }}</textarea>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="sub_field_type" class="form-labels">Sub Field Type</label>
+    <select class="form-input select-2" id="sub_field_type" name="sub_field_type">
+        <option value=""> Select an Option </option>
+        <option value="input_text" {% if selected_data.0.Sub_Field_Type == 'input_text' %} selected {% endif %}> Text </option>
+        <option value="dropdown" {% if selected_data.0.Sub_Field_Type == 'dropdown' %} selected {% endif %}> Dropdown </option>
+        <option value="title" {% if selected_data.0.Sub_Field_Type == 'title' %} selected {% endif %}> Integer </option>
+        <option value="textarea" {% if selected_data.0.Sub_Field_Type == 'textarea' %} selected {% endif %}> TextArea </option>
+    </select> 
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="sub_field_value" class="form-labels">Sub Field Value :</label>
+    <input type="text" id="sub_field_value" name="sub_field_value"  placeholder="Sub Field Value here..." value="{{selected_data.0.Sub_Field_Val}}" class="form-input" min="0" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="responsible" class="form-labels">Responsible</label>
+    <select class="form-input select-2" id="responsible" name="responsible">
+        <option value=""> Select an Option </option>
+        <option value="QA-Manager" {% if selected_data.0.Responsible == 'QA-Manager' %} selected {% endif %}> QA-Manager </option>
+        <option value="Merchant" {% if selected_data.0.Responsible == 'Merchant' %} selected {% endif %}> Merchant </option>
+        <option value="QA-Tech" {% if selected_data.0.Responsible == 'QA-Tech' %} selected {% endif %}> QA-Tech </option>
+        <option value="RnD-HO" {% if selected_data.0.Responsible == 'RnD-HO' %} selected {% endif %}> RnD-HO </option>
+    </select> 
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="is_mandatory" class="form-labels">Mandatory :</label>
+    <select name="is_mandatory" id="is_mandatory" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.0.Is_Mandatory == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.0.Is_Mandatory == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.0.Active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.0.Active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+    <th>Ques Id</th>
+    <th>Seq No</th>
+    <th>Question</th>
+    <th>Process</th>
+    <th>Title</th>
+    <th>Field Type</th>
+    <th>Field Value</th>
+    <th>Sub Question</th>
+    <th>Sub Field Type</th>
+    <th>Sub Field Value</th>
+    <th>Responsible</th>
+    <th>Is Mandatory</th>
+    <th>Active</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th>
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endfor  %}
+
+    {% if 'M' in base_rights %}
+        <th>
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endif  %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in question_data %}
+<tr class="{% if request.GET.Ques_Id == row.Ques_Id|stringformat:'s' %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    {% if 'M' in base_rights %}
+        <td> <a href="/master/ppm_questions/?Ques_Id={{row.Ques_Id}}" class="link link-primary">{{ row.Ques_Id }}</a> </td>
+    {% endif  %}
+    <td>{{ row.Seq_No }}</td>
+    <td>{{ row.Ques }}</td>
+    <td>{{ row.Process }}</td>
+    <td>{{ row.Title }}</td>
+    <td>{{ row.Field_Type }}</td>
+    <td>{{ row.Field_Val }}</td>
+    <td>{{ row.Sub_Ques }}</td>
+    <td>{{ row.Sub_Field_Type }}</td>
+    <td>{{ row.Sub_Field_Val }}</td>
+    <td>{{ row.Responsible }}</td>
+    <td>{{ row.Is_Mandatory|yesno:"Yes,No" }}</td>
+    <td>{{ row.Active|yesno:"Yes,No" }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+        var seq_no = $("#seq_no").val()
+        var process = $("#process").val()
+        var active =$("#active").val()
+
+        if (seq_no && process && active) {
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill all input fields properly.')
+        }
+    })
+
+    document.addEventListener('DOMContentLoaded', function () {
+      enableColumnSearch('example')
+
+      let table_div = document.getElementById('inner_table_div')
+      table_div.classList.remove('max-h-[62vh]')
+      table_div.classList.add('max-h-[67vh]')
+
+    })
+
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+    // Simple column search for a table
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+</script>
+{% endblock extraJs %}

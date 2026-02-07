@@ -1,0 +1,267 @@
+{% load custom_filters %}
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>TNA | DPR Report</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <script src="{% static 'js/jquery.js' %}"></script>
+</head>
+  <style>
+    .left-border {
+      border-left: 3px solid #362f7f;
+    }
+
+    #Page_buttons, #tableDiv {
+      display: none;
+    }
+  </style>
+<body>
+  {% include './base/base-form-table.html' %}
+  <div class="p-1">
+
+    <div class="flex flex-wrap justify-end">
+        <div class="p-1 space-x-2">
+            <label for="unit_code" class="font-bold">UnitName :</label>
+            <select name="unit_code" id="unit_code" class="flex-wrap border border-black rounded px-2 sm:w-40 w-3/4">
+                <option value="">Select an option</option>
+                {% for row in dropdown_unit %}
+                    <option value="{{ row.unit_code }}" {% if request.GET.unit_code == row.unit_code %} selected {% endif %}>{{ row.unit_name }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="buyer_code" class="font-bold">BuyerName :</label>
+            <select name="buyer_code" id="buyer_code" class="flex-wrap border border-black rounded px-2 sm:w-40 w-1/2">
+                <option value="">Select an option</option>
+                {% for row in dropdown_buyer %}
+                    <option value="{{ row.apps_buyer_code }}" {% if request.GET.buyer_code == row.apps_buyer_code %} selected {% endif %}>{{ row.buyer_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="p-1">
+            <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+            <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" onclick="printProductionSummary()">PRINT</label>
+
+        </div>
+    </div>
+
+    <div class="bg-blue-600 text-white p-1 text-lg text-center rounded font-semibold">
+      <h2> Daily Production Summary | ** The Actual DPR will be seen after 11 AM ** </h2>
+    </div>
+
+    <table id="brief-summary-table" class="w-full border-collapse mt-0.5">
+        <thead>
+            <tr>
+                <th class="bg-cyan-600 border border-gray-400 text-white">Unit Name</th>
+                <th class="bg-cyan-600 border border-gray-400 text-white">CUTTING</th>
+                <th class="bg-cyan-600 border border-gray-400 text-white">FABRICATION</th>
+                <th class="bg-cyan-600 border border-gray-400 text-white">FINISHING</th>
+                <th class="bg-cyan-600 border border-gray-400 text-white">PACKING</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if brief_data %}
+              {% for row in brief_data %}
+                  <tr class="hover:bg-sky-100">
+                      <td class="p-1 font-semibold border border-gray-400 text-center">{{row.Unit_Name}}</td>
+                      <td class="p-1 font-semibold border border-gray-400 text-center">{{row.TODAY_CUTTING|indian_format}}</td>
+                      <td class="p-1 font-semibold border border-gray-400 text-center">{{row.TODAY_FABRICATION|indian_format}}</td>
+                      <td class="p-1 font-semibold border border-gray-400 text-center">{{row.TODAY_FINISHING|indian_format}}</td>
+                      <td class="p-1 font-semibold border border-gray-400 text-center">{{row.TODAY_PACKING|indian_format}}</td>
+                  </tr>
+              {% endfor %}
+            {% else %}
+                  <tr>
+                    <td colspan="5" class="font-bold text-center">No Records</td>
+                  </tr>
+            {% endif %}
+          
+        {% comment %}
+          {% for row in brief_data %}
+                {% if recepient_desg == 'Factory_GM' %}
+                  {% for unit in unit_rights %}
+                    {% if unit.PPM_MAIL_TO == recipient and unit.UNIT_NAME == row.Unit_Name %}
+                      <tr>
+                        <td class="p-1 font-semibold border border-gray-400 text-center">{{ row.Unit_Name }}</td>
+                        <td class="p-1 font-semibold border border-gray-400 text-center">{{ row.TODAY_CUTTING|indian_format }}</td>
+                        <td class="p-1 font-semibold border border-gray-400 text-center">{{ row.TODAY_FABRICATION|indian_format }}</td>
+                        <td class="p-1 font-semibold border border-gray-400 text-center">{{ row.TODAY_FINISHING|indian_format }}</td>
+                        <td class="p-1 font-semibold border border-gray-400 text-center">{{ row.TODAY_PACKING|indian_format }}</td>
+                      </tr>
+                    {% endif %}
+                  {% endfor %}
+                {% else  %}
+                  <tr>
+                    <td class="p-1 font-semibold border border-gray-400 text-center">{{ row.Unit_Name }}</td>
+                    <td class="p-1 font-semibold border border-gray-400 text-center">{{ row.TODAY_CUTTING|indian_format }}</td>
+                    <td class="p-1 font-semibold border border-gray-400 text-center">{{ row.TODAY_FABRICATION|indian_format }}</td>
+                    <td class="p-1 font-semibold border border-gray-400 text-center">{{ row.TODAY_FINISHING|indian_format }}</td>
+                    <td class="p-1 font-semibold border border-gray-400 text-center">{{ row.TODAY_PACKING|indian_format }}</td>
+                  </tr>
+                {% endif %}
+          {% endfor %}
+        {% endcomment %}
+        </tbody>
+    </table>
+
+    <div class="table-container overflow-x-auto mt-3 border rounded-md mx-2 mb-8">
+      <div class="max-h-[63vh] overflow-y-auto">
+        {% for unit_name, buyers in detailed_data.items %}
+
+          <h3 class="py-1 px-2 bg-sky-200 font-bold {% if not forloop.first %}mt-3 {% endif %}rounded left-border sticky top-0"> Unit: {{ unit_name }}</h3>
+
+          {% with buyers|to_dict as clean_buyers %}
+              {% for buyer_code, styles in clean_buyers.items %}
+                  <h4 class="text-black font-semibold mt-1 py-1 px-2 rounded bg-red-300 border border-black sticky top-8">{{ buyer_code }}</h4>
+
+                  <table class="w-full border-collapse mt-0.5">
+                      <thead>
+                          <tr>
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Style No</th>
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Order No</th>
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Order QTY</th>
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Today's Cutting</th>
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Total Cutting</th>
+
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Today's Fabrication</th>
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Total Fabrication</th>
+
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Today's Finishing</th>
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Total Finishing</th>
+
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Today's Packing</th>
+                              <th class="bg-cyan-600 border border-gray-400 text-white">Total Packing</th>
+                          </tr>
+                      </thead>
+                      <tbody>
+                          {% for style in styles %}
+                            <tr class="group">
+                              <td class="p-1 font-semibold text-center border border-gray-400 group-hover:bg-sky-100 transition-colors">{{ style.Style_No }}</td>
+                              <td class="p-1 font-semibold text-center border border-gray-400 group-hover:bg-sky-100 transition-colors">{{ style.Order_No }}</td>
+                              <td class="p-1 font-semibold text-center border border-gray-400 group-hover:bg-sky-100 transition-colors">{{ style.ORDER_QTY|indian_format }}</td>
+
+                              <td class="p-1 font-semibold text-center border border-gray-400 bg-green-100 group-hover:bg-green-200 transition-colors">{{ style.TODAY_CUTTING|indian_format }}</td>
+                              <td class="p-1 font-semibold text-center border border-gray-400 bg-yellow-100 group-hover:bg-yellow-200 transition-colors">{{ style.TOTAL_CUTTING|indian_format }}</td>
+
+                              <td class="p-1 font-semibold text-center border border-gray-400 bg-green-100 group-hover:bg-green-200 transition-colors">{{ style.TODAY_FABRICATION|indian_format }}</td>
+                              <td class="p-1 font-semibold text-center border border-gray-400 bg-yellow-100 group-hover:bg-yellow-200 transition-colors">{{ style.TOTAL_FABRICATION|indian_format }}</td>
+
+                              <td class="p-1 font-semibold text-center border border-gray-400 bg-green-100 group-hover:bg-green-200 transition-colors">{{ style.TODAY_FINISHING|indian_format }}</td>
+                              <td class="p-1 font-semibold text-center border border-gray-400 bg-yellow-100 group-hover:bg-yellow-200 transition-colors">{{ style.TOTAL_FINISHING|indian_format }}</td>
+
+                              <td class="p-1 font-semibold text-center border border-gray-400 bg-green-100 group-hover:bg-green-200 transition-colors">{{ style.TODAY_PACKING|indian_format }}</td>
+                              <td class="p-1 font-semibold text-center border border-gray-400 bg-yellow-100 group-hover:bg-yellow-200 transition-colors">{{ style.TOTAL_PACKING|indian_format }}</td>
+                            </tr>
+                          {% endfor %}
+                      </tbody>
+                  </table>
+              {% endfor %}
+          {% endwith %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- <div class="footer">
+      This is an automated report generated on {{ now|date:"d M Y" }}.<br>
+      Please contact the Production MIS team for queries.
+    </div> -->
+  </div>
+</body>
+<script>
+    $(document).ready(function(){       
+        $('#go-btn').click(function(){
+            window.location = ""+"?unit_code="+$('#unit_code').val()+'&buyer_code='+$('#buyer_code').val()
+        })
+    })
+
+    function printProductionSummary() {
+        const content = document.querySelector('.table-container').innerHTML;
+        const summary = document.querySelector('.bg-blue-600').outerHTML;
+        // const briefTable = document.querySelector('table').outerHTML;
+        const briefTable = document.querySelector('#brief-summary-table').outerHTML;
+
+        const printWindow = window.open('', '', 'height=800,width=1200');
+        printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Daily Production Report</title>
+                    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+                    <style>
+                        @media print {
+                            body {
+                                font-size: 12px;
+                            }
+
+                            table {
+                                width: 100%;
+                                border-collapse: collapse;
+                            }
+
+                            th, td {
+                                border: 1px solid #ccc;
+                                padding: 4px;
+                                text-align: center;
+                            }
+
+                            th {
+                                font-size: 9px;
+                            }
+
+                            td {
+                                font-size: 9px;
+                            }
+
+                            .sticky {
+                                position: static !important;
+                            }
+
+                            .group-hover\\:bg-sky-100:hover {
+                                background-color: #e0f2fe !important;
+                            }
+
+                            /* === CRITICAL: Disable scroll + height limits in print === */
+                            .table-container,
+                            .table-container * {
+                                overflow: visible !important;
+                                max-height: none !important;
+                                height: auto !important;
+                            }
+
+                            .max-h-\\[65vh\\] {
+                                max-height: none !important;
+                            }
+
+                            .overflow-y-auto, .overflow-x-auto {
+                                overflow: visible !important;
+                            }
+
+                            /* Avoid page breaks in middle of tables or rows */
+                            table, thead, tbody, tr, td, th {
+                                page-break-inside: avoid !important;
+                            }
+
+                            /* Optional: Remove unnecessary margins that cause breaks */
+                            .mt-3, .mb-8, .mx-2 {
+                                margin: 0 !important;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${summary}
+                    ${briefTable}
+                    <div class="mt-3 table-container">
+                        ${content}
+                    </div>
+                </body>
+            </html>
+        `);
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => printWindow.print(), 500);
+    }
+</script>
+</html>

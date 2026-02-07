@@ -1,0 +1,1243 @@
+{% extends './base/base-form-table.html' %}
+{% load static %}
+{% load custom_filters %}
+{% block Title %} Merchant | Sampling Request {% endblock Title %}
+{% block pageName %} Sampling Request {% endblock pageName %}
+
+{% block bodyContent %}
+    <input type="text" id="row_count" name="row_count" class="hidden">
+    <input type="text" id="selected_sub_grp" name="selected_sub_grp" class="hidden">
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="request_date" class="form-labels">Request Date :</label>
+        <input type="date" id="request_date" name="request_date" class="form-input w-full" value="{{current_date|date:'Y-m-d'}}" required readonly/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="Req_No" class="text-sm font-bold">Request No :</label>
+        <select id="Req_No" name="Req_No" class="form-input select-2">
+            <option value="">Select an option</option>
+            {% for row in dropdown_req %}
+                <option value="{{ row.Req_No }}" {% if row.Req_No ==  request.GET.Req_No %} selected {% endif %}>{{ row.Req_No }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="buyer_code" class="text-sm font-bold">Buyer Name :</label>
+        <select id="buyer_code" name="buyer_code" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyer %}
+                <option value="{{ row.apps_buyer_code }}">{{ row.buyer_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="merchant_code" class="text-sm font-bold">Merchant :</label>
+        <select id="merchant_code" name="merchant_code" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            {% for row in head_merchant %}
+                <option value="{{ row.empcode }}">{{ row.empname }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="req_type" class="text-sm font-bold">Requirement Type :</label>
+        <select id="req_type" name="req_type" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            <option value="FABRIC">FABRIC</option>
+            <option value="TRIMS">TRIMS</option>
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="process" class="text-sm font-bold">Process :</label>
+        <select id="process" name="process" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            {% for row in process_data %}
+                <option value="{{ row.PROCESS }}">{{ row.PROCESS }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="vendor_code" class="text-sm font-bold">Vendor :</label>
+        <select id="vendor_code" name="vendor_code" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            {% for row in vendor_data %}
+                <option value="{{ row.VENDOR_CODE }}">{{ row.VENDOR_NAME }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="po_no" class="text-sm font-bold">PO No. :</label>
+        <select id="po_no" name="po_no" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            {% for row in po_data %}
+                <option value="{{ row.PO_NO }}">{{ row.PO_NO }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="delv_date" class="form-labels">Delivery Date :</label>
+        <input type="date" id="delv_date" name="delv_date" class="form-input w-full" min="{{current_date|date:'Y-m-d'}}" required/>
+    </div>
+
+    <div class="mt-8">
+        <label class="bg-blue-400 hover:bg-blue-600 text-white px-4 py-0.5 rounded cursor-pointer mx-1" onclick="get_table()"> Show </label>
+        <label class="bg-blue-400 hover:bg-blue-600 text-white px-4 py-0.5 rounded cursor-pointer" onclick="printDivContent()"> Print </label>
+    </div>
+
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+
+    function get_table(){
+
+        let process = $('#process').val()
+        let req_type = $('#req_type').val()
+        let po_no = $('#po_no').val()
+
+        if(process && req_type){
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_table',
+                    'process': process,
+                    'req_type': req_type,
+                    'po_no' : po_no,
+                },success: function(response){
+
+                    let requirement_type = response['req_type']
+                    let process = response['process']
+                    const PO_DATA = response['selected_po'][0]
+
+                    const ItemGrp_Options = response['dropdown_itemgrp']
+
+                    let itemGroupOptions = `<option value="">Select an option</option>`;
+                    let shouldBindSubGrp = false;
+
+                    ItemGrp_Options.forEach(row => {
+                        if (requirement_type === 'FABRIC') {
+                            // Show only FABRIC
+                            if (row.ITEM_GROUP === 'FABRIC') {
+                                const isSelected =  PO_DATA ? row.ITEM_GROUP === PO_DATA.ITEM_GROUP : false;
+                                itemGroupOptions += `<option value="${row.ITEM_GROUP}" ${isSelected ? 'selected' : ''}>${row.ITEM_GROUP}</option>`;
+                                if (isSelected) shouldBindSubGrp = true;
+                            }
+                        } else {
+                            // Show everything except FABRIC
+                            if (row.ITEM_GROUP !== 'FABRIC') {
+                                const isSelected = PO_DATA ? row.ITEM_GROUP === PO_DATA.ITEM_GROUP : false;
+                                itemGroupOptions += `<option value="${row.ITEM_GROUP}" ${isSelected ? 'selected' : ''}>${row.ITEM_GROUP}</option>`;
+                                if (isSelected) shouldBindSubGrp = true;
+                            }
+                        }
+                    });
+
+                    if (process !== 'READY FABRIC') {
+
+                        // $('table').removeClass('hidden')
+                        $('#example').removeClass('hidden');
+
+                        let tr_thead = `
+                                        <tr>
+                                            <th colspan="8" class="py-1 px-2 bg-red-200 text-black font-bold text-lg text-left">
+                                                Trim/Fabric Sending For Processing
+                                            </th>
+                                        </tr>
+
+                                        <tr class="text-black px-3">
+                                            <th>Group</th>
+                                            <th>Sub Group</th>
+                                            <th>Item (Fabric to be Process/Purchase)</th>
+                                            <th>UOM</th>
+                                            <th>Stock Qty</th>
+                                            <th>Stock Unit</th>
+                                            <th>Shrinkage</th>
+                                            <th>Remarks</th>
+                                        </tr>`
+
+                        let rowCount = 0
+                        let tr_body = ''
+
+                        for(let i = 0; i < 1; i++){
+
+                            tr_body += `
+                                <tr>
+                                    <td> 
+                                        <select name="item_group_${i}" id="item_group_${i}" class="No-Clear border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;" onchange="BindSubGrp(${i})">
+                                            ${itemGroupOptions}
+                                        </select> 
+                                    </td>
+
+                                    <td>
+                                        <select name="sub_grp_${i}" id="sub_grp_${i}" class="No-Clear border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;" onchange="BindItemCode(${i})">
+                                            <option value="">Select an option</option>
+                                        </select>
+                                    </td>
+
+                                    <td>
+                                        <div class="flex items-center space-x-2 w-full">
+
+                                            <div class="w-11/12" id="input_cell_${i}">
+                                                <select name="item_code_${i}" id="item_code_${i}" class="border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;"  onchange="BindStock(${i})">
+                                                    <option value="">Select an option</option>
+                                                </select>
+                                            </div>
+
+                                            <input type="text" name="content_${i}" id="content_${i}" class="hidden">
+                                            <input type="text" name="count_${i}" id="count_${i}" class="hidden">
+                                            <input type="text" name="construction_${i}" id="construction_${i}" class="hidden">
+                                            <input type="text" name="width_${i}" id="width_${i}" class="hidden">
+                                            <input type="text" name="color_${i}" id="color_${i}" class="hidden">
+                                            <input type="text" name="gsm_${i}" id="gsm_${i}" class="hidden">
+
+                                            <span>
+                                                <input type="checkbox" name="item_exists_${i}" id="item_exists_${i}" onchange="ShowMdl(${i})" class="form-checkbox h-4 w-4 text-blue-600">
+                                            </span>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <select name="uom_${i}" id="uom_${i}" class="border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;">
+                                            <option value="">Select an option</option>
+                                            {% for row in dropdown_UOM %}
+                                                <option value="{{row.Id}}">{{row.UOM}}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+
+                                    <td class="stock_clm_${i}"></td>
+                                    <td class="unit_clm_${i}"></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+
+                                <tr class="h-8"></tr>
+
+                                <tr>
+                                    <td colspan="8" class="py-1 px-2 bg-red-200 border border-black text-black font-bold text-lg text-left">
+                                        Trim/Fabric Receiving After Processing
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td> 
+                                        <select name="item_group_${i + 1}" id="item_group_${i + 1}" class="border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;" onchange="BindSubGrp(${i + 1})">
+                                            ${itemGroupOptions}
+                                        </select> 
+                                    </td>
+
+                                    <td>
+                                        <select name="sub_grp_${i + 1}" id="sub_grp_${i + 1}" class="border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;" onchange="BindItemCode(${i + 1})">
+                                            <option value="">Select an option</option>
+                                        </select>
+                                    </td>
+
+                                    <td>
+                                        <div class="flex items-center space-x-2 w-full">
+
+                                            <div class="w-11/12" id="input_cell_${i + 1}">
+                                                <select name="item_code_${i + 1}" id="item_code_${i + 1}" class="border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;">
+                                                    <option value="">Select an option</option>
+                                                </select>
+                                            </div>
+
+                                            <span>
+                                                <input type="checkbox" name="item_exists_${i + 1}" id="item_exists_${i + 1}" onchange="ShowMdl(${i + 1})" class="form-checkbox h-4 w-4 text-blue-600">
+                                            </span>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <select name="uom_${i + 1}" id="uom_${i + 1}" class="border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;">
+                                            <option value="">Select an option</option>
+                                            {% for row in dropdown_UOM %}
+                                                <option value="{{row.Id}}">{{row.UOM}}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+
+                                    <td colspan="2">
+                                        <input type="number" placeholder ="Qty here..." name="qty_${i + 1}" id="qty_${i + 1}" class="border border-gray-400 px-2 py-1 w-full rounded" step="0.01" min="0">
+                                    </td>
+
+                                    <td>
+                                        <input type="number" placeholder ="Shrinkage here..." name="shrinkage_${i}" id="shrinkage_${i}" class="border border-gray-400 px-2 py-1 w-full rounded" step="0.01" min="0">
+                                    </td>
+
+                                    <td>
+                                        <textarea name="remark_${i + 1}" id="remark_${i + 1}" rows="1" cols="25" placeholder="Remarks here..." 
+                                                class="border border-gray-400 px-2 py-1 w-full rounded"></textarea>
+                                    </td>
+                                </tr>
+
+                            `
+                        }    
+                        $('#row_count').val(1)
+                        // rowCount++;
+
+                        $('#example thead').html(tr_thead);
+                        $('#example tbody').html(tr_body);
+                        $('#example tfoot').removeClass('hidden');
+
+                        if (PO_DATA) {
+                            
+                            setTimeout(() => {
+                                $('#item_group_0').val(PO_DATA.ITEM_GROUP).trigger('change')
+                            }, 1000);
+
+                            setTimeout(() => {
+                                $('#sub_grp_0').val(PO_DATA.ITEM_SUBGROUP).trigger('change')
+                            }, 1500);
+
+                            setTimeout(() => {
+                                console.log(PO_DATA.ITEM_CODE)
+                                $('#item_code_0').val(PO_DATA.ITEM_CODE).trigger('change')
+                            }, 3000);
+                        }
+
+                        $('.select-2').select2({
+                            width: 'resolve'
+                        });
+
+                    } else if (process === 'READY FABRIC') {
+
+                        // $('table').removeClass('hidden')
+                        $('#example').removeClass('hidden');
+
+                        let tr_thead = `<tr>
+                                            <th>Group</th>
+                                            <th>Sub Group</th>
+                                            <th>Item (Fabric to be Process/Purchase)</th>
+                                            <th>UOM</th>
+                                            <th>Qty</th>
+                                            <th>Shrinkage</th>
+                                            <th>Remarks</th>
+                                        </tr>`
+
+                        let rowCount = 0
+                        let tr_body = ''
+
+                        for(let i = 0; i < 1; i++){
+
+                            tr_body += `
+                                <tr>
+                                    <td> 
+                                        <select name="item_group_${i}" id="item_group_${i}" class="border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;" onchange="BindSubGrp(${i})">
+                                            ${itemGroupOptions}
+                                        </select> 
+                                    </td>
+
+                                    <td>
+                                        <select name="sub_grp_${i}" id="sub_grp_${i}" class="border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;" onchange="BindItemCode(${i})">
+                                            <option value="">Select an option</option>
+                                        </select>
+                                    </td>
+
+                                    <td>
+                                        <select name="item_code_${i}" id="item_code_${i}" class="border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;">
+                                            <option value="">Select an option</option>
+                                        </select>
+                                    </td>
+
+                                    <td>
+                                        <select name="uom_${i}" id="uom_${i}" class="border px-2 py-1 border-gray-400 rounded select-2" style="width: 100%;">
+                                            <option value="">Select an option</option>
+                                            {% for row in dropdown_UOM %}
+                                                <option value="{{row.Id}}">{{row.UOM}}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+
+                                    <td>
+                                        <input type="number" placeholder ="Qty here..." name="qty_${i}" id="qty_${i}" class="border border-gray-400 px-2 py-1 w-full rounded" step="0.01" min="0">
+                                    </td>
+
+                                    <td>
+                                        <input type="number" placeholder ="Shrinkage here..." name="shrinkage_${i}" id="shrinkage_${i}" class="border border-gray-400 px-2 py-1 w-full rounded" step="0.01" min="0">
+                                    </td>
+
+                                    <td>
+                                        <textarea name="remark_${i}" id="remark_${i}" rows="1" cols="25" placeholder="Remarks here..." 
+                                                class="border border-gray-400 px-2 py-1 w-full rounded"></textarea>
+                                    </td>
+                                </tr>
+                            `
+                        }    
+                        $('#row_count').val(rowCount)
+                        rowCount++;
+
+                        // $('thead').html(tr_thead)
+                        // $('tbody').html(tr_body)
+                        // $('tfoot').removeClass('hidden')
+
+                        $('#example thead').html(tr_thead);
+                        $('#example tbody').html(tr_body);
+                        $('#example tfoot').removeClass('hidden');
+
+                        $('.select-2').select2({
+                            width: 'resolve'
+                        });
+                    }
+                    else {
+                        $('#example').addClass('hidden')
+                    }
+                },error: function(xhr, data, error){
+                    console.log('unable to fetch the data : ', error)
+                }
+            })
+        }else{
+            alert('Select Both Process and Requirement Type')
+        }
+    }
+
+
+    // function to bind the subGrp of a Item Group 
+    function BindSubGrp(index){
+        console.log('called')
+        let item_grp = $(`#item_group_${index}`).val()
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'Item_SubGroup',
+                'item_grp': item_grp  
+            },success: function(response){
+
+                let item_sub_grp = response.Item_SubGroup
+
+                let sub_grp_dropdown = $(`#sub_grp_${index}`)
+                sub_grp_dropdown.empty();  // clear previous options
+                sub_grp_dropdown.append(`<option value="">Select an option</option>`);
+
+                for (let i = 0; i < item_sub_grp.length; i++) {
+                    let item = item_sub_grp[i]['ITEM_SUBGROUP'];  // assuming each item is a string or number
+                    sub_grp_dropdown.append(`<option value="${item}">${item}</option>`);
+                }
+
+            },error: function(xhr, data, error){
+                console.log('unable to fetch the data : ', error)
+            }
+        })
+
+        if (index == 0) {
+            let total_row = $('#row_count').val()
+            console.log('total_row',total_row)
+            for (let i = 1; i <= total_row; i++) {
+                console.log('called')
+                $(`#item_group_${i}`).val(item_grp).trigger('change')
+            }
+        }
+
+    }
+
+    // function BindItemCode(index){
+
+    //     let item_grp = $(`#item_group_${index}`).val()
+    //     let item_sub_group = $(`#sub_grp_${index}`).val()
+
+    //     if(item_grp && item_sub_group){
+    //         $.ajax({
+    //             url: '',
+    //             data: {
+    //                 'call': 'ItemCode',
+    //                 'item_grp': item_grp,
+    //                 'item_sub_group': item_sub_group,
+    //             },success: function(response){
+
+    //                 let item_code = response.Item_Code
+
+    //                 let itemCode_dropdown = $(`#item_code_${index}`)
+    //                 itemCode_dropdown.empty()
+    //                 itemCode_dropdown.append('<option value=""> Select an option </option>')
+
+    //                 for (let i = 0; i < item_code.length; i++) {
+    //                     let item = item_code[i]['ITEM_CODE'];  // assuming each item is a string or number
+    //                     itemCode_dropdown.append(`<option value='${item}'>${item}</option>`);
+    //                 }
+
+    //             },error: function(xhr,data,error){
+    //                 console.log('unable to fetch the data : ', error)
+    //             }
+    //         })
+    //     }
+    //     else{
+    //         let itemCode_dropdown = $(`#item_code_${index}`)
+    //         itemCode_dropdown.empty()
+    //         itemCode_dropdown.append('<option value=""> Select an option </option>')
+    //     }
+    // }
+
+
+    function BindItemCode(index) {
+        let item_grp = $(`#item_group_${index}`).val();
+        let item_sub_group = $(`#sub_grp_${index}`).val();
+
+        if (item_grp && item_sub_group) {
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'ItemCode',
+                    'item_grp': item_grp,
+                    'item_sub_group': item_sub_group,
+                },
+                success: function(response) {
+                    let item_code = response.Item_Code;
+                    let itemCode_dropdown = $(`#item_code_${index}`);
+
+                    itemCode_dropdown.empty();
+                    itemCode_dropdown.append('<option value="">Select an option</option>');
+
+                    for (let i = 0; i < item_code.length; i++) {
+                        let item = item_code[i]['ITEM_CODE'];
+                        itemCode_dropdown.append(`<option value='${item}'>${item}</option>`);
+                    }
+
+                    if (index == 0) {
+                        let total_row = parseInt($('#row_count').val()) || 0;
+                        let first_subgrp = $(`#sub_grp_${index}`).val();
+
+                        for (let i = 1; i <= total_row; i++) {
+                            if (i !== index) {
+                                $(`#sub_grp_${i}`).val(first_subgrp).trigger('change');
+                            }
+                        }
+                    }
+                },
+                error: function(xhr, data, error) {
+                    console.log('Unable to fetch item codes:', error);
+                }
+            });
+        } else {
+            // Clear dropdown if not valid
+            let itemCode_dropdown = $(`#item_code_${index}`);
+            itemCode_dropdown.empty();
+            itemCode_dropdown.append('<option value="">Select an option</option>');
+        }
+    }
+
+
+    function BindStock(index) {
+        let item_code = $(`#item_code_${index}`).val();
+
+        if (item_code) {
+            $.ajax({
+                url: '',  // your backend endpoint
+                data: {
+                    call: 'Stock_dtls',
+                    item_code: item_code,
+                },
+                success: function (response) {
+                    console.log('namaste : ', response)
+
+                    let stock_data = response['stock_data'] || [];
+
+                    let stockQty = '';
+                    let stockUnit = '';
+
+                    stock_data.forEach((element, i) => {
+                        stockQty += `
+                            <div class="w-full py-0.5">
+                                <input type="number" id="stock_qty_${index}_${i}" name="stock_qty_${index}_${i}" 
+                                    class="border border-gray-400 px-2 w-full rounded" 
+                                    placeholder="Stock Qty" step="0.01" min="0" 
+                                    value="${element.STOCK_OK || 0}" readonly>
+                            </div>
+                            `;
+
+                            stockUnit += `
+                            <div class="w-full py-0.5">
+                                <input type="text" id="stock_unit_${index}_${i}" name="stock_unit_${index}_${i}" 
+                                    class="border border-gray-400 px-2 w-full rounded" 
+                                    placeholder="Location" value="${element.LOCATION || ''}" readonly>
+                            </div>
+                            `;
+
+                    });
+
+                    $(`.stock_clm_${index}`).html(stockQty);
+                    $(`.unit_clm_${index}`).html(stockUnit);
+                },
+                error: function (xhr, data, error) {
+                    console.log('unable to fetch the data:', error);
+                }
+            });
+        } else {
+            $(`.stock_clm_${index}`).html('');
+            $(`.unit_clm_${index}`).html('');
+        }
+    }
+
+    // function addRow() {
+    //     let row_count = parseInt($('#row_count').val());
+    //     let new_index = row_count + 1;
+
+    //     let lastRow = $('#example tbody tr:last');
+
+    //     // 1. Destroy Select2 before cloning
+    //     lastRow.find('select.select-2').each(function () {
+    //         if ($(this).hasClass('select2-hidden-accessible')) {
+    //             $(this).select2('destroy');
+    //         }
+    //     });
+
+    //     // 2. Clone the last row
+    //     let newRow = lastRow.clone();
+
+    //     // 3. Update IDs, names, onchange attributes
+    //     newRow.find('input, select, textarea').each(function () {
+    //         let $el = $(this);
+
+    //         // ID
+    //         let oldId = $el.attr('id');
+    //         if (oldId) {
+    //             let newId = oldId.replace(/\d+$/, new_index);
+    //             $el.attr('id', newId);
+    //         }
+
+    //         // Name
+    //         let oldName = $el.attr('name');
+    //         if (oldName) {
+    //             let newName = oldName.replace(/\d+$/, new_index);
+    //             $el.attr('name', newName);
+    //         }
+
+    //         // Reset values
+    //         if ($el.is(':checkbox')) {
+    //             $el.prop('checked', false);
+
+    //             // ✅ Update checkbox onchange handler
+    //             let onchangeAttr = $el.attr('onchange');
+    //             if (onchangeAttr) {
+    //                 onchangeAttr = onchangeAttr.replace(/\d+/, new_index);
+    //                 $el.attr('onchange', onchangeAttr);
+    //             }
+
+    //         } else if ($el.is('select')) {
+    //             let onchangeAttr = $el.attr('onchange');
+    //             if (onchangeAttr) {
+    //                 onchangeAttr = onchangeAttr.replace(/\d+/, new_index);
+    //                 $el.attr('onchange', onchangeAttr);
+    //             }
+
+    //             if ($el.hasClass('unique-select')) {
+    //                 $el.empty().append(`<option value="">Select an option</option>`);
+    //             } else {
+    //                 $el.val('');
+    //             }
+
+    //         } else {
+    //             $el.val('');
+    //         }
+    //     });
+
+    //     // 4. Update TD classes for stock/unit columns
+    //     newRow.find('td').each(function () {
+    //         let $td = $(this);
+    //         let classAttr = $td.attr('class') || '';
+
+    //         classAttr = classAttr
+    //             .replace(/stock_clm_\d+/, `stock_clm_${new_index}`)
+    //             .replace(/unit_clm_\d+/, `unit_clm_${new_index}`);
+
+    //         $td.attr('class', classAttr);
+
+    //         if (classAttr.includes('stock_clm_') || classAttr.includes('unit_clm_')) {
+    //             $td.html('');
+    //         }
+    //     });
+
+    //     // 5. Append the row
+    //     $('#example tbody').append(newRow);
+    //     $('#row_count').val(new_index);
+
+    //     // 6. Reinitialize Select2 for all select2 elements in the table
+    //     $('#example tbody select.select-2').select2({
+    //         width: 'resolve'
+    //     });
+    // }
+
+
+    // function to remove the rows 
+    
+    function addRow() {
+        let row_count = parseInt($('#row_count').val());
+        let new_index = row_count + 1;
+
+        let lastRow = $('#example tbody tr:last');
+
+        // 1. Destroy Select2 before cloning
+        lastRow.find('select.select-2').each(function () {
+            if ($(this).hasClass('select2-hidden-accessible')) {
+                $(this).select2('destroy');
+            }
+        });
+
+        // 2. Clone the last row
+        let newRow = lastRow.clone();
+
+        // 3. Update inputs/selects
+        newRow.find('input, select, textarea').each(function () {
+            let $el = $(this);
+
+            // ID
+            let oldId = $el.attr('id');
+            if (oldId) {
+                let newId = oldId.replace(/\d+$/, new_index);
+                $el.attr('id', newId);
+            }
+
+            // Name
+            let oldName = $el.attr('name');
+            if (oldName) {
+                let newName = oldName.replace(/\d+$/, new_index);
+                $el.attr('name', newName);
+            }
+
+            // Reset values
+            if ($el.is(':checkbox')) {
+                $el.prop('checked', false);
+            } else if ($el.is('select')) {
+                $el.val('');
+                if ($el.hasClass('unique-select')) {
+                    // Rebuild unique select without selected values
+                    let allOptions = lastRow.find('select.unique-select option').clone();
+
+                    // Get selected values from all unique-selects (including current rows)
+                    let selectedValues = [];
+                    $('#example tbody tr').each(function () {
+                        let val = $(this).find('select.unique-select').val();
+                        if (val) selectedValues.push(val);
+                    });
+
+                    // Clear and add only unselected options
+                    $el.empty().append('<option value="">Select an option</option>');
+                    allOptions.each(function () {
+                        const val = $(this).val();
+                        if (val === '' || !selectedValues.includes(val)) {
+                            $el.append($(this).clone());
+                        }
+                    });
+                } else {
+                    $el.val('');
+                }
+
+            } else {
+                $el.val('');
+            }
+
+            // Onchange attribute update
+            let onchangeAttr = $el.attr('onchange');
+            if (onchangeAttr) {
+                onchangeAttr = onchangeAttr.replace(/\d+/, new_index);
+                $el.attr('onchange', onchangeAttr);
+            }
+        });
+
+        // 4. Update class names in td (e.g., stock_clm_#)
+        newRow.find('td').each(function () {
+            let $td = $(this);
+            let classAttr = $td.attr('class') || '';
+
+            classAttr = classAttr
+                .replace(/stock_clm_\d+/, `stock_clm_${new_index}`)
+                .replace(/unit_clm_\d+/, `unit_clm_${new_index}`);
+
+            $td.attr('class', classAttr);
+
+            if (classAttr.includes('stock_clm_') || classAttr.includes('unit_clm_')) {
+                $td.html('');
+            }
+        });
+
+        // 5. Append new row and update row_count
+        $('#example tbody').append(newRow);
+        $('#row_count').val(new_index);
+
+        // 6. Reinitialize Select2
+        $('#example tbody select.select-2').select2({ width: 'resolve' });
+    }
+
+    
+    function removeRow($this) {
+        var row_count = $('#row_count').val()
+        var rows = $('#example tbody tr');  // Select all rows in tbody
+        if (rows.length > 1) {  // Check if there are more than 1 row
+            rows.last().remove();  // Remove the last row
+            row_count--
+            $('#row_count').val(row_count)
+        } else {
+            alert("You can't remove the first row.");
+        }
+    }
+
+    // 
+    // function ShowMdl(index) {
+    //     const isChecked = $(`#item_exists_${index}`).prop('checked');
+    //     const dropdown = $(`#item_code_${index}`);
+    //     const tableCell = $(`#input_cell_${index}`);
+
+    //     if (isChecked) {
+    //         if (dropdown.hasClass('select2-hidden-accessible')) {
+    //             dropdown.select2('destroy');
+    //         }
+    //         dropdown.addClass('hidden').prop('disabled', true);
+
+    //         if (!$(`#manual_item_code_${index}`).length) {
+    //             tableCell.append(`
+    //                 <textarea 
+    //                     name="item_code_${index}" 
+    //                     id="manual_item_code_${index}" 
+    //                     rows="1" 
+    //                     cols="21" 
+    //                     placeholder="Item Code here..." 
+    //                     class="border border-gray-400 px-2 py-1 w-full rounded mt-2"
+    //                 ></textarea>
+    //             `);
+    //         }
+    //     } else {
+    //         dropdown.removeClass('hidden').prop('disabled', false);
+    //         dropdown.select2();
+    //         $(`#manual_item_code_${index}`).remove();
+    //     }
+
+    //     console.log('Checkbox checked:', isChecked);
+    // }
+
+
+    function ShowMdl(index) {
+        const isChecked = $(`#item_exists_${index}`).prop('checked');
+        const item_group = $(`#item_group_${index}`).val()
+        const sub_grp = $(`#sub_grp_${index}`).val()
+
+        if (isChecked && item_group && sub_grp) {
+            document.getElementById('commentModal').classList.remove('hidden');
+            document.getElementById('row_no').value = index ;
+        } else {
+            alert('Kindly Select the Item Grp & Item SubGrp First')
+            $(`#item_exists_${index}`).prop('checked', false)
+        }
+    }
+
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+
+    $('#form-save-btn').on('click',function(){
+
+        var buyer_code = $("#buyer_code").val();
+
+        if (buyer_code){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+    function CloseMdl() {
+        // Hide the modal
+        document.getElementById('commentModal').classList.add('hidden');
+
+        let inputs = ['content', 'count', 'construction', 'width', 'color', 'gsm', 'item_code', 'desc']
+
+        inputs.forEach(id => {
+            const input = document.getElementById(id);
+            if (input) input.value = '';
+        });
+    }
+
+    function SaveMdl() {
+
+        console.log('hello')
+        let row_no = document.getElementById('row_no').value;
+        let inputs = ['content', 'count', 'construction', 'width', 'gsm', 'color', 'desc'];
+
+        const subGroup = document.getElementById(`sub_grp_${row_no}`).value;
+
+        // Copy modal inputs to table inputs
+        inputs.forEach(id => {
+            const input_mdl = document.getElementById(id).value;
+            const input_tbl = document.getElementById(`${id}_${row_no}`);
+            if (input_tbl) input_tbl.value = input_mdl;
+        });
+
+        // Build the final label string
+        const content = document.getElementById('content').value;
+        const count = document.getElementById('count').value;
+        const construction = document.getElementById('construction').value;
+        const width = document.getElementById('width').value;
+        const gsm = document.getElementById('gsm').value;
+        const color = document.getElementById('color').value || '';
+        const desc = document.getElementById('desc')?.value || '';
+
+        const optionLabel = `${subGroup} ${content} ${count} ${construction} ${width} ${gsm} ${color} ${desc}`;
+
+        // Append new option to the dropdown if not already added
+        const $select = $(`#item_code_${row_no}`);
+        if ($select.find(`option[value='${subGroup}']`).length === 0) {
+            $select.append(`<option value='${optionLabel}' selected>${optionLabel}</option>`);
+            console.log('if')
+        } else {
+            // Update existing option label if already present
+            // $select.find(`option[value="${subGroup}"]`).text(optionLabel).prop('selected', true);
+            
+            $select.find('option:selected').prop('selected', false);
+            $select.append(`<option value='${optionLabel}' selected>${optionLabel}</option>`);
+
+            console.log('else')
+        }
+
+        // Clear modal inputs
+        inputs.forEach(id => {
+            const input = document.getElementById(id);
+            if (input) input.value = '';
+        });
+
+        // Hide modal
+        document.getElementById('commentModal').classList.add('hidden');
+    }
+
+
+    $(document).ready(function(){
+        $('#Req_No').on('change', function(){
+            window.location = ""+"?Req_No="+$('#Req_No').val()
+        })
+    })
+
+
+    function printDivContent() {
+        const printContents = document.getElementById('Print_Div').innerHTML;
+
+        const printWindow = window.open('', '', 'width=900,height=1200');
+        printWindow.document.write(`
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <title>Print Preview</title>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+                <!-- External CSS -->
+                <link rel="stylesheet" href="{% static 'css/output3.4.16.css' %}">
+
+                <style>
+                    @page {
+                        size: A4 portrait;
+                        margin: 10mm;
+                    }
+
+                    body {
+                        font-family: 'Segoe UI', Tahoma, sans-serif;
+                        font-size: 11px !important;
+                        color: #000;
+                        margin: 0;
+                        padding: 0;
+                        background: #fff;
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+
+                    .print-container {
+                        width: 180mm; /* fits A4 with margin */
+                        margin: 0 auto;
+                    }
+
+                    /* Title styling */
+                    .print-title {
+                        text-align: center;
+                        font-size: 16px;
+                        font-weight: 700;
+                        margin: 0 0 15px 0;
+                        border-bottom : 2px Solid black;
+                    }
+
+                    /* Make sure grid layout is preserved */
+                    .print-container .grid {
+                        display: grid !important;
+                        grid-template-columns: repeat(3, 1fr) !important;
+                        gap: 6px 8px !important;
+                        margin-bottom: 12px !important;
+                    }
+
+                    /* Remove margins/paddings to avoid <p> breaking lines */
+                    .print-container .grid p {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        font-size: 13px !important;
+                        line-height: 1.2 !important;
+                    }
+
+                    /* Fix span to not add space */
+                    .print-container .grid p span {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        font-weight: 600;
+                    }
+
+                    table {
+                        width: 100% !important;
+                        border-collapse: collapse !important;
+                        margin-bottom: 12px !important;
+                        font-size: 11px !important;
+                    }
+
+                    table, th, td {
+                        border: 1px solid #000 !important;
+                    }
+
+                    th, td {
+                        padding: 4px 6px !important;
+                        text-align: left;
+                        vertical-align: top;
+                    }
+
+                    th {
+                        background-color: #e5e7eb !important;
+                        font-weight: 600 !important;
+                    }
+
+                    /* Prevent page breaks inside tables */
+                    table, tr, td, th {
+                        page-break-inside: avoid !important;
+                    }
+
+                    /* Hide no-print elements */
+                    @media print {
+                        .no-print {
+                            display: none !important;
+                        }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="print-container">
+                    <h1 class="print-title">Sampling Request</h1>
+                    ${printContents}
+                </div>
+            </body>
+            </html>
+        `);
+
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+    }
+
+    function removeUrlParameter(param) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete(param);
+        window.history.replaceState({}, '', url);
+    }
+
+    window.addEventListener('DOMContentLoaded', function () {
+        const url = new URL(window.location.href);
+        if (url.search) {
+            url.search = ''; // Remove all query parameters
+            window.history.replaceState({}, '', url);
+        }
+    });
+
+</script>
+{% endblock extraJs %}
+
+
+{% block extraHtml %}
+<!-- Modal to Add New ItemCode -->
+<div id="commentModal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <div class="bg-white rounded-lg shadow-lg w-1/2 p-3">
+
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">Item Code Details</h2>
+            <label onclick="CloseMdl()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <div class="mt-3 max-h-84 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 px-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                <input type="text" name="row_no" id="row_no" class="hidden">
+
+                <div>
+                    <label for="content" class="block text-sm font-medium text-gray-700">Content</label>
+                    <input type="text" id="content" name="content" placeholder="Enter Content"
+                        class="mt-1 block w-full border border-gray-300 rounded px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+
+                <!-- Count -->
+                <div>
+                    <label for="count" class="block text-sm font-medium text-gray-700">Count</label>
+                    <input type="text" id="count" name="count" placeholder="Enter count"
+                        class="mt-1 block w-full border border-gray-300 rounded px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+
+                <!-- Construction -->
+                <div>
+                    <label for="construction" class="block text-sm font-medium text-gray-700">Construction</label>
+                    <input type="text" id="construction" name="construction" placeholder="Enter construction"
+                        class="mt-1 block w-full border border-gray-300 rounded px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+
+                <!-- Width -->
+                <div>
+                    <label for="width" class="block text-sm font-medium text-gray-700">Width</label>
+                    <input type="text" id="width" name="width" placeholder="Enter width"
+                        class="mt-1 block w-full border border-gray-300 rounded px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+
+                <!-- GSM -->
+                <div>
+                    <label for="gsm" class="block text-sm font-medium text-gray-700">GSM</label>
+                    <input type="text" id="gsm" name="gsm" placeholder="Enter GSM"
+                        class="mt-1 block w-full border border-gray-300 rounded px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+
+                <!-- Color -->
+                <div>
+                    <label for="color" class="block text-sm font-medium text-gray-700">Color</label>
+                    <input type="text" id="color" name="color" placeholder="Enter color"
+                        class="mt-1 block w-full border border-gray-300 rounded px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+
+            <div class="w-full p-1">
+                <label for="desc" class="block text-sm font-medium text-gray-700">Description</label>
+                <input type="text" id="desc" name="desc" placeholder="Enter Desc"
+                    class="mt-1 block w-full border border-gray-300 rounded px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+
+            <div class="w-full p-1">
+                <label for="item_code" class="block text-sm font-medium text-gray-700">Item Code</label>
+                <input type="text" id="item_code" name="item_code" placeholder="Enter Item Code"
+                    class="mt-1 block w-full border border-gray-300 rounded px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+        </div>
+
+        <div class="mt-2 gap-2 flex justify-end">
+            <label onclick="SaveMdl()" class="px-4 py-1 bg-blue-500 text-white rounded hover:bg-blue-700 cursor-pointer">
+                Save
+            </label>
+            <label onclick="CloseMdl()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                Close
+            </label>
+        </div>
+    </div>
+</div>
+
+<div class="flex flex-col items-center" id="Print_Div">
+    {% for row in saved_data %}
+    <div class="w-11/12 mx-auto my-6 p-4 bg-white">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-2 gap-x-4">
+            <p><span class="font-bold">Request No: </span>{{ row.Req_No }}</p>
+            <p><span class="font-bold">Order Date: </span>{{ row.Req_Date|date:'d-M-y' }}</p>
+            <p><span class="font-bold">Buyer: </span>{{ row.Buyer_Code }}</p>
+            <p><span class="font-bold">Merchant: </span>{{ row.Merchant_Code }}</p>
+            <p><span class="font-bold">Req Type: </span>{{ row.Req_Type }}</p>
+            <p><span class="font-bold">Process: </span>{{ row.Process }}</p>
+            <p><span class="font-bold">Vendor: </span>{{ row.Vendor_Code }}</p>
+            <p><span class="font-bold">Against PO No: </span>{{ row.PO_NO }}</p>
+        </div>
+    </div>
+
+    <!-- Greige Item Table -->
+    <div class="w-11/12 overflow-x-auto">
+        <h1 class="text-xl font-semibold text-black py-1"> Trim/Fabric Sending For Processing </h1>
+        <table class="w-full border border-black text-left" id="Greige_table">
+            <thead class="bg-gray-200 text-black">
+                <tr>
+                    <th class="px-4 border border-black">S No</th>
+                    <th class="px-4 border border-black">Greige Item</th>
+                    <th class="px-4 border border-black">UOM</th>
+                    <th class="px-4 border border-black">Code Exists</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in row.Greige_Dtls %}
+                <tr>
+                    <td class="px-4 border border-black">{{ forloop.counter }}</td>
+                    <td class="px-4 border border-black">{{ item.Greige_Item }}</td>
+                    <td class="px-4 border border-black">{{ item.Uom_Id }}</td>
+                    <td class="px-4 border border-black">{{ item.Greige_Exists }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="px-4 py-2 text-center border border-black">No data available</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Final Item Table -->
+    <div class="w-11/12 overflow-x-auto">
+        <h1 class="text-xl font-semibold text-black py-1"> Trim/Fabric Receiving After Processing </h1>
+        <table class="w-full border border-black text-left" id="process_table">
+            <thead class="bg-gray-200 text-black">
+                <tr>
+                    <th class="px-4 border border-black">S No</th>
+                    <th class="px-4 border border-black">Final Item</th>
+                    <th class="px-4 border border-black">UOM</th>
+                    <th class="px-4 border border-black">Quantity</th>
+                    <th class="px-4 border border-black">Shrinkage</th>
+                    <th class="px-4 border border-black">Remarks</th>
+                    <th class="px-4 border border-black">Code Exists</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in row.Final_Dtls %}
+                <tr>
+                    <td class="px-4 border border-black">{{ forloop.counter }}</td>
+                    <td class="px-4 border border-black">{{ item.Final_Item }}</td>
+                    <td class="px-4 border border-black">{{ item.Uom_Id }}</td>
+                    <td class="px-4 border border-black">{{ item.Qty|indian_format }}</td>
+                    <td class="px-4 border border-black">{{ item.Shrinkage|indian_format }}</td>
+                    <td class="px-4 border border-black">{{ item.Remarks }}</td>
+                    <td class="px-4 border border-black">{{ item.Process_Exists }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="px-4 py-2 text-center border border-black">No data available</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock extraHtml %}
+
+
+{% block tfoot %}
+<tfoot class="hidden">
+    <tr>
+        <td colspan="8">
+            <div class="flex justify-between">
+                <!-- left Div  -->
+                <div class="flex space-x-2">
+                    <!-- Add Button -->
+                    <label class="border-2 border-green-500 text-green-500 font-semibold px-4 py-0.5 rounded hover:bg-green-500 hover:text-white transition text-sm cursor-pointer" onclick="addRow()">
+                        Add
+                    </label>
+
+                    <!-- Remove Button -->
+                    <label class="border-2 border-red-500 text-red-500 font-semibold px-4 py-0.5 rounded hover:bg-red-500 hover:text-white transition text-sm cursor-pointer" onclick="removeRow(this)">
+                        Remove
+                    </label>
+                </div>
+            </div>
+        </td>
+    </tr>
+</tfoot>
+{% endblock tfoot %}

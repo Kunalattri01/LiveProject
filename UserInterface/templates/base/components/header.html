@@ -1,0 +1,43 @@
+{% load static %}
+<header class="bg-blue-50 p-2 shadow-md  sticky top-0 z-10">
+    <div class="w-full flex justify-between items-center">
+        <div class="left-content text-sm flex items-center space-x-2">
+            <span class="font-serif font-bold">SOF</span>-
+            <span class="text-md font-mono font-bold text-primary">1</span> |
+            <span class="uppercase text-primary">{{ request.session.emp_unit }}</span>
+
+            <!-- Home icon + text -->  <!--  by sanjay geda   on 23/06/25 -->
+            <a href="{% url 'DashboardPage' %}" class="flex items-center space-x-1 hover:opacity-80 ml-3">
+                <img src="{% static 'icons/home.PNG' %}" alt="Home Icon" class="w-5 h-5">
+                <span class="text-sm font-mono font-bold text-primary">Home</span>
+            </a>
+        </div>
+                                              
+        <div id="greeting" class="right-content text-sm">
+            <script>
+                    // Get current hour of the day
+                    var hour = new Date().getHours();
+    
+                    // Determine greeting based on current time
+                    var greeting;
+                    if (hour >= 5 && hour < 12) {
+                        greeting = "Good Morning, ";
+                    } else if (hour >= 12 && hour < 17) {
+                        greeting = "Good Afternoon, ";
+                    } else {
+                        greeting = "Good Evening, ";
+                    }
+    
+                    // Update greeting in the document
+                    document.getElementById("greeting").innerHTML = `
+                        <span class="font-bold font-serifk hidden sm:inline">${greeting}</span>{{request.session.empname}}
+                        <span class="hidden sm:inline">| {{request.session.userid}}</span>
+                    `;
+            </script>
+        </div>
+    </div>
+   
+</header>
+
+
+

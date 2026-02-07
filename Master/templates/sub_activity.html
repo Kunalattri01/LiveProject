@@ -1,0 +1,108 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Master | Sub Activity {% endblock Title %}
+{% block pageName %} Sub Activity {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" class="form-input hidden" name="sub_activity_id" value="{{ selected_data.sub_activity_id}}">
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="act_name" class="form-labels">Activity  :</label>
+    <select name="act_name" id="act_name" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      {% for row in activity_data %}
+        <option value="{{ row.activity_id }}" {% if selected_data.activity_id.activity_id == row.activity_id %} selected {% endif %}>{{row.activity_name}}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="sub_act_name" class="form-labels">Sub Activity Name :</label>
+    <input id="sub_act_name" type="text" name="sub_act_name" value="{{selected_data.sub_activity_name}}" placeholder="Type here" class="form-input" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="status" class="form-labels">Status :</label>
+    <select name="status" id="status" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      <option value="Auto" {% if selected_data.status == "Auto" %} selected {% endif %}>Auto</option>
+      <option value="Manual" {% if selected_data.status == "Manual" %} selected {% endif %}>Manual</option> 
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+{% endblock bodyContent %}
+{% block thead %}
+<tr>
+  <th></th>
+  <th>Activity Name</th>
+  <th>Sub Activity Name</th>
+  <th>Status</th>
+  <th>Active</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in subactivity_data %}
+<tr class="hover {% if request.GET.sub_activity_id == row.sub_activity_id %}!bg-teal-100 hover:!bg-teal-200 {% endif %}"> 
+    <td><a href="/master/subactivity/?sub_activity_id={{ row.sub_activity_id }}" class="link link-primary">{{ row.sub_activity_id }}</a></td>
+    <td>{{ row.activity_id.activity_name}}</td>
+    <td>{{ row.sub_activity_name}}</td>
+    <td>{{ row.status }}</td>
+    <td>{{ row.active }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+          var act_name = $("#act_name").val()
+          var sub_act_name = $("#sub_act_name").val()
+          var status = $("#status").val()
+          var active =$("#active").val()
+
+          if (act_name && sub_act_name && status && active) {
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+    })
+
+    // Datatable Function 
+    $(document).ready(function() {
+        $('#example').DataTable({
+            scrollX: true, // Enables horizontal scrolling
+            "pageLength": 10,  // Default page length
+            "lengthMenu": [ [10, 10, 20, 50, -1], [10, 10, 20, 50, "All"] ],  // Options for page length
+            ordering: true,  // Disables sorting for all columns
+            fixedHeader: true, // Enables fixed header
+            searching: false,
+            initComplete: function () {
+                // Apply the search for each column
+                this.api().columns().every(function () {
+                    var that = this;
+                    // Select the search input in the second header row
+                    $('input', this.header()).on('keyup change clear', function () {
+                        if (that.search() !== this.value) {
+                            that
+                                .search(this.value)
+                                .draw();
+                        }
+                    });
+                });
+            }
+        });
+    });
+</script>
+{% endblock extraJs %}

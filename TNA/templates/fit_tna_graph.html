@@ -1,0 +1,394 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>TNA Activity Chart</title>
+    <script src="{% static 'js/chart.js' %}"></script>
+    <script src="{% static 'js/jquery.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+        <!-- <script src="{% static 'js/chartjs-plugin-datalabels@2.js' %}"></script> -->
+
+    <style>
+    #Page_buttons, #tableDiv {
+        display: none;   
+    }
+    </style>
+
+</head>
+
+<body class="bg-gray-100 ">
+    {% include './base/base-form-table.html' %}
+    <h2 class="text-xl font-bold p-4 text-center">TNA Activity Plan vs Actual
+        <span id="tna_code" class="text-blue-700 block"></span>
+    </h2>
+    
+    <form method="get" class="bg-white p-4 rounded shadow space-y-4">
+
+                <!-- Row 2: Dropdowns, Button, Image -->
+        <div class="grid grid-cols-4 md:grid-cols-[1fr_1fr_auto_auto] gap-4 items-end">
+            <!-- Buyer -->
+            <div>
+            <label class="block text-sm font-semibold mb-1">Buyer</label>
+            <select name="buyer_code" id="buyer_code"
+                    class="border rounded px-3 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required>
+                <option value="">Select Buyer</option>
+                {% for row in dropdown_buyers %}
+                <option value="{{ row.buyer_code }}"
+                        {% if request.GET.buyer_code == row.buyer_code %}selected{% endif %}>
+                    {{ row.buyer_name }}
+                </option>
+                {% endfor %}
+            </select>
+            </div>
+
+            <!-- Style -->
+            <div>
+            <label class="block text-sm font-semibold mb-1">Style</label>
+            <select name="style_no" id="style_no"
+                    class="border rounded px-3 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required onchange="GetImg()">
+                <option value="">Select a style</option>
+                {% for style in styles %}
+                <option value="{{ style }}" {% if style == style_no %}selected{% endif %}>
+                    {{ style }}
+                </option>
+                {% endfor %}
+            </select>
+            </div>
+
+            <!-- Filter Button -->
+            <div>
+            <button type="submit"
+                    class="bg-blue-600 text-white px-5 py-2 rounded w-full hover:bg-blue-700 text-sm">
+                Filter
+            </button>
+            </div>
+
+            <!-- Image -->
+            <div id="img_src" class="hidden md:block">
+            <img id="image_final"
+                class="w-20 h-20 object-cover rounded border-2 border-gray-800"
+                alt="Final garment">
+            </div>
+        </div>
+
+        <!-- Row 1: Dates -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- File Hand‑over -->
+            <label class="flex flex-col">
+            <span class="font-semibold text-sm">File Hand‑over:</span>
+            <input id="Order-Date"
+                    class="bg-white border rounded px-3 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    readonly>
+            </label>
+
+            <!-- Ex‑Factory -->
+            <label class="flex flex-col">
+            <span class="font-semibold text-sm">Ex‑Factory:</span>
+            <input id="Ex-Factory"
+                    class="bg-white border rounded px-3 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    readonly>
+            </label>
+
+            <!-- Template / Used Days -->
+            <label class="flex flex-col">
+            <span class="font-semibold text-sm">Template / Used Days:</span>
+            <input id="templates-days"
+                    class="bg-white border rounded px-3 py-2 w-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    readonly>
+            </label>
+        </div>
+
+
+    </form>
+
+
+
+
+
+
+    <!-- Chart -->
+    <!-- <div class="bg-white p-6 rounded shadow">
+        <canvas id="activityChart" height="100"></canvas>
+    </div> -->
+    <div style="width:100%; height:65vh; max-height:700px; padding: 15px;">
+        <canvas id="activityChart"></canvas>
+    </div>
+
+   <script>
+        /* ---------------- Chart.js setup ---------------- */
+        Chart.register(ChartDataLabels);
+
+        /* ⇢ data pushed in from Django context  */
+        const labels        = JSON.parse('{{ labels_json   |escapejs }}');
+        const planData      = JSON.parse('{{ plan_json     |escapejs }}');
+        const actualData    = JSON.parse('{{ actual_json   |escapejs }}');
+        const comments      = JSON.parse('{{ comments_json |escapejs }}');   // ❶ NEW
+
+        /* ⇢ convert YYYY‑MM‑DD strings → JS timestamps (ms) */
+        const toTimestamps      = arr => arr.map(d => d ? new Date(d).getTime() : null);
+        const planTimestamps    = toTimestamps(planData);
+        const actualTimestamps  = toTimestamps(actualData);
+
+        const oneDay   = 86_400_000;
+        const allTs    = [...planTimestamps, ...actualTimestamps].filter(v => v !== null);
+        const minDate  = Math.min(...allTs) - oneDay * 5;
+        const maxDate  = Math.max(...allTs) + oneDay * 5;
+
+        if (labels.length) {
+        const ctx = document.getElementById('activityChart').getContext('2d');
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+            labels,
+            datasets: [
+                { label: 'Planned Date', data: planTimestamps,   backgroundColor:'rgba(54,162,235,.7)' },
+                { label: 'Actual Date',  data: actualTimestamps, backgroundColor:'rgba(255,99,132,.7)' },
+            ],
+            },
+            options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+
+            indexAxis: 'x',
+            scales: {
+                y: {
+                type:'linear', min:minDate, max:maxDate,
+                ticks: {
+                    color:'#000', font:{weight:'bold',size:13},
+                    callback:v=>fmtDDMonYY(v)
+                },
+                title:{display:true,text:'Date',color:'#000',font:{size:18,weight:'bold'}}
+                },
+                x: {
+                ticks:{color:'#000',font:{weight:'bold',size:13}},
+                title:{display:true,text:'Activity - Sub‑Activity',color:'#000',font:{size:16,weight:'bold'}}
+                }
+            },
+            plugins: {
+                legend: {position:'bottom',labels:{font:{weight:'bold',size:11}}},
+                title : {display:true,text:'TNA Activity Plan vs Actual',color:'#000',font:{size:18},padding:{bottom:50}},
+                /* ❷ tooltip now shows the comment if present */
+                tooltip:{
+                callbacks:{
+                    label(ctx){
+                    const dateTxt = ctx.raw != null ? fmtDDMonYY(ctx.raw) : 'N/A';
+                    const base    = `${ctx.dataset.label}: ${dateTxt}`;
+                    const cmt     = comments[ctx.dataIndex];
+                    return cmt ? [base, `💬 ${cmt}`] : base;
+                    }
+                }
+                },
+                datalabels:{
+                display:ctx=>{
+                    if(ctx.dataset.label!=='Actual Date') return false;
+                    const i=ctx.dataIndex;
+                    return planTimestamps[i]!=null&&actualTimestamps[i]!=null;
+                },
+                formatter:(v,ctx)=>{
+                    // const diff=Math.round((v-planTimestamps[ctx.dataIndex])/oneDay);
+                    const diff=Math.round((planTimestamps[ctx.dataIndex] - v) / oneDay);
+                    
+                    return diff>=0?`+${diff}`:diff;
+                },
+                anchor:'end', align:'start', offset:-60,
+                color:ctx=>{
+                    const diff=Math.round((actualTimestamps[ctx.dataIndex]-planTimestamps[ctx.dataIndex])/oneDay);
+                    return diff>0?'#b91c1c':diff<0?'#15803d':'#000';
+                },
+                font:{weight:'bold',size:14}
+                }
+            }
+            },
+
+            plugins:[
+            /* ❸ Existing plugin — untouched */
+            {
+                id:'customGapBoxAndLines',
+                afterDatasetsDraw(chart){
+                const {ctx,scales:{y}}=chart;
+                const meta=chart.getDatasetMeta(1);
+                const barW=meta.data[0]?.width||10;
+
+                /* gap‑box shading */
+                ctx.save();
+                labels.forEach((_,i)=>{
+                    const plan=planTimestamps[i], act=actualTimestamps[i];
+                    if(plan==null||act==null||plan===act) return;
+                    const x=meta.data[i].x,
+                        yPlan=y.getPixelForValue(plan),
+                        yAct =y.getPixelForValue(act),
+                        top  =Math.min(yPlan,yAct),
+                        h    =Math.abs(yPlan-yAct),
+                        lft  =x-barW/2,
+                        rgt  =x+barW/2;
+
+                    ctx.fillStyle=act<plan?'rgba(0,150,0,.2)':'rgba(255,0,0,.2)';
+                    ctx.fillRect(lft,top,barW,h);
+
+                    /* hatch */
+                    ctx.save();ctx.beginPath();ctx.rect(lft,top,barW,h);ctx.clip();
+                    ctx.strokeStyle='black';ctx.lineWidth=1;
+                    for(let yy=top-barW;yy<top+h+barW;yy+=5){
+                    ctx.beginPath();ctx.moveTo(lft,yy);ctx.lineTo(rgt,yy+barW);ctx.stroke();
+                    }
+                    ctx.restore();
+                });
+                ctx.restore();
+
+                /* vertical separators */
+                ctx.save();ctx.strokeStyle='black';ctx.lineWidth=2;
+                let prev=null;
+                labels.forEach((lb,i)=>{
+                    const act=lb.split(' – ')[0];
+                    if(i&&act!==prev){
+                    const x=meta.data[i-1]?.x+barW/2;
+                    ctx.beginPath();ctx.moveTo(x,y.top);ctx.lineTo(x,y.bottom);ctx.stroke();
+                    }
+                    prev=act;
+                });
+                ctx.restore();
+
+                /* top group labels */
+                ctx.save();ctx.textAlign='center';ctx.textBaseline='bottom';
+                ctx.fillStyle='black';ctx.font='bold 14px sans-serif';
+                let start=0,curr=labels[0]?.split(' – ')[0];
+                for(let i=1;i<=labels.length;i++){
+                    const next=labels[i]?.split(' – ')[0];
+                    if(next!==curr||i===labels.length){
+                    const mid=(meta.data[start].x+meta.data[i-1].x)/2;
+                    ctx.fillText(curr,mid,y.top-25);
+                    start=i;curr=next;
+                    }
+                }
+                ctx.restore();
+                }
+            },
+            /* ❹ NEW plugin draws ❗ markers above bars with comments */
+            {
+                id:'commentMarkers',
+                afterDatasetsDraw(chart){
+                const {ctx,scales:{y}}=chart;
+                const meta=chart.getDatasetMeta(1);
+                if(!meta.data.length) return;
+
+                ctx.save();
+                ctx.textAlign='center';ctx.textBaseline='bottom';
+                ctx.font='bold 18px sans-serif';
+                ctx.fillStyle='#d97706';   // orange
+
+                comments.forEach((txt,i)=>{
+                    if(!txt) return;         // skip empty comment slots
+                    const bar=meta.data[i];
+                    if(bar) ctx.fillText('❗',bar.x,y.top-4);   // draw just above y‑axis top
+                });
+                ctx.restore();
+                }
+            }
+            ]
+        });
+        } else {
+        console.warn('No chart data to display');
+        }
+
+        /* date‑formatter helper → "02‑Jan‑25" */
+        function fmtDDMonYY(ts){
+        const d=new Date(ts),
+                dd=String(d.getDate()).padStart(2,'0'),
+                mon=d.toLocaleString('en-GB',{month:'short'}),
+                yy=String(d.getFullYear()).slice(-2);
+        return `${dd}-${mon}-${yy}`;
+        }
+    </script>
+
+
+    <script>
+        $('#buyer_code').change(function () {
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_name',
+                    'buyer': $('#buyer_code').val()
+                }, success: (response) => {
+
+                    // console.log('response : ', response)
+
+                    let dropdown = $('#style_no')
+                    dropdown.empty()
+                    dropdown.append('<option value="">Select on option</option>');
+
+                    response.forEach(element => {
+                        dropdown.append(`<option value="${element.Style_No}">${element.Style_No}</option>`)
+                    });
+
+                    $('#img_src').attr('href', '' + response.Final_Garment_Pic)
+                    $('#image_final').attr('src', '' + response.Final_Garment_Pic)
+
+                }, error: (xhr, data, error) => {
+                    console.log('alert : ', error)
+                }
+            })
+        })
+
+        const GetImg = () => {
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_img',
+                    'style_no': $('#style_no').val()
+                }, success: (response) => {
+
+                    console.log('response : ', response)
+
+                    if (response && response.length > 0 ) {
+
+                        // document.getElementById('tna_code').innerText = response[0].Tna_code
+                        // document.getElementById('Order-Date').value = response[0].FILE_HANDOVER_DATE
+                        // document.getElementById('Ex-Factory').value = response[0].Ex_Factory_Date
+                        // document.getElementById('templates-days').value = response[0].TEMPLATE_DAYS + ' / ' + response[0].Plan_Days
+
+                        document.getElementById('tna_code').innerText = response[0].Tna_code;
+                        document.getElementById('Order-Date').value = toShortDate(response[0].FILE_HANDOVER_DATE);
+                        document.getElementById('Ex-Factory').value = toShortDate(response[0].Ex_Factory_Date);
+                        document.getElementById('templates-days').value = `${response[0].Plan_Days} / ${response[0].TEMPLATE_DAYS}`;
+
+                        let img_src = $('#img_src')
+                        img_src.removeClass('hidden').attr('href', '/media/' + response[0].Final_Garment_Pic)
+                        
+                        $('#image_final') .attr('src', '/media/' + response[0].Final_Garment_Pic)
+                    }
+                    let img_src = $('#img_src')
+                }, error: (xhr, data, error) => {
+                    console.log('alert : ', error)
+                }
+            })
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search)
+
+            const styleNo = params.get('style_no');
+            if (styleNo) {
+                GetImg()
+            }
+        }) 
+
+        const toShortDate = d => {
+            if (!d) return '';
+            const date  = new Date(d);                   // accepts ISO, “YYYY‑MM‑DD”, JS Date, etc.
+            if (isNaN(date)) return d;                  // fallback if parse fails
+
+            const day   = String(date.getDate()).padStart(2, '0');             // "01"
+            const month = date.toLocaleString('en-US', { month: 'short' });    // "Jan"
+            const year  = String(date.getFullYear()).slice(-2);                // "25"
+            return `${day}-${month}-${year}`;                                  // "01-Jan-25"
+        };
+
+    </script>
+</body>
+</html>

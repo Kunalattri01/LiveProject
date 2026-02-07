@@ -1,0 +1,138 @@
+{% extends './base/base-form-table-new.html' %}
+{% block Title %} fabric | Quality {% endblock Title %}
+{% block pageName %} Fabric_Quality {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<input type="text" class="hidden"  name="quality_code" value="{{request.GET.quality_code}}">
+<!-- TextField Starts -->
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="quality_name" class="form-labels">Quality Name :</label>
+  <input id="quality_name" type="text" value="{{selected_data.quality_name}}" name="quality_name"  placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="active" class="form-labels">Active :</label>
+  <select name="active" id="active" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="is_lining" class="form-labels">Lining :</label>
+  <select name="is_lining" id="is_lining" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.is_lining == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.is_lining == 0 %} selected {% endif %}>False</option> 
+  </select>
+</div>
+
+<!-- TextField Ends -->
+<!-- Select Ends Here -->
+</div>
+{% endblock bodyContent %}
+{% endif %}
+{% block thead %} 
+<tr>
+  <th>S No</th>
+  {% if 'M' in base_rights %}
+    <th>Quality Code</th>
+  {% endif %}
+  <th>Quality Name</th>
+  <th>Is Lining</th>
+  <th>Active</th>
+</tr>
+
+<tr>
+{% for row in search_indices %}
+  <th class="p-1">
+      <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+  </th>
+{% endfor %}
+
+{% if 'M' in base_rights %}
+  <th class="p-1">
+      <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+  </th>
+{% endif %}
+
+</tr>
+
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in fabric_quality_data %}
+<tr class="hover {% if request.GET.quality_code == row.quality_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+  <td>{{forloop.counter}}</td>
+  {% if 'M' in base_rights %}
+    <td><a href="/master/fabricQuality/?quality_code={{ row.quality_code }}" class="link link-primary">{{ row.quality_code }}</a></td>
+  {% endif %}
+  <td>{{ row.quality_name }}</td>
+  <td>{{ row.is_lining }}</td>
+  <!-- <td></td>
+  <td></td> -->
+  <td>{{ row.active }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+     
+{% block extraJs %}
+<script>
+  $('#form-save-btn').on('click',function(){
+      var QltyName = $("#quality_name").val()
+      var IsLining = $("#is_lining").val()
+      var active =$("#active").val()
+
+      if (QltyName && IsLining && active){
+        $('input[type="submit"]').trigger('click')
+      }else{
+        alert('Kindly fill data properly.')
+      }
+  })
+
+  document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+      if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+          event.preventDefault();
+      }
+  });
+
+  document.addEventListener('DOMContentLoaded',function() {
+    enableColumnSearch('example')
+    
+    let table = document.getElementById('inner_table_div')
+    table.classList.remove('max-h-[62vh]')
+    table.classList.add('max-h-[74vh]')
+  })
+
+
+    function enableColumnSearch(tableId) {
+
+      const table = document.getElementById(tableId);
+      const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+      const tbodyRows = table.querySelectorAll('tbody tr');
+
+      inputs.forEach((input, colIndex) => {
+          input.addEventListener('keyup', () => {
+              const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+              tbodyRows.forEach(row => {
+                  const cells = row.querySelectorAll('td');
+                  let show = true;
+
+                  filters.forEach((filter, i) => {
+                      const cellText = (cells[i]?.textContent || '').toLowerCase();
+                      if (filter && !cellText.includes(filter)) {
+                          show = false;
+                      }
+                  });
+
+                  row.style.display = show ? '' : 'none';
+              });
+          });
+      });
+    }
+
+</script>
+{% endblock extraJs %}

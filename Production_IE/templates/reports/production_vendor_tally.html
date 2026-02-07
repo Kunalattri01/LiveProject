@@ -1,0 +1,574 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Production | Vendor Tally</title>
+
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script src="{% static 'js/jquery.js' %}"></script>
+
+    <style>
+        .card {
+            background-color: oklch(86.805% 0.07222 294.523);
+            color: black;
+            padding: 0.6rem;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="p-2">
+        <h1 class="w-full p-1  bg-blue-200 font-bold text-center text-xl">
+            VENDOR TALLY SHEET
+        </h1>
+        <!-- <button type="button" class="bg-red-400 hover:bg-red-500 py-1 px-4 text-white rounded mt-2" onclick="printFullBody()">
+            PRINT
+        </button> -->
+    </div>
+
+    <form method="post" autocomplete="off" enctype="multipart/form-data">
+        {% csrf_token %}
+        <!-- input fields start -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border border-black mx-2">
+            <!-- Row 1 -->
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">STATUS :</span>
+                <select name="status" id="status" class="w-full rounded border-1 border-black border mx-1 p-0.5" onchange="BindStyle()">
+                    <option value="I" {% if request.GET.status == 'I' %} selected {% endif %}>Running</option>
+                    <option value="S" {% if request.GET.status == 'S' %} selected {% endif %}>Shipped</option>
+                    <!-- <option value="">All</option> -->
+                </select>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">STYLE <span class="font-extrabold text-red-600">*</span> :</span>
+                <select name="style_no" id="style_no" class="w-full rounded border-1 border-black border mx-1 p-0.5" onchange="BindOrder()">
+                    <option value="">Select an option</option>
+                </select>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">ORDER :</span>
+                <select name="order_no" id="order_no" class="w-full rounded border-1 border-black border mx-1 p-0.5" onchange="BindVendor()">
+                    <option value="">Select an option</option>
+                </select>
+            </div>
+
+            <!-- Row 2 -->
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">VENDOR :</span>
+                <select name="vendor_code" id="vendor_code" class="w-full rounded border-1 border-black border mx-1 p-0.5">
+                    <option value="">Select an option</option>
+                </select>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">PROCESS :</span>
+                <select name="process_code" id="process_code" class="w-full rounded border-1 border-black border mx-1 p-0.5">
+                    <option value="">Select an option</option>
+                </select>
+            </div>
+        </div>
+        <!-- input fields ends -->
+
+        <div class="p-2 gap-4 flex flex-wrap">
+            <button type="button" class="px-3 py-1 bg-blue-400 text-white rounded" id="go-btn"> Search </button>
+            <p class="pt-1 text-red-600 font-semibold text-sm">IMPORTANT * : KINDLY SELECT ALL THE SEARCH FILTER TO GET THE STYLE I/R SUMMARY</p>
+        </div>
+
+        <div class="max-w-full bg-white rounded-md mx-2 px-4 py-2 border-2 flex justify-between" id="multiple_tabs">
+
+            <!-- Tab Options -->
+            <div class="flex border-b pb-1">
+
+                <label class="flex items-center gap-2 px-4 py-0.5 border-b-2 border-blue-500 text-blue-600 font-bold hover:text-blue-600 text-xs cursor-pointer" id="first_label">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 7h4v4H7V7zm0 6h4v4H7v-4zm6-6h4v4h-4V7zm0 6h4v4h-4v-4z"/>
+                    </svg>
+                    Combined
+                </label>
+
+                <!-- hidden Starts  -->
+                <label class="flex items-center gap-2 px-4 py-0.5 text-gray-500 hover:text-blue-600 font-bold text-xs cursor-pointer hidden" id="second_label">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 17v-4h4v4H7zm0-6V7h4v4H7zm6 6v-8h4v8h-4z"/>
+                    </svg>
+                    Merchant
+                </label>
+
+                <label class="flex items-center gap-2 px-4 py-0.5 text-gray-500 hover:text-blue-600 font-bold text-xs cursor-pointer hidden" id="third_label">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 17v-4h4v4H7zm0-6V7h4v4H7zm6 6v-8h4v8h-4z"/>
+                    </svg>
+                    QA-Manager
+                </label>
+
+                <label class="flex items-center gap-2 px-4 py-0.5 text-gray-500 hover:text-blue-600 font-bold text-xs cursor-pointer hidden" id="fourth_label">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 17v-4h4v4H7zm0-6V7h4v4H7zm6 6v-8h4v8h-4z"/>
+                    </svg>
+                    QA-Tech
+                </label>
+                <!-- hidden Ends -->
+            </div>
+            <div>
+                <!-- <label onclick="exportExcel()" class="px-3 bg-blue-400 text-white hover:bg-blue-600 rounded py-1">Download Excel</label> -->
+                <a href="?style_no={{ request.GET.style_no }}&order_no={{ request.GET.order_no }}&vendor_code={{ request.GET.vendor_code }}&process_code={{ request.GET.process_code }}&export=xlsx"
+                        class="px-3 bg-blue-400 text-white hover:bg-blue-600 rounded py-1"> Download Excel </a>
+
+            </div>
+        </div>
+
+        <div id="Report" class="px-3">
+            <div class="py-1">
+                {% for vendor, processes in report_data.items %}
+                    <div class="w-full card p-2 text-black border border-black text-center underline">
+                        {{ vendor }}
+                    </div>
+                    {% for process_name, details in processes.items %}
+                        <div class="bg-yellow-200 w-full py-1 px-3 rounded font-semibold text-black mt-1 border border-black">
+                            {{ process_name }}
+                        </div>
+                        
+                        <div class="w-full py-1 flex flex-wrap md:flex-none">
+                            <div class="w-full md:w-1/2 p-1">
+                                <!--  ISSUE DATA TABLE -->
+                                <table class="w-full">
+                                    <thead class="bg-gray-200">
+                                        <tr>
+                                            <th class="border border-black w-72">Issue No</th>
+                                            <th class="border border-black w-72">Issue Date</th>
+                                            <th class="border border-black w-72">Qty</th>
+                                            <th class="border border-black w-72">Issue Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in details.issue_data %}
+                                            <tr>
+                                                <td class="border border-black px-2 text-center text-red-500 font-semibold">{{ item.Issue_No }}</td>
+                                                <td class="border border-black px-2 text-center">{{ item.Issue_Date|date:'d-M-y' }}</td>
+                                                <td class="border border-black px-2 text-center">{{ item.Issue_Qty }}</td>
+                                                <td class="border border-black px-2 text-center">{{ item.ISSUE_TYPE }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- RECEIVE DATA TABLE -->
+                            <div class="w-full md:w-1/2 p-1">
+                                <table class="w-full">
+                                    <thead class="bg-gray-200">
+                                        <tr>
+                                            <th class="border border-black w-72">Receive No</th>
+                                            <th class="border border-black w-72">Received against</th>
+                                            <th class="border border-black w-72">Receive Date</th>
+                                            <th class="border border-black w-72">Qty</th>
+                                            <th class="border border-black w-72">Receive Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in details.rcv_data %}
+                                            <tr>
+                                                <td class="border border-black px-2 text-center text-green-600 font-semibold">
+                                                    {{ item.Rcv_No|default_if_none:'' }}
+                                                </td>
+                                                <td class="border border-black px-2 text-center font-semibold">
+                                                    {{ item.Issue_No|default_if_none:'' }}
+                                                </td>
+                                                <td class="border border-black px-2 text-center">
+                                                    {{ item.Rcv_Date|date:'d-M-y' }}
+                                                </td>
+                                                <td class="border border-black px-2 text-center">
+                                                    {{ item.Rcv_Qty|default_if_none:'' }}
+                                                </td>
+                                                <td class="border border-black px-2 text-center">
+                                                    {{ item.Rcv_Type }}
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="5" class="font-semibold text-center p-1 border border-black">NO Receiving Yet</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% if summary_data %}
+                        <div class="w-full py-1">
+                            <h1 class="py-1 px-2 bg-red-100 font-semibold text-lg border border-black rounded mb-1">Summary Data</h1>
+                            <!--  ISSUE DATA TABLE -->
+                            <table class="w-full">
+                                <thead class="bg-gray-200">
+                                    <tr>
+                                        <th class="border border-black w-72">Fresh Issue</th>
+                                        <th class="border border-black w-72">Alter Issue</th>
+                                        <th class="border border-black w-72">Fresh Recieve</th>
+                                        <th class="border border-black w-72">Alter Recieve</th>
+                                        <th class="border border-black w-72">Rejected</th>
+                                        <th class="border border-black w-72">Return</th>
+                                        <th class="border border-black w-72">Balance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in summary_data %}
+                                        <tr>
+                                            <td class="border border-black px-2 text-center">{{ item.Fresh_Issues }}</td>
+                                            <td class="border border-black px-2 text-center">{{ item.Alter_Issues }}</td>
+                                            <td class="border border-black px-2 text-center">{{ item.Fresh_Rcv }}</td>
+                                            <td class="border border-black px-2 text-center">{{ item.Alter_Rcv }}</td>
+                                            <td class="border border-black px-2 text-center">{{ item.Rejected }}</td>
+                                            <td class="border border-black px-2 text-center">{{ item.Return }}</td>
+                                            <td class="border border-black px-2 text-center">{{ item.Balance }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+    </form>
+
+</body>
+
+<script>
+    // Report Showing labels 
+    const FirstTablelabel = document.getElementById('first_label')
+    const SecondTablelabel = document.getElementById('second_label')
+    const ThirdTablelabel = document.getElementById('third_label')
+    const FourthTablelabel = document.getElementById('fourth_label')
+
+    // ==================== [ FirstTablelabel ] =================
+    FirstTablelabel.addEventListener('click',function(){
+
+        FirstTablelabel.classList.remove('text-gray-600')
+        FirstTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+        
+        SecondTablelabel.classList.remove('text-blue-600', 'border-b-2', 'border-blue-500');
+        ThirdTablelabel.classList.remove('text-blue-600', 'border-b-2', 'border-blue-500');
+        FourthTablelabel.classList.remove('text-blue-600', 'border-b-2', 'border-blue-500');
+        
+        // const lastView = sessionStorage.getItem('sheet_view');
+
+        // if (lastView !== 'firstReport') {
+        //   const url = new URL(window.location);
+        //   url.searchParams.set('view', 'Report');
+        //   window.location = url.toString();
+        // }
+    })
+
+    SecondTablelabel.addEventListener('click',function(){
+
+        SecondTablelabel.classList.remove('text-gray-500')
+        SecondTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+        
+        FirstTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        ThirdTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        FourthTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        
+        // const lastView = sessionStorage.getItem('sheet_view');
+
+        // if (lastView !== 'secondReport') {
+        //   const url = new URL(window.location);
+        //   url.searchParams.set('view', 'Merchant');
+        //   window.location = url.toString();
+        // }
+
+    })
+
+    ThirdTablelabel.addEventListener('click',function(){
+
+        ThirdTablelabel.classList.remove('text-gray-500')
+        ThirdTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+
+        FirstTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        SecondTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        FourthTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+
+        // const lastView = sessionStorage.getItem('sheet_view');
+
+        // if (lastView !== 'thirdReport') {
+        //   const url = new URL(window.location);
+    
+        //   url.searchParams.set('view', 'QA-Manager');
+        //   window.location = url.toString();
+        // }
+    })
+
+    FourthTablelabel.addEventListener('click',function(){
+
+        FourthTablelabel.classList.remove('text-gray-500')
+        FourthTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+
+        FirstTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        SecondTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        ThirdTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+
+        // const lastView = sessionStorage.getItem('sheet_view');
+
+        // if (lastView !== 'fourthReport') {
+        //   const url = new URL(window.location);
+        //   url.searchParams.set('view', 'QA-Tech');
+        //   window.location = url.toString();
+        // }
+
+    })
+
+    const params = new URLSearchParams(window.location.search);
+
+    const status = params.get('status');
+    const styleNo = params.get('style_no');
+    const orderNo = params.get('order_no');
+    const vendorCode = params.get('vendor_code');
+    const processCode = params.get('process_code');
+
+    document.addEventListener('DOMContentLoaded',() => {
+        BindStyle()
+    })
+
+    const BindStyle = () => {
+
+        let Status = $('#status').val()
+
+        if (Status) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_Style',
+                    'Status' : Status,
+                }, success : (response) => {
+                    // console.log('response : ', response)
+                    let is_selected = false
+
+                    let StyleDropdown = $('#style_no')
+                    StyleDropdown.empty()
+                    StyleDropdown.append(`<option value=""> Select an option </option>`)
+
+                    if (response && response.length > 0 ) {
+                        response.forEach(element => {
+                            StyleDropdown.append(`<option value="${element['Style_No']}" ${styleNo == element['Style_No'] ? 'selected' : ''}> ${element['Style_No']} </option>`)
+                            is_selected = true
+                        });
+
+                        is_selected ? BindOrder() : ''
+                    }
+
+                }, error : () => {
+                    console.log('alert unable to fetch the data')
+                }
+            })
+        }
+    }
+
+    const BindOrder = () => {
+        let StyleNo = $('#style_no').val()
+        if (StyleNo) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_order',
+                    'StyleNo' : StyleNo,
+                }, success : (response) => {
+                    // console.log('response : ', response)
+                    let is_selected = false
+
+                    let OrderDropdown = $('#order_no')
+                    OrderDropdown.empty()
+                    OrderDropdown.append(`<option value=""> Select an option </option>`)
+
+                    if (response && response.length > 0 ) { 
+                        response.forEach(element => {
+                            OrderDropdown.append(`<option value="${element['Order_No']}" ${element['Order_No'] == orderNo || response.length == 1 ? 'selected' : ''}> ${element['Order_No']} </option>`)
+                            is_selected = true
+                        });
+                        is_selected ? BindVendor() : ''
+                    }
+
+                }, error : () => {
+                    console.log('alert unable to fetch the data')
+                }
+            })
+        }
+
+    }
+
+// Function to Bind the Vendor and Process in the Dropdown
+    const BindVendor = () => {
+        let StyleNo = $('#style_no').val()
+        let OrderNo = $('#order_no').val()
+
+        if (StyleNo && OrderNo) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_vend_pro',
+                    'StyleNo' : StyleNo,
+                    'OrderNo' : OrderNo,
+                }, success : (response) => {
+                    // console.log('response : ', response)
+
+                    let ProcessOptions = response['dropdown_process']
+                    let VendorOptions = response['dropdown_vendor']
+
+                    let VendorDropdown = $('#vendor_code')
+                    VendorDropdown.empty()
+                    VendorDropdown.append(`<option value=""> Select an option </option>`)
+
+                    VendorOptions.forEach(element => {
+                        VendorDropdown.append(`<option value="${element['Vendor_Code']}" ${element['Vendor_Code'] === vendorCode ? 'selected' : ''}> ${element['VENDOR_NAME']} </option>`)
+                    });
+
+                    let ProcessDropdown = $('#process_code')
+                    ProcessDropdown.empty()
+                    ProcessDropdown.append(`<option value=""> Select an option </option>`)
+
+                    ProcessOptions.forEach(element => {
+                        ProcessDropdown.append(`<option value="${element['Process_Id']}" ${element['Process_Id'] == processCode ? 'selected' : ''}> ${element['Process_Name']} </option>`)
+                    });
+
+                }, error : () => {
+                    console.log('alert unable to fetch the data')
+                }
+            })
+        }
+    }
+
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            window.location = ""+"?status="+$('#status').val()+'&style_no='+$('#style_no').val()+'&order_no='+$('#order_no').val()+'&vendor_code='+$('#vendor_code').val()+'&process_code='+$('#process_code').val()
+        })
+    })
+
+    $('#ans_save_btn').on('click',function(){
+        var ppm_code = $("#ppm_code").val()
+        var buyer_name = $("#buyer_name").val()
+        var style_no =$("#style_no").val()
+
+        if (ppm_code && buyer_name && style_no){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+    // document.addEventListener('DOMContentLoaded', function () {
+
+    //     // Check last active view from sessionStorage
+    //     const lastView = sessionStorage.getItem('sheet_view');
+
+    //     if (lastView === 'secondReport') {
+    //         SecondTablelabel.click()
+    //     }else if (lastView === 'thirdReport') {
+    //         ThirdTablelabel.click()
+    //     }else if (lastView === 'fourthReport') {
+    //         FourthTablelabel.click()
+    //     }
+
+    //     // When switching to list view (you can tie this to your List button)
+    //     FirstTablelabel.addEventListener('click', function () {
+    //         sessionStorage.setItem('sheet_view', 'firstReport');
+    //     });
+
+    //     // Optional: If switching back to month view
+    //     SecondTablelabel.addEventListener('click', function () {
+    //         sessionStorage.setItem('sheet_view', 'secondReport');
+    //     });
+    //     // When switching to list view (you can tie this to your List button)
+    //     ThirdTablelabel.addEventListener('click', function () {
+    //         sessionStorage.setItem('sheet_view', 'thirdReport');
+    //     });
+
+    //     // Optional: If switching back to month view
+    //     FourthTablelabel.addEventListener('click', function () {
+    //         sessionStorage.setItem('sheet_view', 'fourthReport');
+    //     });
+    // });
+
+
+    // function printFullBody() {
+    //         const originalContents = document.body.innerHTML;
+
+    //         // Clone the entire body to work on safely
+    //         const bodyClone = document.body.cloneNode(true);
+
+    //         // Remove all buttons from clone
+    //         bodyClone.querySelectorAll('button').forEach(btn => btn.remove());
+
+    //         // Remove element with id="multiple_tabs" from clone
+    //         const multipleTabs = bodyClone.querySelector('#multiple_tabs');
+    //         if (multipleTabs) multipleTabs.remove();
+
+    //         // Replace inputs with their values as plain text unless they have class 'hidden' or type hidden/password
+    //         bodyClone.querySelectorAll('input').forEach(input => {
+    //             if (
+    //                 input.classList.contains('hidden') || 
+    //                 input.type === 'hidden' || 
+    //                 input.type === 'password'
+    //             ) {
+    //                 // Remove hidden/password inputs completely
+    //                 input.remove();
+    //             } else {
+    //                 // Replace visible inputs with their current value as text node
+    //                 const textNode = document.createTextNode(input.value);
+    //                 input.parentNode.replaceChild(textNode, input);
+    //             }
+    //         });
+
+    //         // Replace body content with cloned content (cleaned)
+    //         document.body.innerHTML = bodyClone.innerHTML;
+
+    //         // Inject print styles for scaling and margins
+    //         const styleEl = document.createElement('style');
+    //         styleEl.textContent = `
+    //             @media print {
+    //                 @page {
+    //                     margin: 0.5cm;
+    //                     size: auto;
+    //                 }
+    //                 th {
+    //                     font-size: 13px;
+    //                 }
+    //                 td {
+    //                     font-size: 12px;
+    //                 }
+    //                 td:nth-child(2) {
+    //                     min-width: 200px; /* Adjust as needed */
+    //                 }
+    //                 body {
+    //                     margin: 0;
+    //                     height: 100vh;
+    //                     transform: scale(0.95);
+    //                     transform-origin: top left;
+    //                 }
+    //             }
+    //         `;
+    //         document.head.appendChild(styleEl);
+
+    //         setTimeout(() => {
+    //             window.print();
+
+    //             // Restore original page content after print
+    //             document.body.innerHTML = originalContents;
+
+    //             // Reload page to restore event handlers and scripts
+    //             location.reload();
+    //         }, 100);
+    //     }
+
+    // document.querySelectorAll('.ckeditor').forEach(textarea => {
+    //     ClassicEditor
+    //         .create(textarea)
+    //         .catch(error => {
+    //             console.error(error);
+    //         });
+    // });
+</script>
+</html>

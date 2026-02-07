@@ -1,0 +1,707 @@
+{% extends './base/base-form-table-new.html' %}
+{% block Title %} TNA | Trims TNA {% endblock Title %}
+{% block pageName %} Trims TNA {% endblock pageName %}
+
+{% block bodyContent %}
+<style>
+    .disabled-row {
+        pointer-events: none;
+        opacity: 0.6;
+    }
+</style>
+
+<input type="number" class="hidden" id="counter" name="counter">
+<input type="number" class="hidden" id="itemNum" name="itemNum">
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="buyer" class="form-labels">Buyer Name :</label>
+    <select id="buyer" name="buyer" class="form-input select-2" onchange="bind_style()">
+    <option value="">Select an option</option>
+    {% for row in dropdown_buyer %}
+        <option value="{{ row.apps_buyer_code }}" {% if request.GET.buyer == row.apps_buyer_code %} selected {% endif %}>{{ row.buyer_name }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="style_no" class="form-labels">Style No :</label>
+    <select id="style_no" name="style_no" class="form-input select-2" onchange="bind_order()">
+    <option value="">Select an option</option>
+    {% for row in dropdown_styleNo %}
+        <option value="{{ row.STYLE_NO }}" {% if request.GET.style_no == row.STYLE_NO %} selected {% endif %}>{{ row.STYLE_NO }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="order_no" class="form-labels">Order No :</label>
+    <select id="order_no" name="order_no" class="form-input select-2" onchange="InputData()">
+    <option value="">Select an option</option>
+    {% for row in dropdown_OrderNo %}
+        <option value="{{ row.ORDER_NO }}" {% if request.GET.order_no == row.ORDER_NO %} selected {% endif %}>{{ row.ORDER_NO }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="order_date" class="form-labels">Order Apps Entry Date :</label>
+    <input id="order_date" type="date" name="order_date" min="minDate" placeholder="Type here" class="form-input w-full" readonly/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="pcd_date" class="form-labels">PCD Date :</label>
+    <input id="pcd_date" type="date" name="pcd_date" min="minDate" placeholder="Type here" class="form-input w-full" readonly/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="delivery_date" class="form-labels">Delivery Date :</label>
+    <input id="delivery_date" type="date" name="delivery_date" min="minDate" placeholder="Type here" class="form-input w-full" readonly/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="order_qty" class="form-labels">Order Qty (Pcs) :</label>
+    <input id="order_qty" type="number" name="order_qty"  placeholder="Type here" class="form-input w-full" min="0" readonly/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="extra_percentage" class="form-labels">Order Ex % :</label>
+    <input id="extra_percentage" type="number" name="extra_percentage"  placeholder="Type here" class="form-input w-full" min="0" step="0.01" readonly/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="extra_qty" class="form-labels">Order Ex Qty :</label>
+    <input id="extra_qty" type="number" name="extra_qty"  placeholder="Type here" class="form-input w-full" min="0" step="0.01" readonly/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="trims_type" class="form-labels">Trims Type :</label>
+    <select id="trims_type" name="trims_type" class="form-input select-2">
+        <option value="">Select an option</option>
+    </select>
+</div>
+
+<div class="flex items-end mb-1 justify-center ml-1">
+    <label class="btn btn-info btn-xs px-6 py-0 my-0 text-white text-sm" onclick="fetchData();">show</label>
+    <label id="print-button" class="btn bg-green-600 hover:bg-green-700 btn-xs px-6 py-0 my-0 text-white text-sm ml-2" onclick="printFilteredTable()">Print</label>
+    <!-- Hidden print container -->
+    <div id="print-container" style="display:none;"></div>
+    <!-- <label class="btn btn-info btn-xs px-6 py-0 my-0 text-white text-sm" onclick="savePlanningData()">test</label> -->
+</div>
+
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const params = new URLSearchParams(window.location.search);
+
+        const buyer = params.get('buyer');
+        const style = params.get('style');
+        const order = params.get('Order');
+
+        // Set the buyer dropdown value if present
+        if (buyer) {
+            $('#buyer').val(buyer).trigger('change');
+
+            setTimeout(function () {
+                if (style) {
+                    $('#style_no').val(style).trigger('change');
+
+                    setTimeout(function () {
+                        if (order) {
+                            $('#order_no').val(order).trigger('change');
+                        }
+                    }, 1000);
+                }
+            }, 500);
+        }
+    });
+
+
+    function bind_style () {
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'get_style',
+                'buyer': $('#buyer').val(),
+            },success: function(response) {
+
+                let dropdown = $('#style_no')
+                dropdown.empty()
+                dropdown.append('<option value="">Select an option</option>');
+
+                response.forEach(function(item) {
+                    dropdown.append(
+                        `<option value="${item.STYLE_NO}">${item.STYLE_NO}</option>`
+                    );
+                });
+            },error: function(xhr, status, error){
+                console.error("AJAX request failed:", error);
+            }
+        })
+    }
+
+
+    function bind_order () {
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'get_order',
+                'buyer': $('#buyer').val(),
+                'style': $('#style_no').val()
+            },success: function(response) {
+
+                let dropdown = $('#order_no')
+                dropdown.empty()
+                dropdown.append('<option value="">Select an option</option>');
+
+                response.forEach(function(item) {
+                    dropdown.append(
+                        `<option value="${item.ORDER_NO}">${item.ORDER_NO}</option>`
+                    );
+                });
+            },error: function(xhr, status, error){
+                console.error("AJAX request failed:", error);
+            }
+        })
+    }
+
+    function InputData(){
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_inputData',
+                'orderNo': $('#order_no').val(),
+                'buyerName': $('#buyer').val(),
+                'StyleNo': $('#style_no').val()
+            },success: function(result){
+
+                let response = result.InputData
+                let dropdown_options = result.dropdown_trims
+
+                if( response && response.length > 0 ){
+                    
+                    // adding values to the inputs 
+                    var data = response[0]
+                    $('#order_date').val(data.ORDER_DATE.split("T")[0])
+                    $('#delivery_date').val(data.DELIVERY_DATE.split("T")[0])
+                    $('#extra_percentage').val(parseFloat(data.EXCESS_PER).toFixed(2))
+                    $('#order_qty').val(data.ORDER_QUANTITY)
+                    $('#extra_qty').val(data.ADJUSTED_QTY)
+                    
+                    // Calculate PCD date by adding 20 days to order date
+                    var pcdDate = new Date(data.ORDER_DATE);
+                    pcdDate.setDate(pcdDate.getDate() + 20);
+                    let pcdFormattedDateForInput = pcdDate.toISOString().split('T')[0]; // Convert to YYYY-MM-DD format
+                    $('#pcd_date').val(pcdFormattedDateForInput)
+
+
+                    // adding option in trims type dropdown
+
+                    const params = new URLSearchParams(window.location.search);
+                    const item_group = params.get('item_group');
+
+
+                    let dropdown = $('#trims_type')
+                    dropdown.empty()
+                    dropdown.append('<option value=""> Select an option </option>')
+
+                    dropdown_options.forEach(element => {
+                        dropdown.append(`<option value="${element.ITEM_GROUP}">${element.ITEM_GROUP}</option>`)
+                    });
+
+                    if (item_group) {
+                        $('#trims_type').val(item_group).trigger('change')
+                    }
+
+                }
+            },error: function(xhr, status, error){
+                console.error("AJAX request failed:", error);
+            }
+        })
+    }
+    
+
+    // ================================== [ Fetched Main Grid Record's Thead ] ===============================
+    function fetchData() {
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_planning',
+                'orderNo': $('#order_no').val(),
+                'buyerName': $('#buyer').val(),
+                'StyleNo': $('#style_no').val(),
+                'TrimsType': $('#trims_type').val(),
+            },
+            success: function(response) {
+
+                console.log('response : ', response)
+
+                var thead_data = []
+                data = response.data;
+                if (!data || data.length === 0) {
+                    return;
+                }   
+
+                let order_date = $('#order_date').val()
+                let delivery_date = $('#delivery_date').val()
+
+                const orderDate = new Date(order_date);
+                const deliveryDate = new Date(delivery_date);
+
+                // Generate the rows for item codes, required qty, planned qty, and headers
+                const tr_items = `
+                    <tr><th></th>
+                    ${data.map((item, i) => {
+                        return `
+                            <th colspan="2">
+                                <label for="item_code_${i}">
+                                    <input type="checkbox" id="item_code_${i}" name="item_code_${i}" value='${item.ITEM_CODE}' onchange="toggleInputs(${i}, this); CummTotal()">
+                                    ${item.ITEM_CODE}
+                                </label>
+                            </th>
+                        `;
+                    }).join('')}
+                </tr>`;
+
+                const itemNum = data.length;
+                $('#itemNum').val(itemNum); // Update the itemNum input field with the count
+
+                // $('#yourTableBody').append(tr_items);
+
+                const tr_required_qty = `
+                    <tr><th>Required Qty</th>
+                    ${data.map((item, i) => `
+                        <th colspan="2" class="text-red-500 required-qty" id="required_qty_${i}">${item.REQ_QTY}</th>
+                    `).join('')}
+                </tr> `;
+
+                const tr_quantity = `
+                    <tr><th>Planned Qty</th>
+                    ${data.map((item, i) => `
+                        <th colspan="2" class="text-violet-500 planned-qty" id="planned_qty_${i}">0</th>
+                    `).join('')}
+                    </tr>`;
+
+                const tr_heading = `
+                    <tr><th>Date</th>
+                    ${data.map(() => `
+                        <th>Plan Qty (Day)</th>
+                        <th>Plan Qty (CUMM)</th>
+                    `).join('')}
+                    </tr>`;
+
+                const tbody_content = generateTbodyContent(orderDate, deliveryDate, response);
+
+                $("thead").html(tr_items + tr_required_qty + tr_quantity + tr_heading);
+                $("tbody").html(tbody_content);
+
+                const itemNo = $('#itemNum').val();
+                for (let i = 0; i < itemNo; i++) {
+                    calculateColumnSum(i);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error("AJAX request failed:", error);
+            }
+        });
+    }
+
+
+    // ======================================== [ To Fetch The Grid's Tbody IMPORTANT ] =============================================
+    function generateTbodyContent(orderDate, deliveryDate, response) {
+
+        let tbody_content = '';
+        let counter = 0;
+        let date_list = [];
+
+        let currentDate = new Date().toISOString().split('T')[0];
+        let HolidayDates = response.holiday_dates || []
+        
+        // Generate date range once
+        for (let d = new Date(orderDate); d <= deliveryDate; d.setDate(d.getDate() + 1)) {
+            
+            let day = d.getDate().toString().padStart(2, '0');
+            let month = d.toLocaleString('en-US', { month: 'short' });
+            let year = d.getFullYear().toString().slice(-2);
+            let formattedDate = `${day}-${month}-${year}`; // Consistent format for date display
+            let formattedDateForComparison = d.toISOString().split('T')[0]; // YYYY-MM-DD for comparison
+
+            let isSunday = d.getDay() === 0;
+            let isholiday = HolidayDates.includes(formattedDateForComparison)
+
+            date_list.push({
+                'plan_date': formattedDateForComparison,
+                'display_date': formattedDate,
+                'isSunday': isSunday,
+                'isholiday': isholiday,
+                'item_codes': [] // Array to hold plan_qty for each item
+            });
+        }
+
+        // Update date_list with saved_data by matching dates and item codes
+        let saved_data = response.saved_data;
+        saved_data.forEach(savedEntry => {
+            date_list.forEach(dateEntry => {
+                if (savedEntry.plan_date === dateEntry.plan_date) {
+                    dateEntry.item_codes.push({
+                        'item_code': savedEntry.item_code,
+                        'plan_qty': savedEntry.plan_qty
+                    });
+                }
+            });
+        });
+
+        // Generate tbody_content from the updated date_list
+        date_list.forEach((dateEntry, index) => {
+            counter++;
+
+            // Check if the date is less than the current date
+            let isPastDate = dateEntry.plan_date < currentDate;
+
+            tbody_content += `
+                <tr ${dateEntry.isSunday || dateEntry.isholiday ? 'class="disabled-row !bg-gray-400"' : ''}>
+                    <td>
+                        <input type="date" name="plan_date_${index}" id="plan_date_${index}" value="${dateEntry.plan_date}" class="hidden" ${dateEntry.isSunday ? 'disabled' : ''}>
+                        ${dateEntry.display_date}
+                    </td>`;
+
+            // Loop through each item in response.data and display plan_qty
+            response.data.forEach((item, i) => {
+                let plan_qty = dateEntry.item_codes.find(entry => entry.item_code === item.ITEM_CODE)?.plan_qty || 0;
+                let isDisabled = dateEntry.isSunday || isPastDate || dateEntry.isholiday   ? 'disabled' : '';
+
+                tbody_content += `
+                    <td>
+                        <input type="number" name="plan_qty_${i}_${index}" id="plan_qty_${i}_${index}" placeholder="Day Qty" class="w-full input input-bordered input-xs plan-qty-${i}" oninput="calculateColumnSum(${i}); CummTotal()" value="${plan_qty}" step="0.01" disabled>
+                    </td>
+                    <td>
+                        <input type="number" name="plan_cumm_${i}_${index}" id="plan_cumm_${i}_${index}" placeholder="CUMM Qty" class="w-full input input-bordered input-xs cum-qty-${i}" readonly disabled>
+                    </td>`;
+            });
+            tbody_content += `</tr>`;
+
+            setTimeout(function() {
+                CummTotal()
+            }, 200);
+        });
+
+        $('#counter').val(counter);
+
+        return tbody_content;
+    }
+
+    // ------------------------ [ Cumm Total ] -----------------------------------
+    function CummTotal(){
+        var counter = $('#counter').val()
+        var item_num = $('#itemNum').val()
+
+        for(let i = 0; i < item_num; i++){
+
+            var item_code = $(`#item_code_${i}`).is(':checked');
+
+            if (item_code == true || item_code == false){
+                var cumulative_total = 0
+
+                for(j = 0; j < counter; j++){
+
+                    var plan_value = $(`#plan_qty_${i}_${j}`).val()
+                    plan_value = parseFloat(plan_value)
+
+                    cumulative_total += plan_value
+                    $(`#plan_cumm_${i}_${j}`).val(cumulative_total.toFixed(2))
+                }
+            }
+        }
+    }
+
+
+    //  --------------------------------------------- [ toggle column enable/disable ] ------------------------------------
+    function toggleInputs(index, checkbox) {
+
+        var counter = $('#counter').val();
+        var currentDate = new Date();
+        currentDate.setHours(0, 0, 0, 0);
+
+        for (let i = 0; i < counter; i++) {
+            // Get the plan day for the current row
+            var plan_Day = $(`#plan_date_${i}`).val();
+
+            if (plan_Day) {
+                // Parse plan_Day to a date object
+                var dateObj = new Date(plan_Day);
+
+                // Check if it's Sunday or the plan_date is less than the current date
+                var isSunday = dateObj.getDay() === 0;
+                var isPastDate = dateObj < currentDate;
+
+                // Get all inputs for the current index and row
+                var planQtyInput = $(`#plan_qty_${index}_${i}`);
+                var cumQtyInput = $(`#plan_cumm_${index}_${i}`);
+
+                if (checkbox.checked && !isSunday && !isPastDate) {
+                    // Enable inputs if the checkbox is checked, it's not Sunday, and the plan_date is not in the past
+                    planQtyInput.prop('disabled', false);
+                    cumQtyInput.prop('disabled', false);
+                } else {
+                    // Disable inputs if the checkbox is unchecked, it's Sunday, or the plan_date is in the past
+                    planQtyInput.prop('disabled', true);
+                    cumQtyInput.prop('disabled', true);
+                }
+            }
+        }
+    }
+    
+
+    function calculateColumnSum(itemIndex) {
+
+        var totalSum = 0;
+        var hasAlert = false;
+
+        // Loop through all "Plan Qty (Day)" input fields for a specific item
+        $(`input[name^='plan_qty_${itemIndex}']`).each(function() {
+            var dayQty = parseFloat($(this).val()) || 0;
+            totalSum += dayQty; // Add to the total sum for this item
+        });
+
+        var requiredQty = parseFloat($(`#required_qty_${itemIndex}`).text()); // Get the required quantity
+
+        totalSum = totalSum.toFixed(2); // Fix the total sum to two decimal places
+
+        // Update the displayed planned quantity
+        document.getElementById(`planned_qty_${itemIndex}`).textContent = totalSum;
+
+        // If the total sum exceeds the required quantity, remove the last digit from the last input field
+        if (totalSum > requiredQty) {
+            hasAlert = true;
+
+            // Find the last input field for the specific item
+            var lastInput = $(`input[name^='plan_qty_${itemIndex}']`).last();
+
+            // Get the current value and remove the last digit
+            var lastValue = lastInput.val();
+            if (lastValue.length > 0) {
+                lastInput.val(lastValue.slice(0, -1)); // Remove the last character
+            }
+
+            // Show an alert
+            alert(`Planned Qty for Item ${itemIndex + 1} Exceeds the Required Qty. Last digit removed.`);
+        }
+
+        return hasAlert;
+    }
+
+    $(document).on('keydown', function(event) {
+        if (event.key === 'Enter') {
+            event.preventDefault()
+        }
+    })
+
+
+    $('#form-save-btn').on('click', function() {
+
+        var buyer = $("#buyer").val();
+        var order = $("#order_no").val();
+        var styleno = $("#style_no").val();
+        
+        if (buyer && styleno && order) {
+            let alertTriggered = false;
+
+            // Loop through each required quantity
+            $('.required-qty').each(function(index) {
+
+                const requiredQty = parseInt($(this).text());
+                const plannedQty = parseInt($(`#planned_qty_${index}`).text());
+                const itemCheckbox = $(`#item_code_${index}`).is(':checked'); // Select the item_code checkbox for this index
+
+                // Check if the item code checkbox is checked before comparing quantities
+                if (itemCheckbox == true || itemCheckbox == false) {
+
+                    if (requiredQty > plannedQty) {
+                        alert(`Required quantity for item ${index + 1} is less than the planned quantity.`);
+                        alertTriggered = true;
+                        return false; // Exit loop on first mismatch
+
+                    } else if (requiredQty < plannedQty) {
+                        alert(`Required quantity for item ${index + 1} is greater than the planned quantity.`);
+                        alertTriggered = true;
+                        return false; // Exit loop on first mismatch
+                    }
+                }
+            });
+
+            // If no alerts were triggered, proceed with form submission
+            if (!alertTriggered) {
+                $('input[type="submit"]').trigger('click');
+                savePlanningData();
+            }
+        } else {
+            alert('Kindly fill data properly.');
+        }
+    });
+
+
+    function savePlanningData() {
+
+        const dataToSave = [];
+        const counter = parseInt($('#counter').val());  // Get the counter value
+
+        for (let i = 0; i < counter; i++) {
+
+            // Check if the checkbox for this item is selected
+            let item_code = $(`#item_code_${i}`).val();
+            let plan_date = $(`#plan_date_${i}`).val();
+            let plan_qty = $(`input[name="plan_qty_${i}_${i}"]`).val();
+
+            // Only proceed if the checkbox is checked and plan_qty is valid
+            if (item_code && plan_qty && parseInt(plan_qty) > 0) {
+                dataToSave.push({
+                    [`item_code[${i}]`]: item_code,
+                    [`plan_date[${i}]`]: plan_date,
+                    [`plan_qty[${i}]`]: plan_qty
+                });
+            }
+        }
+
+        // Convert the dataToSave array into an object structure for form submission
+        const formData = {};
+        dataToSave.forEach(item => {
+            Object.assign(formData, item);
+        });
+
+        // Send data using AJAX as form data
+        $.ajax({
+            url: '',  // Update with your actual backend URL
+            type: 'POST',
+            data: $.param(formData),  // Serialize formData for form submission
+            success: function(response) {
+                console.log("Data saved successfully:", response);
+            },
+            error: function(xhr, status, error) {
+                console.error("Error saving data:", error);
+            }
+        });
+    }
+
+
+
+    function printFilteredTable() {
+        const originalTable = document.querySelector("table");
+        const printContainer = document.getElementById("print-container");
+
+        // Clone the original table
+        const clonedTable = originalTable.cloneNode(true);
+
+        // Extract info values
+        const styleNo = document.querySelector("#style_no") ? document.querySelector("#style_no").value : "N/A";
+        const orderNo = document.querySelector("#order_no") ? document.querySelector("#order_no").value : "N/A";
+        const buyer = document.querySelector("#buyer") ? document.querySelector("#buyer").value : "N/A";
+
+        // Create a header
+        const headerDiv = document.createElement("div");
+        headerDiv.className = "header-info";
+        headerDiv.innerHTML = `
+            <h2 style="text-align: center; margin-bottom: 10px;">Trims TNA</h2>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 10px;">
+                <p><strong>Style No:</strong> ${styleNo}</p>
+                <p><strong>Order No:</strong> ${orderNo}</p>
+                <p><strong>Buyer:</strong> ${buyer}</p>
+            </div>
+        `;
+
+        // Filter out rows where all plan_qty inputs are <= 0
+        const rows = clonedTable.querySelectorAll("tbody tr");
+        rows.forEach(row => {
+            const planQtyInputs = row.querySelectorAll("input[type='number'][id^='plan_qty_']");
+            const planDateInput = row.querySelector("input[type='date']");
+            const cummTotalInputs = row.querySelectorAll("input[type='number'][id^='plan_cumm_']");
+
+            let hasValidPlanQty = false;
+
+            // Replace plan_qty inputs
+            planQtyInputs.forEach(input => {
+                const cell = input.parentElement;
+                const value = parseFloat(input.value);
+                if (value > 0) {
+                    hasValidPlanQty = true;
+                    cell.textContent = value;
+                } else {
+                    cell.innerHTML = "";
+                }
+            });
+
+            // Replace cumm_total inputs
+            cummTotalInputs.forEach(input => {
+                const cell = input.parentElement;
+                cell.textContent = input.value;
+            });
+
+            // Remove date input from print
+            if (planDateInput) {
+                planDateInput.parentElement.textContent = planDateInput.value || "";
+            }
+
+            // Remove rows with no valid plan_qty
+            if (!hasValidPlanQty) {
+                row.remove();
+            }
+        });
+
+        // Clear and prepare print container
+        printContainer.innerHTML = "";
+        printContainer.appendChild(headerDiv);
+        printContainer.appendChild(clonedTable);
+        printContainer.style.display = "block";
+
+        // Open print window
+        const printWindow = window.open("", "_blank");
+        printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Fabric TNA Flow</title>
+                    <style>
+                        body {
+                            font-family: Arial, sans-serif;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin-top: 10px;
+                        }
+                        th, td {
+                            border: 1px solid #000;
+                            padding: 6px;
+                            text-align: center;
+                        }
+                        th {
+                            background-color: #f0f0f0;
+                        }
+                        input[type="checkbox"],
+                        input[type="number"],
+                        input[type="text"],
+                        input[type="date"] {
+                            display: none;
+                        }
+                        .header-info p {
+                            margin: 0;
+                            padding: 0;
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${printContainer.innerHTML}
+                </body>
+            </html>
+        `);
+
+        printWindow.document.close();
+        printWindow.print();
+        printWindow.close();
+
+        // Hide the container after printing
+        printContainer.style.display = "none";
+    }
+
+</script>
+{% endblock extraJs %}

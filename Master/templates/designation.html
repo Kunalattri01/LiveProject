@@ -1,0 +1,69 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Designation {% endblock Title %}
+{% block pageName %} Designation {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<input type="text" class="hidden" name="desg_code" value="{{request.GET.desg_code}}">
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="desg_name" class="form-labels">Designation :</label>
+    <input id="desg_name" type="text" value="{{selected_data.desg_name}}" name="desg_name"  placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="active" class="form-labels">Active :</label>
+  <select name="active" id="active" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+    <!-- <option value="WY">Wadughi;udhg;adihgadyoming</option> -->
+    <!-- Add more options as needed -->
+  </select>
+</div>
+{% endblock %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <!-- <th scope="col" class="border-b-2 px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID </th> -->
+  <th>Designation Code</th>
+  <th>Designation Name</th>
+  <th>active</th>
+  <!-- <th>Created at</th>
+  <th>Created by</th>
+  <th>Modified by</th>
+  <th>Modified at</th> -->
+  <!-- <th scope="col" class="border-b-2 px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Apps Buyer Code</th> -->
+</tr>
+{% endblock thead %}
+{% block tbody %}
+{% for row in desg_data %}
+<tr class="hover {% if request.GET.desg_code == row.desg_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+  <td><a href="/master/designation/?desg_code={{ row.desg_code }}" class="link link-primary">{{ row.desg_code }}</a></td>
+  <td>{{ row.desg_name }}</td>
+  <td>{{ row.active }}</td>
+  <!-- <td>{{ row.certificate_type}}</td> -->
+  <!-- <td>{{ row.created_by.emp_name }}</td>
+  <td>{{ row.created_at }}</td>
+  <td>{{ row.modified_by.emp_name }}</td>
+  <td>{{ row.modified_at }}</td> -->
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+      $('#form-save-btn').on('click',function(){
+            var desg = $("#desg_name").val()
+            var active =$("#active").val()
+
+            if (desg && active){
+              $('input[type="submit"]').trigger('click')
+            }else{
+              alert('Kindly fill data properly.')
+            }
+      })
+</script>
+
+{% endblock extraJs %}

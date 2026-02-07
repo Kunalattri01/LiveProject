@@ -1,0 +1,416 @@
+{% load static %}
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Production Tna Print</title>
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script src="{% static 'js/jquery.js' %}"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <div class="bg-white shadow-md p-3 rounded-lg m-6" id="tab2">
+        <div class="flex justify-between items-center">
+            <div>
+                <span class="text-lg font-bold">Style No:</span>
+                <span class="text-lg font-medium text-gray-700">{{Style}}</span>
+            </div>
+            <div>
+                <span class="text-lg font-bold">Order No:</span>
+                <span class="text-lg font-medium text-gray-700"> {{Order}} </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Title Section -->
+    <div class="flex justify-between items-center bg-white shadow p-3 rounded-lg mx-6">
+        <h1 class="text-xl font-bold text-gray-800">Production Plan Data</h1>
+        <button class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 shadow-md focus:outline-none" onclick="printTables()">
+            Print
+        </button>
+    </div>
+
+    <!-- Table Section -->
+    <div class="overflow-x-auto mx-6 mt-6 bg-white shadow-md rounded-lg" id="table1">
+        <table class="table-auto w-full text-left border-collapse">
+            <thead class="bg-gray-100 border-b border-gray-300">
+                <tr>
+                    <th class="p-3 font-bold text-gray-700">STYLE NO : <span class="text-lg font-medium text-gray-700"> {{Style}} </span></th>
+                    <th class="p-3 font-bold text-gray-700">PLAN ON : <span class="text-lg font-medium text-gray-700"> {{plan_on|date:'d-M-y'}} </span></th>
+                    <th class="font-bold text-gray-700" colspan="2">ORDER NO : <span class="text-lg font-medium text-gray-700"> {{Order}} </span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="p-3 text-sm text-gray-800">
+                        <span class="font-bold text-gray-700 text-lg"> BUYER NAME : </span> 
+                        <span class="font-bold text-gray-700 text-lg"> {{ buyer_name.0.buyer_name }} </span>
+                    </td>
+                    <td>
+                        <span class="font-bold text-gray-700 text-lg"> DELIVERY DATE : </span> 
+                        <span class="font-bold text-gray-700 text-lg"> {{ delv_date.0.Delv_Date|date:'d-M-y' }} </span>
+                    </td>
+                    <td>
+                        <span class="font-bold text-gray-700 text-lg"> HANDOVER DATE : </span> 
+                        <span class="font-bold text-gray-700 text-lg"> {{ delv_date.0.Handover_Date|date:'d-M-y' }} </span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="overflow-x-auto mx-6 mt-6 bg-white shadow-md rounded" id="table2">
+        <div class="p-1 bg-gray-200 font-bold text-center border border-gray-400 underline heading-div">
+            SUMMARY
+        </div>
+        <table class="table-auto w-full text-left border-collapse">
+            <thead class="bg-gray-100 border-b border-gray-300">
+                <tr class="bg-gray-200">
+                    <th class="font-bold text-gray-700 text-lg border border-black px-2">Process</th>
+                    <th class="font-bold text-gray-700 text-lg border border-black px-2">Start Date</th>
+                    <th class="font-bold text-gray-700 text-lg border border-black px-2">End Date</th>
+                    <th class="font-bold text-gray-700 text-lg border border-black px-2">Till Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in process_duration %}
+                    <tr>
+                        <td class="font-medium text-gray-700 text-lg border border-black px-2">{{ row.Process_Name }}</td>
+                        <td class="font-medium text-gray-700 text-lg border border-black px-2">{{ row.START_DATE|date:'d-M-y' }}</td>
+                        <td class="font-medium text-gray-700 text-lg border border-black px-2">{{ row.END_DATE|date:'d-M-y' }}</td>
+                        <td class="font-medium text-gray-700 text-lg border border-black px-2">{{ row.Till_Now|indian_format|default:'0' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Table Section -->
+    <div class="overflow-x-auto mx-6 mt-6 bg-white shadow-md rounded mb-4" id="table3">
+        <div class="p-1 bg-gray-200 font-bold text-center border border-gray-400 underline heading-div">
+            FLOW
+        </div>
+
+        <table class="table-auto w-full text-left border border-black border-collapse ">
+            <thead class="bg-gray-200 text-gray-800 text-center">
+                <tr>
+                    <th class="p-1 font-semibold border border-gray-400">Process</th>
+                    <th class="p-1 font-semibold border border-gray-400">Plan Date</th>
+                    <th class="p-1 font-semibold border border-gray-400">Plan (Today)</th>
+                    <th class="p-1 font-semibold border border-gray-400">Plan (Cumm)</th>
+                    <th class="p-1 font-semibold border border-gray-400">Actual (Today)</th>
+                    <th class="p-1 font-semibold border border-gray-400">Actual (Cumm)</th>
+                    <th class="p-1 font-semibold border border-gray-400">Variance (Cumm)</th>
+                    <th class="p-1 font-semibold border border-gray-400">Filter Color</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% comment %}
+                    {% for row in finaldata %}
+                    <tr class="hover:bg-gray-100">
+                        <!-- Fabric Info -->
+                        <td class="p-2 text-sm text-gray-800 border border-gray-300 " rowspan="{{ row.details|length|default:1 }}">
+                            <div class="text-gray-700 font-bold">{{ row.Process }}</div>
+                        </td>
+        
+                        <!-- Plans -->
+                        {% for plan in row.details %}
+                            {% if not forloop.first %}
+                                <tr class="hover:bg-gray-100">
+                            {% endif %}
+                            <td class="text-sm text-gray-700 p-1 border border-gray-300 text-center">
+                                {% if plan.Plan_Date %}
+                                    {{ plan.Plan_Date|date:'d-M-y' }}
+                                {% endif %}
+                            </td>
+                            <td class="text-sm p-1 border border-gray-300 text-center"> {{ plan.Plan_Qty|default:0|format_number }} </td>
+                            <td class="text-sm p-1 border border-gray-300 text-center"> {{ plan.Plan_Cumm|default:0|format_number }} </td>
+                            <td class="text-sm p-1 border border-gray-300 text-center"> {{ plan.Actual_Qty|default:0|format_number }} </td>
+                            <td class="text-sm p-1 border border-gray-300 text-center"> {{ plan.Actual_Cumm|default:0|format_number }} </td>
+                            <td class="text-sm p-1 border border-gray-300 text-center font-bold
+                                    {% if plan.Color == 'Green' and plan.Plan_Date <= current_date %} bg-green-400 text-white
+                                    {% elif plan.Color == 'Red' %} bg-red-400 text-white
+                                    {% else %} bg-gray-400 text-white
+                                    {% endif %}"> {{ plan.Variance|default:0|format_number }} </td>
+                            <td class="text-sm p-1 border border-gray-300 text-center font-semibold"> {{ plan.Color|default:'-' }} 
+                            </td>
+                            {% if not forloop.first %}
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+        
+                        <!-- No Plans Available -->
+                        {% if row.details|length == 0 %}
+                        <td colspan="9" class="text-center text-gray-500 py-2">No Plans Available</td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                {% endcomment %}
+                
+                {% for row in finaldata %}
+                    {% for plan in row.details %}
+                        <tr class="{% if not plan.Plan_Qty %}bg-red-100 {% else %}hover:bg-gray-100{% endif %}">
+                            {% if forloop.first %}
+                                <td rowspan="{{ row.details|length|default:1 }}"
+                                    class="p-2 text-sm text-gray-800 border border-gray-300"
+                                    style="border-top: 2px solid rgb(161, 161, 161) !important;">
+                                    <div class="text-gray-700 font-bold">{{ row.Process }}</div>
+                                </td>
+                                <td class="text-sm text-gray-700 p-1 border border-gray-300 text-center"
+                                    style="border-top: 2px solid  rgb(161, 161, 161) !important;">
+                                    {% if plan.Plan_Date %}
+                                        {{ plan.Plan_Date|date:'d-M-y' }}
+                                    {% endif %}
+                                </td>
+                                <td class="text-sm p-1 border border-gray-300 text-center"
+                                    style="border-top: 2px solid  rgb(161, 161, 161) !important;">{{ plan.Plan_Qty|default:0|format_number }}</td>
+                                <td class="text-sm p-1 border border-gray-300 text-center"
+                                    style="border-top: 2px solid  rgb(161, 161, 161) !important;">{{ plan.Plan_Cumm|default:0|format_number }}</td>
+                                <td class="text-sm p-1 border border-gray-300 text-center"
+                                    style="border-top: 2px solid  rgb(161, 161, 161) !important;">{{ plan.Actual_Qty|default:0|format_number }}</td>
+                                <td class="text-sm p-1 border border-gray-300 text-center"
+                                    style="border-top: 2px solid  rgb(161, 161, 161) !important;">{{ plan.Actual_Cumm|default:0|format_number }}</td>
+                                <td class="text-sm p-1 border border-gray-300 text-center font-bold
+                                    {% if plan.Color == 'Green' and plan.Plan_Date <= current_date %} bg-green-400 text-white
+                                    {% elif plan.Color == 'Red' %} bg-red-400 text-white
+                                    {% else %} bg-gray-400 text-white
+                                    {% endif %}"
+                                    style="border-top: 2px solid  rgb(161, 161, 161) !important;">
+                                    {{ plan.Variance|default:0|format_number }}
+                                </td>
+                                <td class="text-sm p-1 border border-gray-300 text-center font-semibold"
+                                    style="border-top: 2px solid  rgb(161, 161, 161) !important;">
+                                    {% if plan.Color == 'Green' and plan.Plan_Date <= current_date %} Meet
+                                    {% elif plan.Color == 'Red' %} Not Meet
+                                    {% else %} Upcomming
+                                    {% endif %}
+                                </td>
+                            {% else %}
+                                <td class="text-sm text-gray-700 p-1 border border-gray-300 text-center">
+                                    {% if plan.Plan_Date %}
+                                        {{ plan.Plan_Date|date:'d-M-y' }}
+                                    {% endif %}
+                                </td>
+                                <td class="text-sm p-1 border border-gray-300 text-center"> {{ plan.Plan_Qty|default:0|format_number }} </td>
+                                <td class="text-sm p-1 border border-gray-300 text-center"> {{ plan.Plan_Cumm|default:0|format_number }} </td>
+                                <td class="text-sm p-1 border border-gray-300 text-center"> {{ plan.Actual_Qty|default:0|format_number }} </td>
+                                <td class="text-sm p-1 border border-gray-300 text-center"> {{ plan.Actual_Cumm|default:0|format_number }} </td>
+                                <td class="text-sm p-1 border border-gray-300 text-center font-bold
+                                    {% if plan.Color == 'Green' and plan.Plan_Date <= current_date %} bg-green-400 text-white
+                                    {% elif plan.Color == 'Red' %} bg-red-400 text-white
+                                    {% else %} bg-gray-400 text-white
+                                    {% endif %}">
+                                    {{ plan.Variance|default:0|format_number }}
+                                </td>
+                                <td class="text-sm p-1 border border-gray-300 text-center font-semibold">
+                                    {% if plan.Color == 'Green' and plan.Plan_Date <= current_date %} Meet
+                                    {% elif plan.Color == 'Red' %} Not Meet
+                                    {% else %} Upcomming
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center text-gray-500 py-2 border-t-4 border-black">No Plans Available</td>
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="2" class="p-4">
+                    <strong>Entry By: </strong> <span class="font-medium"> {{ plan_by }} </span>
+                    </td>
+                    <td colspan="6" class="p-4 text-right">
+                    <strong>Authorized By:</strong> ______________________
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+
+                        <!-- {% if comment_data %}
+                        <tr>
+                            <td>Buyer Name</td>
+                            <td>Style No</td>
+                            <td>Order No</td>
+                            <td>Comment Date</td>
+                            <td>Comment By</td>
+                            <td>Comment</td>
+                        </tr>
+                        {% for row in comment_data %}
+                            <tr>
+                                <td>{{ row.Buyer_Name }}</td>
+                                <td>{{ row.Style_No }}</td>
+                                <td>{{ row.Order_No }}</td>
+                                <td>{{ row.Comment_Date|date:'d-M-y' }}</td>
+                                <td>{{ row.EmpName }}</td>
+                                <td>{{ row.Comment }}</td>
+                            </tr>
+                        {% endfor %}
+                {% endif %} -->
+        {% if comment_data %}
+        <div class="p-2">
+            <h4 class="font-bold text-lg">Comments :</h4>
+            <table>
+                <thead>
+                    <tr class="bg-gray-200">
+                        <th  class="p-1 font-bold text-gray-700 border border-black">Comment Date</th>
+                        <th  class="p-1 font-bold text-gray-700 border border-black">Comment By</th>
+                        <th  class="p-1 font-bold text-gray-700 border border-black">Comment</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in comment_data %}
+                        <tr>
+                            <!-- <td>{{ row.Buyer_Name }}</td>
+                            <td>{{ row.Style_No }}</td>
+                            <td>{{ row.Order_No }}</td> -->
+                            <td class="p-0.5 px-2 font-semibold text-gray-700 border border-black">{{ row.Comment_Date|date:'d-M-y' }}</td>
+                            <td class="p-0.5 px-2 font-semibold text-gray-700 border border-black">{{ row.EmpName }}</td>
+                            <td class="p-0.5 px-2 font-semibold text-gray-700 border border-black">{{ row.Comment }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% endif %}
+    </div>
+
+<script>
+
+    // function to print the Sheets 
+    function printTables() {
+        const table1 = document.getElementById('table1').outerHTML;
+        const table2 = document.getElementById('table2').outerHTML;
+        const table3 = document.getElementById('table3').outerHTML;
+
+        const printWindow = window.open('', '_blank', 'width=900,height=600');
+
+        printWindow.document.write(`
+            <html>
+            <head>
+                <link rel="stylesheet" href="{% static 'css/output3.4.16.css' %}">
+                <style>
+                html, body {
+                    height: 100%;
+                    margin: 0;
+                    padding: 0;
+                    font-family: "Times New Roman" ,system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+                }
+                body {
+                    display: flex;
+                    flex-direction: column;
+                    min-height: 100vh; /* full viewport height */
+                }
+                .table-container {
+                    flex-grow: 1;
+                    overflow-x: auto;
+                    margin: 0;
+                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                    border-radius: 8px;
+                    page-break-inside: auto; /* <-- changed from 'avoid' */
+                    page-break-after: auto;
+                }
+                table {
+                    margin: 0;
+                    width: 100%;
+                    border-collapse: collapse;
+                    page-break-inside: auto; /* allow table to break */
+                }
+                th, td {
+                    padding: 0.20rem;
+                    text-align: left;
+                    border: 1px solid black;
+                }
+                th {
+                    background-color: #8c8c8c !important;
+                    font-size: 13px;
+                }
+                td {
+                    background-color: white;
+                    font-size: 11px;
+                    padding: 0px, 8px;
+                }
+                td:nth-child(2) {
+                    white-space: nowrap;
+                }
+                td:nth-child(1) p {
+                    line-height: 0.1;
+                    padding: 0;
+                }
+                td:nth-child(1) {
+                    min-width: 130px;
+                    font-weight: normal;
+                }
+                tfoot td:last-child {
+                    text-align: right !important;
+                }
+                .heading-div {
+                    padding: 0.25rem; /* p-1 */
+                    background-color: #8c8c8c !important;
+                    font-weight: bold; /* font-bold */
+                    text-align: center; /* text-center */
+                    border: 1px solid black; /* border-gray-400 */
+                    text-decoration: underline; /* underline */
+                }
+                @media print {
+                    @page {
+                        size: A4 portrait;
+                        margin: 10mm 10mm 10mm 10mm; /* reduce default page margin */
+                    }
+                    html, body {
+                        height: auto !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        background: white !important;
+                        transform: none !important;
+                        width: auto !important;
+                        overflow: visible !important;
+                    }
+                    body {
+                        display: block !important;
+                        min-height: auto !important;
+                    }
+                    .table-container {
+                        box-shadow: none !important;
+                        border-radius: 0 !important;
+                        margin: 0 0 12px 0 !important;
+                        page-break-inside: auto !important; /* <-- allow breaking */
+                        page-break-after: auto !important;
+                        overflow: visible !important;
+                        height: auto !important;
+                    }
+
+                    table {
+                        page-break-inside: auto !important;
+                        width: 100% !important;
+                    }
+
+                }
+                </style>
+            </head>
+            <body>
+                <title> Production TNA </title>
+                <div class="table-container">${table1}</div>
+                <div class="table-container">${table2}</div>
+                <div class="table-container">${table3}</div>
+            </body>
+            </html>
+        `);
+
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+    }
+
+
+</script>
+
+</body>
+</html>

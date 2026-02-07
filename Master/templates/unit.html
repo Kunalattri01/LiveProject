@@ -1,0 +1,100 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Unit {% endblock Title %}
+{% block pageName %} Unit {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<!-- LocName, LocAddress1, LocAddress2, LocState, LocCountry, LocCity, (default columns like CreatedBy...) In Master -->
+<input id="unit_code" type="text" name="unit_code" value="{{request.GET.unit_code}}" placeholder="Type here" class="hidden" />
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit_name" class="form-labels">Unit Name :</label>
+    <input id="unit_name" type="text" name="unit_name" value="{{selected_data.unit_name}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit_address1" class="form-labels">Unit Adress1 :</label>
+    <input id="unit_address1" type="text" name="unit_address1" value="{{selected_data.unit_address1}}"  placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit_address2" class="form-labels">Unit Adress2 :</label>
+    <input id="unit_address2" type="text" name="unit_address2" value="{{selected_data.unit_address2}}"  placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit_country" class="form-labels">Country :</label>
+    <select name="unit_country" id="unit_country" class="form-input select-2">
+      <option value="">Select an option</option>
+      {% for row in country_data %}
+        <option value="{{row.auto_country_code}}" {% if selected_data.unit_country.auto_country_code == row.auto_country_code %}selected{% endif %}>{{row.country_name}}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit_state" class="form-labels">State :</label>
+    <select name="unit_state" id="unit_state" class="form-input select-2">
+      <option value="">Select an option</option>
+      {% for row in state_data %}
+        <option value="{{row.auto_state_code}}" {% if selected_data.unit_state.auto_state_code == row.auto_state_code %}selected{% endif %}>{{row.state_name}}</option>
+      {% endfor %}
+      <!-- <option value="WY">Wadughi;udhg;adihgadyoming</option> -->
+      <!-- Add more options as needed -->
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit_city" class="form-labels">City :</label>
+    <select name="unit_city" id="unit_city" class="form-input select-2">
+      <option value="">Select an option</option>
+      {% for row in city_data %}
+        <option value="{{row.city_code}}" {% if selected_data.unit_city.city_code == row.city_code %}selected{% endif %}>{{row.city_name}}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+        <option value="0" {% if selected_data.active == 0 %}selected {% endif %}>False</option>
+        <option value="1" {% if selected_data.active == 1 %}selected {% endif %}>True</option>
+    </select>
+</div>
+{% endblock %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <th>ID</th>
+  <th>Unit Code</th>
+  <th>Unit Name</th>
+  <th>Unit Address1</th>
+  <th>Unit Address2</th>
+  <th>City</th>
+  <th>State</th>
+  <th>Country</th>
+  <th>Created At</th>
+  <!-- <th>Created By</th> -->
+  <th>Active</th>
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in unit_data %}
+<tr class="hover {% if request.GET.unit_code == row.unit_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+  <td>{{row.code_id}}</td>
+  <td><a href="/master/unit/?unit_code={{ row.unit_code }}" class="link link-primary">{{ row.unit_code }}</a></td>
+  <td>{{row.unit_name}}</td>
+  <td>{{row.unit_address1}}</td>
+  <td>{{row.unit_address2}}</td>
+  <td>{{row.unit_city.city_name}}</td>
+  <td>{{row.unit_state.state_name}}</td>
+  <td>{{row.unit_country.country_name}}</td>
+  <td>{{row.created_at|date:"d-M-y"}}</td>
+  <!-- <td>{{row.created_by.empname}}</td> -->
+  <td>{{row.active}}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}

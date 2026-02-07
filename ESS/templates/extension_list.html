@@ -1,0 +1,280 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Master | Extension Details {% endblock Title %}
+{% block pageName %} Extension Details {% endblock pageName %}
+
+{% block bodyContent %}
+
+<input type="text" name="ext_id" id="ext_id" value="{{ request.GET.ext_id }}" class="hidden">
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit_code" class="form-labels">Unit :</label>
+    <select name="unit_code" id="unit_code" class="form-input select-2" required onchange="GetEmployee()">
+        <option value="">Select an option</option>
+        {% for row in dropdown_unit %}
+            <option value="{{ row.payroll_unit_name }}" {% if row.payroll_unit_name == selected_data.Unit_Code %} selected {% endif %}> 
+                {{ row.payroll_unit_name }}
+            </option>
+        {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="user_name" class="form-labels">User Name :</label>
+    <select name="user_name" id="user_name" class="form-input select-2" required onchange="getdropdown()">
+    <option value="">Select an option</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="dept_code" class="form-labels">Department :</label>
+    <select name="dept_code" id="dept_code" class="form-input select-2" required>
+        <option value="">Select an option</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="desg_code" class="form-labels">Designation :</label>
+    <select name="desg_code" id="desg_code" class="form-input select-2" required>
+        <option value="">Select an option</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="ext_no" class="form-labels">Extn No :</label>
+    <input id="ext_no" type="text" name="ext_no" placeholder="Extn No here" class="form-input" value="{{ selected_data.Ext_No }}" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="mob_no" class="form-labels">Mobile No :</label>
+    <input id="mob_no" type="tel" name="mob_no" placeholder="Enter phone number..." value="{{ selected_data.Mobile_No }}"  pattern="[0-9]{10}" 
+        title="Enter a 10-digit phone number"class="form-input" />
+</div>
+
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+    <th>S No</th>
+    {% if 'M' in base_rights %}
+        <th>Update</th>
+    {% endif %}
+    <th>UserName</th>
+    <th>Ext No</th>
+    <th>Mobile No</th>
+    <th>Unit</th>
+    <th>Department</th>
+    <th>Designation</th>
+    <th>Status</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th class="p-1">
+            <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+        </th>
+    {% endfor %}
+
+    {% if 'M' in base_rights %}
+        <th class="p-1">
+            <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+        </th>
+    {% endif %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in report_data %}
+<tr>
+    <td>{{ forloop.counter }}</td>
+    {% if 'M' in base_rights %}
+        <td>
+            <a class="block w-1/2 bg-blue-400 px-1 py-0.5 text-white text-center font-semibold rounded" 
+                href="/ESS/extension_list/?ext_id={{ row.Id }}">UPDATE</a>
+        </td>
+    {% endif %}
+    <td>{{ row.name }} ( {{ row.EmpCode }} ) </td>
+    <td class="text-center text-cyan-500 font-bold">
+        {{ row.ext_no }}
+    </td>
+    <td class="text-center font-semibold"> {{ row.mobile_no }}</td>
+    <td>{{ row.unit_code }}</td>
+    <td>{{ row.Dept }}</td>
+    <td>{{ row.Desg }}</td>
+    <td>
+        {% if row.resign == 0 %}
+            <span class="text-green-600 font-semibold"> Working </span>
+        {% elif row.resign == 1 %} 
+            <span class="text-red-600 font-semibold"> Resigned </span>
+        {% else %} 
+            <span class="text-yellow-600 font-semibold"> Unknown </span>
+        {% endif %} </td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+
+        var unit_code = $("#unit_code").val();
+
+        if (unit_code){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+    document.addEventListener('DOMContentLoaded', function () {
+        enableColumnSearch('example')
+
+        // let table = document.getElementById('inner_table_div')
+        // table.classList.remove('max-h-[62vh]')
+        // table.classList.add('max-h-[72vh]')
+        
+        const ext_id = document.getElementById('ext_id').value;
+        if (ext_id) {
+            GetEmployee()
+        }
+
+    })
+
+    // Simple column search for a table
+    function enableColumnSearch(tableId) {
+
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+    function GetEmployee(){
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_emp',
+                'unit':  $('#unit_code').val()
+            },success: function(response){
+
+                let emp_data = response.dropdown_emp
+                let dept_data = response.dropdown_dept
+
+
+                let emp_dropdown = $('#user_name')
+                emp_dropdown.empty()
+                emp_dropdown.append('<option value=""> Select an option </option>')
+
+                emp_data.forEach(function(emp) {
+                    emp_dropdown.append(
+                        `<option value="${emp.emp_code}">${emp.Employee_Info}</option>` // Adjust key names as per your data
+                    );
+                });
+
+                let selectedEmp = "{{ selected_data.EmpCode|escapejs }}";
+                if (selectedEmp) {
+                    emp_dropdown.val(selectedEmp);
+                    getdropdown()
+                }
+
+                // let dept_dropdown = $('#dept_code')
+                // dept_dropdown.empty()
+                // dept_dropdown.append('<option value=""> Select an option </option>')
+
+                // dept_data.forEach(function(d) {
+                //     dept_dropdown.append(
+                //         `<option value="${d.dep_code}">${d.dept_name}</option>` // Adjust key names as per your data
+                //     );
+                // });
+
+            },error: function(xhr, data, error){
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+    function getdropdown(){
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_dropdown',
+                'unit_code':  $('#unit_code').val(),
+                'user_name':  $('#user_name').val(),
+            },success: function(response){
+
+                let dept_data = response.dropdown_dept
+                let desg_data = response.dropdown_desg
+
+
+                let dept_dropdown = $('#dept_code')
+                dept_dropdown.empty()
+                dept_dropdown.append('<option value=""> Select an option </option>')
+
+                dept_data.forEach(function(d) {
+                    dept_dropdown.append(
+                        `<option value="${d.dep_code}" selected>${d.dept_name}</option>` // Adjust key names as per your data
+                    );
+                });
+
+                let desc_dropdown = $('#desg_code')
+                desc_dropdown.empty()
+                desc_dropdown.append('<option value=""> Select an option </option>')
+
+                desg_data.forEach(function(d) {
+                    desc_dropdown.append(
+                        `<option value="${d.des_code}" selected>${d.desc1}</option>` // Adjust key names as per your data
+                    );
+                });
+
+            },error: function(xhr, data, error){
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+        // Datatable Function 
+    $(document).ready(function() {
+        $('#example').DataTable({
+            scrollX: true, // Enables horizontal scrolling
+            scrollY: '550px',
+            dom: '<"top"lB>rt<"bottom"ip>',
+            buttons: ['excel'],
+            "pageLength": 10,  // Default page length
+            "lengthMenu": [ [10, 20, 50, -1], [10, 20, 50, "All"] ],  // Options for page length
+            ordering: false,  // Disables sorting for all columns
+            fixedHeader: true, // Enables fixed header
+            initComplete: function () {
+                // Apply the search for each column
+                this.api().columns().every(function () {
+                    var that = this;
+
+                    // Select the search input in the second header row
+                    $('input', this.header()).on('keyup change clear', function () {
+                        if (that.search() !== this.value) {
+                            that
+                                .search(this.value)
+                                .draw();
+                        }
+                    });
+                });
+            }
+        });
+    });
+
+</script>
+{% endblock extraJs %}

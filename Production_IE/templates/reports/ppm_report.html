@@ -1,0 +1,679 @@
+{% extends '../base/base_ppm_report.html' %}
+{% load custom_filters %}
+{% block Title %} PPM | PPM Report {% endblock Title %}
+{% block pageName %} PPM Report {% endblock pageName %}
+
+{% block titleRight %}
+<div class="flex flex-wrap sm:text-sm">
+    <input type="text" value="{{ request.GET.view }}" id="report_view" class="hidden">
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date" class="font-semibold">File handover Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date" class="font-semibold">File handover Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>    
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="unit_code" class="font-semibold">Unit :</label>
+        <select name="unit_code" id="unit_code" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4">
+            <option value="">Select an option</option>
+            {% for row in dropdown_unit %}
+                <option value="{{ row.unit_code }}" {% if request.GET.unit_code == row.unit_code %} selected {% endif %}>{{ row.unit_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-2 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+{% block thead %}
+<tr>
+    {% for row in tr_head %}
+        <th class="border border-gray-700 px-1">{{ row }}</th>
+    {% endfor %}
+</tr>
+
+<tr>
+    {% for row in search_indices %}
+        <th class="p-1 border border-gray-700">
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% if report_data %}
+    {% for row in report_data %}
+        {% if request.GET.view and request.GET.view != 'BuyerWise' and request.GET.view != 'MerchantWise' and request.GET.view != 'UnitWise' %}
+            <tr class="{% if not row.PPM_CODE and request.GET.view != 'Shipped' %} bg-yellow-200 {% elif not row.PPM_CODE %} bg-red-200 {% endif %}">
+                <td class="border border-gray-700 px-2">{{ forloop.counter }}</td>
+                <td class="border border-gray-700 px-2 py-1">
+                    {% if row.PPM_CODE %}
+                        {{ row.PPM_CODE }}
+                    {% elif not row.PPM_CODE and request.GET.view != 'Shipped' %}
+                        <button type="button" class="bg-green-500 px-3 py-0.5 text-white hover:cursor-pointer rounded">
+                            <a href="/production/ppm_entry/?buyer_code={{row.BUYER_CODE}}&style_no={{row.STYLE_NO}}&order_no={{row.ORDER_NO}}" target="_blank">
+                                ADD
+                            </a>
+                        </button>
+                    {% endif %}
+                </td>
+                <td class="border border-gray-700 px-2">{{ row.Unit_Name }}</td>
+                <td class="border border-gray-700 px-2">{{ row.Buyer_Name }}</td>
+                <td class="border border-gray-700 px-2">{{ row.STYLE_NO }}</td>
+                <td class="border border-gray-700 px-2">{{ row.ORDER_NO }}</td>
+                <td class="border border-gray-700 px-2">{{ row.Merchant_Name|default:'' }}</td>
+                <td class="border border-gray-700 px-2">{{ row.Min_File_Handover_Date|date:'d-M-y' }}</td>
+                <td class="border border-gray-700 px-2">{{ row.PPM_DATE|date:'d-M-y' }}</td>
+                <td class="border border-gray-700 px-2 {% if row.REQUEST_DELAY > 0 %} bg-red-200 font-semibold {% endif %}">{{ row.REQUEST_DELAY|default:'0' }}</td>
+                <td class="border border-gray-700 px-2">{{ row.SCHEDULE_DATE|default:'' }}</td>
+                <td class="border border-gray-700 px-2 py-1" id="actual_td_{{ forloop.counter }}">
+                    {% if row.ACTUAL_DATE %}
+                        {{ row.ACTUAL_DATE|date:'d-M-y' }}
+                    {% elif not row.ACTUAL_DATE and row.PPM_CODE %}
+                        <button type="button" class="bg-blue-400 py-0.5 px-2 font-semibold text-white rounded
+                        {% if not row.PPM_CODE or not rights_data|has_permission:'Perm0404' %} icon-disabled {% endif %}" 
+                            onclick="showActualMdl('{{ row.PPM_CODE }}','{{ forloop.counter }}')">Actual Date</button>
+                    {% endif %}
+                </td>
+                <td class="border border-gray-700 px-2">
+                    {% if row.MEET_LINK %}
+                        <a href="{{ row.MEET_LINK }}" target="_blank" class="text-blue-600 underline font-semibold">
+                            Join Meeting
+                        </a>
+                    {% endif %}
+                </td>
+                <td class="border border-gray-700 px-2 {% if row.PPM_DELAYS > 0 %} bg-red-200 font-semibold {% endif %}">{{ row.PPM_DELAYS|default:'' }}</td>
+                <td class="border border-gray-700 px-2 text-red-500 py-1">
+                    {% if row.PPM_CODE %}
+                        <a href="/production/ppm_answer/?ppm_code={{ row.PPM_CODE }}&view=Report" target="_blank" 
+                            class="bg-green-500 py-0.5 px-2 font-semibold text-white rounded">Fill Answers</a>
+                    {% endif %}
+                </td>
+                <td class="border border-gray-700 px-2 font-semibold {% if not row.Total_Merchant_Ans == row.Total_Merchant_Ques %} text-red-600 {% else %} text-green-600 {% endif %}">
+                    {% if row.PPM_CODE %}
+                        {% if row.Total_Merchant_Ans != row.Total_Merchant_Ques %}
+                            {{ row.Total_Merchant_Ans }} / {{ row.Total_Merchant_Ques }} Please Fill the Answer
+                        {% else %}
+                            DONE
+                        {% endif %}
+                    {% else %}
+                        <!-- Keep blank -->
+                    {% endif %}
+                </td>
+                <td class="border border-gray-700 px-2 font-semibold {% if not row.Total_Manager_Ans == row.Total_Manager_Ques %} text-red-600 {% else %} text-green-600 {% endif %}">
+                    {% if row.PPM_CODE %}
+                        {% if row.Total_Manager_Ans != row.Total_Manager_Ques %}
+                            {{ row.Total_Manager_Ans }} / {{ row.Total_Manager_Ques }} Please Fill the Answer
+                        {% else %}
+                            DONE
+                        {% endif %} 
+                    {% else %}
+                        <!-- Keep blank -->
+                    {% endif %}
+                </td>
+                <td class="border border-gray-700 px-2 font-semibold {% if not row.Total_Tech_Ans == row.Total_Tech_Ques %} text-red-600 {% else %} text-green-600 {% endif %}">
+                    {% if row.PPM_CODE %}
+                        {% if row.Total_Tech_Ans != row.Total_Tech_Ques %}
+                            {{ row.Total_Tech_Ans }} / {{ row.Total_Tech_Ques }} Please Fill the Answer
+                        {% else %}
+                            DONE
+                        {% endif %} 
+                    {% else %}
+                        <!-- Keep blank -->
+                    {% endif %} 
+                </td>
+                <td class="border border-gray-700 px-2 py-1">
+                    {% if row.PPM_CODE %}
+                        {% if row.HO_RESCHEDULE_STATUS != 1 %}
+                            <button type="button" class="bg-yellow-500 py-0.5 px-2 font-semibold text-white rounded" 
+                                onclick="showRescheduleMdl('{{ row.PPM_CODE }}')">RESCHEDULE PPM</button>
+                        {% else %}
+                            Re-Scheduled Already
+                        {% endif %}
+                    {% else %}
+                        <!-- Keep blank -->
+                    {% endif %}
+                </td>
+                <td class="border border-gray-700 px-2 py-1" id="ho_dt_{{forloop.counter}}">
+                    {% if row.PPM_CODE %}
+                        {% if row.HO_ABORT_STATUS != 1 %} 
+                            <button type="button" class="bg-yellow-500 py-0.5 px-2 font-semibold text-white rounded {% if not rights_data|has_permission:'Perm0402' %} icon-disabled {% endif %}" 
+                                    onclick="showAbortMdl('{{ row.PPM_CODE }}', 'HO', '{{ forloop.counter }}')"> HO ABORT </button>
+                        {% else %}
+                            <span class="text-red-600 font-semibold">ABORTED</span>
+                        {% endif  %}
+                    {% else %}
+                        <!-- Keep blank -->
+                    {% endif %}
+                </td>
+                <td class="border border-gray-700 px-2 py-1" id="unit_dt_{{forloop.counter}}">
+                    {% if row.PPM_CODE %}
+                        {% if row.UNIT_ABORT_STATUS != 1 %}
+                            <button type="button" class="bg-yellow-500 py-0.5 px-2 font-semibold text-white rounded {% if not rights_data|has_permission:'Perm0403' %} icon-disabled {% endif %}" 
+                                onclick="showAbortMdl('{{ row.PPM_CODE }}', 'UNIT', '{{ forloop.counter }}')"> UNIT ABORT </button>
+                        {% else %}
+                            <span class="text-red-600 font-semibold">ABORTED</span>
+                        {% endif  %}
+                    {% else %}
+                        <!-- Keep blank -->
+                    {% endif %}
+                </td>
+                <td class="border border-gray-700 px-2">
+                    <i class="fa-regular fa-comment cursor-pointer 
+                            {% if not row.PPM_CODE or not rights_data|has_permission:'Perm0400' %} icon-disabled {% endif %}"
+                        {% if row.PPM_CODE %} onclick="PPMComments('M', '{{ row.PPM_CODE }}')" {% endif %}></i>
+                </td>
+                <td class="border border-gray-700 px-2">
+                    <i class="fa-regular fa-comment cursor-pointer 
+                        {% if not row.PPM_CODE or not rights_data|has_permission:'Perm0401' %} icon-disabled {% endif %}"
+                        {% if row.PPM_CODE %} onclick="PPMComments('U', '{{ row.PPM_CODE }}')" {% endif %}></i>
+                </td>
+            </tr>
+        {% else %}
+            <tr class="font-semibold">
+                <td class="border border-gray-600 px-2">{{ forloop.counter }}</td>
+                <td class="border border-gray-600 px-2">
+                    {{ row.Buyer_Name }} {{ row.Unit_Name }} {{ row.Merchant_Name }}
+                </td>
+                <td class="border border-gray-600 px-2 text-center">{{ row.TOTAL_STYLES }}</td>
+                <td class="border border-gray-600 px-2 text-center">{{ row.PENDING_REQUEST }}</td>
+                <td class="border border-gray-600 px-2 bg-green-200">{{ row.ONTIME_REQUEST }}</td>
+                <td class="border border-gray-600 px-2 bg-red-200">{{ row.DELAY_REQUEST }}</td>
+                <td class="border border-gray-600 px-2 bg-red-200">{{ row.DELAY_REQUEST_PERCENT }}</td>
+                <td class="border border-gray-600 px-2 bg-green-200">{{ row.ONTIME_PPM }}</td>
+                <td class="border border-gray-600 px-2 bg-red-200">{{ row.DELAY_PPM }}</td>
+                <td class="border border-gray-600 px-2 bg-red-200">{{ row.DELAY_PPM_PERCENT }}</td>
+                <td class="border border-gray-600 px-2 text-center">{{ row.MERCHANT_PERCENT|default:'00.00' }} %</td>
+                <td class="border border-gray-600 px-2 text-center">{{ row.QA_MANAGER_PERCENT|default:'00.00' }} %</td>
+                <td class="border border-gray-600 px-2 text-center">{{ row.QA_TECH_PERCENT|default:'00.00' }} %</td>
+            </tr>
+        {% endif %}
+    {% endfor %}
+{% else %}
+    <tr>
+        <td colspan="{{ tr_head|length }}" class="text-center font-semibold"> NO DATA FOUND </td>
+    </tr>
+{% endif %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const today = new Date();
+        
+        // Format today's date
+        const maxDate = today.toISOString().split('T')[0];
+
+        // Subtract 2 days for min date
+        const minDateObj = new Date();
+        minDateObj.setDate(today.getDate() - 2);
+        const minDate = minDateObj.toISOString().split('T')[0];
+
+        // Set min and max
+        const dateInput = document.getElementById("actual_date");
+        dateInput.max = maxDate;
+        dateInput.min = minDate;
+    });
+
+
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&unit_code='+$('#unit_code').val()+'&view='+$('#report_view').val()
+        })
+    })
+
+    const closeModal = (mdl_id) => {
+        document.getElementById(mdl_id).classList.add('hidden');
+        $('#actual_date').val('')
+        $('#abort_remark').val('')
+        $('#delay_comment').val('')
+    }
+
+// ============================ [ PPM Re-Schedule ] ========================
+    const showRescheduleMdl = (selected_ppm) => {
+        document.getElementById("reschedule_mdl").classList.remove('hidden')
+        document.getElementById('reschedule_ppm').value = selected_ppm;
+    }
+
+    const update_schedule = () => {
+        $.ajax({
+            url: '',
+            type: 'POST',
+            data: {
+                'call' : 're-schedule',
+                'reschedule_ppm' : $('#reschedule_ppm').val(),
+                'reschedule_date' : $('#reschedule_date').val(),
+                'meeting_type' : $('#meeting_type').val(),
+                'meeting_link' : $('#meeting_link').val(),
+                'meeting_remark' : $('#meeting_remark').val(),
+                'csrfmiddlewaretoken': $('input[name="csrfmiddlewaretoken"]').val()
+            },success: (response) => {
+                console.log("response : ", response)
+
+                alert(response.message)
+                document.getElementById('actual_date_mdl').classList.add('hidden');
+
+                // if (response.status === 1) {
+                //     let btn = document.getElementById('actual_col_no').value
+                //     console.log('btn',btn)
+                //     let actual_dt_clm = document.getElementById(`actual_td_${btn}`)
+                //     actual_dt_clm.innerHTML = ''
+                //     actual_dt_clm.innerHTML = response.saved_date
+                // }
+            },error: (xhr, data, error) => {
+                console.log('unable to show the data : ', error)
+            }
+        })
+    }
+
+// ============================ [ PPM Actual Date Updation ] ===========================
+    const showActualMdl = (selected_ppm, index) => {
+        document.getElementById("actual_date_mdl").classList.remove('hidden')
+        document.getElementById('selected_ppm').value = selected_ppm;
+        document.getElementById('actual_col_no').value = index;
+    }
+
+    function save_actual () {
+        $.ajax({
+            url: '',
+            type: 'POST',
+            data: {
+                'call' : 'save_actual',
+                'ppm_code' : $('#selected_ppm').val(),
+                'actual_date' : $('#actual_date').val(),
+                'csrfmiddlewaretoken': $('input[name="csrfmiddlewaretoken"]').val()
+            },success: (response) => {
+                console.log("response : ", response)
+
+                alert(response.message)
+                document.getElementById('actual_date_mdl').classList.add('hidden');
+
+                if (response.status === 1) {
+                    let btn = document.getElementById('actual_col_no').value
+                    console.log('btn',btn)
+                    let actual_dt_clm = document.getElementById(`actual_td_${btn}`)
+                    actual_dt_clm.innerHTML = ''
+                    actual_dt_clm.innerHTML = response.saved_date
+                }
+            },error: (xhr, data, error) => {
+                console.log('unable to show the data : ', error)
+            }
+        })
+    }
+
+// ============================ [ PPM ABORT ] ==========================
+    const showAbortMdl = (ppm_code, abort_by, index) => {
+        document.getElementById("ppm_abort_mdl").classList.remove('hidden')
+        document.getElementById('abort_ppm_code').value = ppm_code;
+        document.getElementById('abort_by').value = abort_by;
+        document.getElementById('abort_col_no').value = index;
+    }
+
+    const AbortPPM = () => {
+        const abort_by = $('#abort_by').val();
+
+        $.ajax({
+            url: '',
+            type: 'POST',
+            data: {
+                'call' : 'cancel_ppm',
+                'abort_ppm_code' : $('#abort_ppm_code').val(),
+                'abort_remark' : $('#abort_remark').val(),
+                'abort_by' : abort_by,
+                'csrfmiddlewaretoken': $('input[name="csrfmiddlewaretoken"]').val()
+            },success: (response) => {
+                console.log("response : ", response)
+
+                alert(response.message)
+                document.getElementById('ppm_abort_mdl').classList.add('hidden');
+
+                if (response.status === 1) {
+                    let btn = document.getElementById('abort_col_no').value
+
+                    if (abort_by === 'HO') {
+                        let abort_dt_clm = document.getElementById(`ho_dt_${btn}`)
+                        abort_dt_clm.innerHTML = ''
+                        abort_dt_clm.innerHTML = '<span class="text-red-600 font-semibold">ABORTED</span>'
+
+                    } else if (abort_by === 'UNIT') {
+                        let abort_dt_clm = document.getElementById(`unit_dt_${btn}`)
+                        abort_dt_clm.innerHTML = ''
+                        abort_dt_clm.innerHTML = '<span class="text-red-600 font-semibold">ABORTED</span>'
+                    }
+
+                }
+            },error: (xhr, data, error) => {
+                console.log('unable to show the data : ', error)
+            }
+        })
+    }
+
+// =========================== [ PPM Comments ] ===================================
+
+    const PPMComments = (user, ppm_code) => {
+        document.getElementById("comments_modal").classList.remove('hidden')
+        document.getElementById('comment_ppm_code').value = ppm_code;
+        document.getElementById('comment_by').value = user;
+
+        $.ajax({
+            url : '',
+            data : {
+                'call' : 'fetch_comment',
+                'ppm_code' : ppm_code
+            }, success: (response) => {
+                console.log('reponse : ', response)
+
+                // Clear existing table rows
+                $('#comments_table').empty();
+
+                if (response.length === 0) {
+                    $('#comments_table').append(`
+                        <tr>
+                            <td colspan="5" class="text-center py-1">No comments found.</td>
+                        </tr>
+                    `);
+                    return;
+                }
+
+                // Loop through the response and populate table
+                response.forEach((item, index) => {
+                    $('#comments_table').append(`
+                        <tr>
+                            <td class="border border-gray-300 px-3 py-0.5 text-center">${index + 1}</td>
+                            <td class="border border-gray-300 px-3 py-0.5 text-center">${item.PPM_CODE}</td>
+                            <td class="border border-gray-300 px-3 py-0.5">${item.Comment}</td>
+                            <td class="border border-gray-300 px-3 py-0.5 text-center">${item.Entry_By}</td>
+                            <td class="border border-gray-300 px-3 py-0.5 text-center">${item.Entry_On}</td>
+                        </tr>
+                    `);
+                });
+
+            }, error: (xhr, data, error) => {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+    const save_comments = () => {
+        $.ajax({
+            url : '',
+            type: 'POST',
+            data : {
+                'call' : 'comment_save',
+                'ppm_code' : $('#comment_ppm_code').val(),
+                'comment_by' : $('#comment_by').val(),
+                'delay_comment' : $('#delay_comment').val(),
+                'csrfmiddlewaretoken': $('input[name="csrfmiddlewaretoken"]').val()
+            }, success: (response) => {
+                console.log('reponse : ', response)
+                alert(response.message)
+                document.getElementById("comments_modal").classList.add('hidden')
+                document.getElementById("delay_comment").value = ''
+            }, error: (xhr, data, error) => {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+// =========================== [ Enable Column Search ] =========================
+
+    document.addEventListener('DOMContentLoaded', function () {
+        enableColumnSearch('report_table')
+
+        document.getElementById('primary_export').addEventListener('click', function() {
+            downlaodExcel();
+        });
+    })
+
+    // Simple column search for a table
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+    
+// ------------------ [ Function to download the excel ] ------------------------------
+
+    function downlaodExcel(val){
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('call', 'get_excel');
+
+        window.location.href = url.toString();  // Triggers file download
+    }
+</script>
+{% endblock extraJs %}
+
+{% block extraHtml %}
+<style>
+    .icon-disabled{
+        pointer-events: none;
+        opacity: 0.5;
+    }
+</style>
+
+<!-- Actual Date Updation -->
+<div id="actual_date_mdl" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-1/3 p-3">
+
+        <input type="text" name="selected_ppm" id="selected_ppm" class="hidden">
+        <input type="text" name="actual_col_no" id="actual_col_no" class="hidden">
+
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">PPM Actual Date</h2>
+            <label onclick="closeModal('actual_date_mdl')" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <!-- Modal Body with Scrollable Table -->
+        <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <input type="date" name="actual_date" id="actual_date" class="w-full p-1 border border-gray-600 rounded">
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end gap-2">
+            <label onclick="closeModal('actual_date_mdl')" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                Close
+            </label>
+            <label onclick="save_actual()" class="px-4 py-1 bg-blue-400 text-white rounded hover:bg-blue-600 cursor-pointer">
+                Save
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- PPM Re-Schedule Modal -->
+<div id="reschedule_mdl" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-1/2 p-3">
+
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">PPM Re-Schedule</h2>
+            <label onclick="closeModal('reschedule_mdl')" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <!-- Modal Body with Scrollable Table -->
+        <div class="max-h-96 overflow-y-auto p-4 bg-gray-100 rounded-md shadow scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <div class="grid gap-2">
+                <!-- PPM Code Display -->
+                <div class="bg-gray-600 text-white text-center text-lg font-semibold rounded py-1">
+                    <input type="text" name="reschedule_ppm" id="reschedule_ppm" 
+                        class="bg-transparent text-white text-center w-full focus:outline-none" readonly>
+                </div>
+
+                <!-- Form Inputs -->
+                <div class="grid grid-cols-2 gap-2">
+                    <!-- Re-Schedule Date/Time -->
+                    <div>
+                        <label for="reschedule_date" class="block text-sm font-semibold text-gray-700">Re-Schedule Date/Time</label>
+                        <input type="datetime-local" name="reschedule_date" id="reschedule_date" 
+                            class="w-full px-3 py-2 border border-gray-400 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- Meeting Type -->
+                    <div>
+                        <label for="meeting_type" class="block text-sm font-semibold text-gray-700">Meeting Type</label>
+                        <select name="meeting_type" id="meeting_type" 
+                                class="w-full px-3 py-2 border border-gray-400 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Select an option</option>
+                            <option value="Google Meet">Google Meet</option>
+                            <option value="Manual">Manual</option>
+                            <option value="Microsoft Team">Microsoft Team</option>
+                            <option value="Zoom">Zoom</option>
+                        </select>
+                    </div>
+
+                    <!-- Meeting Link -->
+                    <div class="col-span-2">
+                        <label for="meeting_link" class="block text-sm font-semibold text-gray-700">Meeting Link</label>
+                        <textarea name="meeting_link" id="meeting_link" 
+                                class="w-full px-3 py-2 border border-gray-400 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                                rows="2" placeholder="Paste meeting link here..."></textarea>
+                    </div>
+
+                    <!-- Meeting Remark -->
+                    <div class="col-span-2">
+                        <label for="meeting_remark" class="block text-sm font-semibold text-gray-700">Meeting Remark</label>
+                        <textarea name="meeting_remark" id="meeting_remark" 
+                            class="w-full px-3 py-2 border border-gray-400 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                            placeholder="Add any remarks or agenda here"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end gap-2">
+            <label onclick="closeModal('reschedule_mdl')" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                Close
+            </label>
+            <label onclick="update_schedule()" class="px-4 py-1 bg-blue-400 text-white rounded hover:bg-blue-600 cursor-pointer">
+                RESCHEDULE
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- PPM Abort Modal -->
+<div id="ppm_abort_mdl" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-1/2 p-3">
+
+        <input type="text" name="abort_ppm_code" id="abort_ppm_code" class="hidden">
+        <input type="text" name="abort_by" id="abort_by" class="hidden">
+        <input type="text" name="abort_col_no" id="abort_col_no" class="hidden">
+
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">PPM Abort</h2>
+            <label onclick="closeModal('ppm_abort_mdl')" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <!-- Modal Body with Scrollable Table -->
+        <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <textarea name="abort_remark" id="abort_remark" cols="120" rows="5" placeholder="PPM Abort Remark here..." class="p-2 border border-gray-600 rounded bg-gray-50"></textarea>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end gap-2">
+            <label onclick="closeModal('ppm_abort_mdl')" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                Close
+            </label>
+            <label onclick="AbortPPM()" class="px-4 py-1 bg-blue-400 text-white rounded hover:bg-blue-600 cursor-pointer">
+                Save
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- PPM Remarks/Comments  -->
+<div id="comments_modal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-1/2 p-3">
+
+        <input type="text" name="comment_ppm_code" id="comment_ppm_code" class="hidden">
+        <input type="text" name="comment_by" id="comment_by" class="hidden">
+
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">PPM Delay Comments</h2>
+            <label onclick="closeModal('comments_modal')" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <!-- Modal Body with Scrollable Table -->
+        <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <table class="w-full border-collapse border border-gray-300">
+                <!-- Sticky Header -->
+                <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10 text-sm">
+                    <tr>
+                        <th class="border border-gray-300 px-3 py-0.5">S No</th>
+                        <th class="border border-gray-300 px-3 py-0.5">PPM CODE</th>
+                        <th class="border border-gray-300 px-3 py-0.5">COMMENT</th>
+                        <th class="border border-gray-300 px-3 py-0.5">COMMENT BY</th>
+                        <th class="border border-gray-300 px-3 py-0.5">COMMENT ON</th>
+                    </tr>
+                </thead>
+                <tbody id="comments_table" class="text-gray-700 min-h-[50px]">
+                    <!-- Dynamic Comments will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Modal Body with Scrollable Table -->
+        <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <textarea name="delay_comment" id="delay_comment" cols="120" rows="2" placeholder="PPM Abort Remark here..." class="p-2 border border-gray-600 rounded bg-gray-50"></textarea>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end gap-2">
+            <label onclick="closeModal('comments_modal')" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                Close
+            </label>
+            <label onclick="save_comments()" class="px-4 py-1 bg-blue-400 text-white rounded hover:bg-blue-600 cursor-pointer">
+                Save
+            </label>
+        </div>
+    </div>
+</div>
+{% endblock extraHtml %}

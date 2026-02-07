@@ -1,0 +1,751 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} TNA |  Fabric Approvals Report {% endblock Title %}
+{% block pageName %}  Fabric Approvals Report {% endblock pageName %}
+
+{% block titleRight %}
+
+<style>
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #93c5fd;
+      display: flex;
+      padding: 0rem 0.75rem 0.25rem 0.25rem; /* top right bottom left */
+      /* align-items: center; Align the items vertically in the middle */
+      height: auto; /* Keep height consistent */
+      overflow-y: auto; /* Prevent vertical overflow */
+    }
+    .dt-orderable-none {
+      padding: 0;
+    }
+    .select2-container--default {
+      /* width: 100%; */
+      max-width: 100%; /* Prevent select2 from expanding too wide */
+    }
+    .select2-container--default .select2-dropdown {
+      z-index: 0; /* Adjust as necessary to be higher than other components */
+    }
+
+    /* Make the Select2 selection look like a regular dropdown */
+    .select2-container--default .select2-selection--single {
+      border: 1px solid #b6b6b6; /* Default border */
+      border-radius: 0.375rem; /* Rounded corners */
+      height: 24px; /* Height similar to default select */
+      width: auto;
+      background-color: white; /* Background color */
+      padding: 0.25rem;
+      display: flex; /* Use flex for alignment */
+      align-items: center; /* Center items vertically */
+      font-family: cursive;
+    }
+
+    /* Make the placeholder and selected text look similar */
+    .select2-container--default
+      .select2-selection--single
+      .select2-selection__rendered {
+      color: #555; /* Text color */
+      line-height: 36px; /* Align text vertically */
+    }
+    .select2-results__option {
+        font-size: small; /* You can adjust the size as needed */
+    }
+    .select2-container {
+        width: 100% !important; /* Ensure it remains within the parent */
+        max-width: 200px !important; /* Set a reasonable max width */
+        min-width: 200px !important;
+    }
+
+    .select2-container--default .select2-selection--single {
+        width: 100% !important;
+        text-overflow: ellipsis;
+        white-space: nowrap; /* Prevent text from wrapping */
+        overflow: hidden;
+    }
+    label {
+        font-weight: 500;
+    }
+    th{
+        /* padding: 3px !important; */
+        font-size: 11px !important;
+    }
+    td{
+        font-size: 13px !important;
+        padding: 4px 7px !important;
+    }
+    .disabled-icon{
+        pointer-events: none;
+        opacity: 0.5;
+    }
+    
+    .thick-border {
+        border-top: 3px solid #3b82f6; 
+    }
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+
+    <!-- <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div> -->
+
+    <input type="text" class="hidden" name="count" id="count" value="200">
+
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="buyer_code">Buyer :</label>
+        <select name="buyer_code" id="buyer_code" class="select-2 flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4" onchange="StyleNo()">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+                <option value="{{ row.BUYER_CODE }}" {% if request.GET.buyer_code == row.BUYER_CODE %} selected {% endif %}>{{ row.BUYER_NAME }} [ {{row.BUYER_CODE}} ]</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="style_no">Style No :</label>
+        <select name="style_no" id="style_no" class="select-2 flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4" onchange="OrderNo()">
+            <option value="">Select an option</option>
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="order_no">Order No :</label>
+        <select name="order_no" id="order_no" class="select-2 flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4">
+            <option value="">Select an option</option>
+            {% for row in dropdown_OrderNo %}
+                <option value="{{ row.ORDER_NO }}" {% if request.GET.order_no == row.ORDER_NO %} selected {% endif %}>{{ row.ORDER_NO }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn" onclick="fetchOptions()">Show</label>
+    </div>
+
+</div>  
+{% endblock titleRight %}
+
+{% block extraHtml %}
+<!-- Modal Background -->
+<div id="commentModal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-1/2 p-3">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">Saved Comments</h2>
+            <label onclick="closeCommentModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <!-- Modal Body with Scrollable Table -->
+        <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <table class="w-full border-collapse border border-gray-300">
+                <!-- Sticky Header -->
+                <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10">
+                    <tr>
+                        <th class="border border-gray-300 px-3 py-1">S No.</th>
+                        <th class="border border-gray-300 px-3 py-1">Field Title</th>
+                        <th class="border border-gray-300 px-3 py-1">Remark</th>
+                        <th class="border border-gray-300 px-3 py-1">User</th>
+                        <th class="border border-gray-300 px-3 py-1">Date</th>
+                    </tr>
+                </thead>
+                <tbody id="commentTableBody" class="text-gray-700 min-h-[50px]">
+                    <!-- Dynamic Comments will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end">
+            <label onclick="closeCommentModal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                Close
+            </label>
+        </div>
+    </div>
+</div>
+{% endblock extraHtml %}
+
+
+
+{% block extraJs %}
+<script>
+
+    const baseRights = '{{ base_rights }}';
+    console.log(baseRights)
+
+    if (baseRights.includes('W')) {
+    console.log('User has Modify rights');
+    // Show <th>Update Cut Approve</th>
+}
+    
+    // Function to show the STYLE NO in the Dropdown
+    function StyleNo(){
+        $.ajax({
+            url : '',
+            data: {
+                'call' : 'get_style',
+                'buyer_code' : $('#buyer_code').val()
+            },success: function(response){
+
+                let StyleDropdown  = $('#style_no')
+                let OrderDropdown  = $('#order_no')
+
+                OrderDropdown.empty(); 
+                StyleDropdown.empty(); 
+
+                if (response.length > 0) {
+
+                    StyleDropdown.append('<option value="">Select an option</option>');
+                    OrderDropdown.append('<option value="">Select an option</option>');
+
+                    // Loop through response and append options
+                    response.forEach(function(style) {
+                        StyleDropdown.append(`<option value="${style.STYLE_NO}">${style.STYLE_NO}</option>`);
+                    });
+                } 
+                else {
+                    StyleDropdown.append('<option value="">Select an option</option>');
+                }
+                console.log('Dropdown updated with response:', response);
+            },error: function(xhr,data,error){
+                console.log('Alert Unable To Fetch StyleNo : ',error)
+            }
+        })
+    }
+
+    // Function to show the ORDER NO in the Dropdown
+    function OrderNo() {
+        $.ajax({
+            url : '',
+            data: {
+                'call' : 'get_order',
+                'buyer_code' : $('#buyer_code').val(),
+                'Style_No' : $('#style_no').val()
+            },success: function(response){
+
+                let OrderDropdown  = $('#order_no')
+
+                OrderDropdown.empty(); 
+
+                if (response.length > 0) {
+
+                    OrderDropdown.append('<option value="">Select an option</option>');
+
+                    // Loop through response and append options
+                    response.forEach(function(order) {
+                            console.log(order.ORDER_NO)
+                        OrderDropdown.append(`<option value="${order.ORDER_NO}">${order.ORDER_NO}</option>`);
+                    });
+                } 
+                else {
+                    OrderDropdown.append('<option value="">No Styles Available</option>');
+                }
+                console.log('Dropdown updated with response:', response);
+            },error: function(xhr,data,error){
+                console.log('Alert Unable To Fetch StyleNo : ',error)
+            }
+        })
+    }
+
+    //
+    // function fetchOptions(){
+    //     window.location = "" + "?buyer_code=" + $('#buyer_code').val() + '&style_no=' + $('#style_no').val() + '&order_no=' + $('#order_no').val() + '&from_date=' + $('#from_date').val() + '&to_date=' + $('#to_date').val();
+    // }
+
+    // function fetchOptions(){
+    //     $.ajax({
+    //         url : '',
+    //         data: {
+    //             'get' : 'get_report',
+    //             'buyer_code' : $('#buyer_code').val(),
+    //             'Style_No' : $('#style_no').val(),
+    //             'order_no': $('#order_no').val(),
+    //             'from_date': $('#from_date').val(),
+    //             'to_date' : $('#to_date').val()
+
+    //         },success: function(response){
+
+    //             console.log('updated with response:', response);
+
+    //             // Clear existing table rows
+    //             $('#example tbody').empty();
+
+    //             // Check if there is data
+    //             if (response.length > 0) {
+    //                 // Loop through the response and append rows to the table
+    //                 response.forEach(function(item, index) {
+    //                     $('#example tbody').append(
+    //                         `<tr>
+    //                             <td>${index + 1}</td>
+    //                             <td>${item.BUYER_NAME}</td>
+    //                             <td>${item.STYLE_NO}</td>
+    //                             <td>${item.ORDER_NO}</td>
+    //                             <td>${item.ITEM_CODE}</td>
+    //                             <td>${item.CP_TYPE ? item.CP_TYPE : ''}</td>
+    //                             <td>${item.COLOR ? item.COLOR : ''}</td>
+    //                             <td>${item.ACTIVITY_NAME ? item.ACTIVITY_NAME : ''}</td>
+    //                             <td>${item.MERCHANDISER}</td>
+    //                         </tr>
+    //                     `);
+    //                 });
+
+    //             } else {
+    //                 // If no data, show a message
+    //                 $('#example tbody').append('<tr class="text-center"><td colspan="9">No data available</td></tr>');
+    //             }
+
+    //         },error: function(xhr,data,error){
+    //             console.log('Alert Unable To Fetch StyleNo : ',error)
+    //         }
+    //     })
+    // }
+
+
+    function fetchOptions() {
+        $.ajax({
+            url: '',
+            data: {
+                'get': 'get_report',
+                'buyer_code': $('#buyer_code').val(),
+                'Style_No': $('#style_no').val(),
+                'order_no': $('#order_no').val(),
+                'from_date': $('#from_date').val(),
+                'to_date': $('#to_date').val()
+            },
+            success: function(response) {
+                console.log('Updated with response:', response);
+
+                let groupSerial = 1;
+                let lastOrderNoForSerial = null;
+
+                response.forEach((row, index) => {
+                    if (lastOrderNoForSerial !== row.ORDER_NO) {
+                        lastOrderNoForSerial = row.ORDER_NO;
+                        row.group_serial = groupSerial++;
+                        row.show_serial = true;
+                    } else {
+                        row.group_serial = groupSerial - 1;
+                        row.show_serial = false;
+                    }
+                });
+
+                // Map to check if an ORDER_NO has any Activity_Code
+                let orderActivityMap = {};
+                response.forEach(row => {
+                    if (row.Activity_Code) {
+                        orderActivityMap[row.ORDER_NO] = true; // Mark order as having an activity
+                    }
+                });
+                // Destroy previous DataTable instance if exists
+                if ($.fn.DataTable.isDataTable('#example')) {
+                    $('#example').DataTable().clear().destroy();
+                }
+
+                var tr_thead = `
+                                <tr>
+                                    <th>S No.</th>
+                                    <th>Update Cut Approve</th>
+                                    <th>BUYER NAME</th>
+                                    <th>CUT APPROVAL DATE</th>
+                                    <th>STYLE NO</th>
+                                    <th>SELECTED STYLE NO</th>
+                                    <th>ORDER NO</th>
+                                    <th>ITEM CODE</th>
+                                    <th>FABRIC TYPE</th>
+                                    <th>Fabric Image</th>
+                                    <th>CP TYPE</th>
+                                    <th>COLOR</th>
+                                    <th>ACTIVITY SEQ</th>
+                                    <th>ACTIVITY</th>
+                                    <th>ACTIVITY <br> APPROVAL</th>
+                                    <th>FOB <br> APPROVAL</th>
+                                    <th>COMMENTS</th>
+                                    <th>MERCHANDISER</th>
+                                </tr>
+                                <tr>
+                                    ${'<th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>'.repeat(18)}
+                                </tr>`;
+                $('#example thead').html(tr_thead);
+
+                var hasData = response.length > 0; // Check if response has any data
+                let lastOrderNo = null;
+
+                // Initialize DataTable with new data
+                $('#example').DataTable({
+                    
+                    data: response,
+                    columns: [
+                        
+                        // { data: 'group_serial' },
+                        { 
+                            data: null,
+                            render: function(data, type, row, meta) {
+                                if (lastOrderNo !== null && lastOrderNo !== data.ORDER_NO) {
+                                    return row.group_serial;
+                                }
+                                else{
+                                    return ''
+                                }
+                            }
+                        },
+                        // {
+                        //     data: null,
+                        //     render: function(data, type, row, meta) {
+                        //         return row.show_serial ? row.group_serial : '';
+                        //     }
+                        // },
+
+                        // { data: null, render: (data, type, row, meta) => meta.row + 1 },  // Index column
+
+                        {
+                            data: null,
+                            render: function(data, type, row, meta) {
+                                let orderClass = orderActivityMap[row.ORDER_NO] ? true : false;
+
+                                // Show the button only if orderClass is true AND baseRights includes 'M'
+                                if (orderClass && baseRights.includes('W')) {
+                                    return '<label class="btn btn-xs bg-green-500 hover:bg-green-600 text-white font-bold rounded-md cursor-pointer text-xs" onclick="update_date()">Update</label>';
+                                } else {
+                                    return '';
+                                }
+                            }
+                        },
+                        { data: 'BUYER_NAME' },
+                        {
+                            data: 'Cut_Approval_Date',
+                            render: function(data, type, row, meta) {
+
+                                let orderClass = orderActivityMap[row.ORDER_NO] ? true : false;
+
+                                // Check if Cut_Approval_Date is present
+                                if (row.Cut_Approval_Date) {
+                                    // Format the date to DD-MMM-YY (e.g., 12-Jan-25)
+                                    const dateObj = new Date(row.Cut_Approval_Date);
+                                    const options = { day: '2-digit', month: 'short', year: '2-digit' };
+                                    const formattedDate = dateObj.toLocaleDateString('en-GB', options).replace(/ /g, '-');
+                                    return `<span>${formattedDate}</span>`;
+                                } else {
+                                    // If no approval date, render input with max = today
+                                    let defaultDate = row.default_date || '';
+                                    let today = new Date().toISOString().split('T')[0];
+
+                                    return orderClass ? `<input type="date" 
+                                                id="cut_aprv_${meta.row}" 
+                                                name="cut_aprv_${meta.row}" 
+                                                class="date-input w-full px-1 py-1 border border-gray-300 rounded" 
+                                                value="${defaultDate}" 
+                                                max="${today}" />` : '';
+                                }
+                            }
+                        },
+                        // { data: 'STYLE_NO' },
+                        {
+                            data: 'STYLE_NO',
+                            render: function(data, type, row, meta) {
+                                // Create a hidden input to store the STYLE_NO
+                                let hiddenInput = `<input type="hidden" name="style_no_${meta.row}" value="${data}" />`;
+
+                                // Return both the STYLE_NO text (visible) and the hidden input
+                                return `${data} ${hiddenInput}`;
+                            }
+                        },
+
+                        { data: 'Inq_style_No' },
+                        // { 
+                        //     data: null,
+                        //     render: function(data, type, row){
+                        //         return `${row.fabric_count}/${row.fabric_count}`;
+                        //     }
+                        // },
+                        // {
+                        //     data: 'ORDER_NO',
+                        //     render: function(data, type, row) {
+                        //         let orderClass = orderActivityMap[row.ORDER_NO] ? "text-green-600" : "text-rose-600";
+
+                        //         // Base URL
+                        //         let url = `/tna/internal_cp/?buyer=${row.Buyer_Code}&style_no=${row.STYLE_NO}&selected_styles=${row.Inq_style_No}&order_no=${row.ORDER_NO}&Item_Code=${encodeURIComponent(row.ITEM_CODE)}`;
+
+                        //         // Append only if CP_TYPE is not null or empty
+                        //         if (row.CP_TYPE) {
+                        //             url += `&cp_type=${row.CP_TYPE}`;
+                        //         }
+
+                        //         // Append only if Activity_Code is not null or empty
+                        //         if (row.Activity_Code) {
+                        //             url += `&Activity_Code=${row.Activity_Code}`;
+                        //         }
+
+                        //         // Append only if Activity_Code is not null or empty
+                        //         if (row.COLOR) {
+                        //             url += `&color=${row.COLOR}`;
+                        //         }
+
+                        //         // Append only if Activity_Code is not null or empty
+                        //         if (row.FABRIC_TYPE) {
+                        //             url += `&fabric_type=${row.FABRIC_TYPE}`;
+                        //         }
+
+                        //         // Append only if Activity_Code is not null or empty
+                        //         if (row.Activity_Seq) {
+                        //             url += `&Activity_Seq=${row.Activity_Seq}`;
+                        //         }
+                                
+                        //         return `<a href='${url}' class="open-modal cursor:pointer ${orderClass} font-semibold underline" data-style="${row.ORDER_NO}" 
+                        //                     data-order="${row.ORDER_NO}" target="_blank">${data}</a>`;
+                        //     }
+                        // },
+                        {
+                            data: 'ORDER_NO',
+                            render: function(data, type, row, meta) {
+                                let orderClass = orderActivityMap[row.ORDER_NO] ? "text-green-600" : "text-rose-600";
+
+                                // Base URL
+                                let url = `/tna/internal_cp/?buyer=${row.Buyer_Code}&style_no=${row.STYLE_NO}&selected_styles=${row.Inq_style_No}&order_no=${row.ORDER_NO}&Item_Code=${encodeURIComponent(row.ITEM_CODE)}`;
+
+                                // Append only if CP_TYPE is not null or empty
+                                if (row.CP_TYPE) {
+                                    url += `&cp_type=${row.CP_TYPE}`;
+                                }
+
+                                // Append only if Activity_Code is not null or empty
+                                if (row.Activity_Code) {
+                                    url += `&Activity_Code=${row.Activity_Code}`;
+                                }
+
+                                // Append only if COLOR is not null or empty
+                                if (row.COLOR) {
+                                    url += `&color=${row.COLOR}`;
+                                }
+
+                                // Append only if FABRIC_TYPE is not null or empty
+                                if (row.FABRIC_TYPE) {
+                                    url += `&fabric_type=${row.FABRIC_TYPE}`;
+                                }
+
+                                // Append only if Activity_Seq is not null or empty
+                                if (row.Activity_Seq) {
+                                    url += `&Activity_Seq=${row.Activity_Seq}`;
+                                }
+
+                                // Hidden input for ORDER_NO
+                                let hiddenInput = `<input type="hidden" name="order_no_${meta.row}" value="${data}" />`;
+
+                                // Return the <a> tag and hidden input together
+                                return `${hiddenInput} <a href='${url}' class="open-modal cursor:pointer ${orderClass} font-semibold underline" 
+                                                data-style="${row.ORDER_NO}" data-order="${row.ORDER_NO}" target="_blank">${data}</a>`;
+                            }
+                        },
+                        { 
+                            data: 'ITEM_CODE',
+                            render: function(data, type, row) {
+                                let itemClass = "";
+                                if (orderActivityMap[row.ORDER_NO]) {  // If any row with ORDER_NO has Activity_Code
+                                    itemClass = row.Activity_Code ? "text-green-600 font-semibold" : "text-rose-600 font-semibold";
+                                }
+                                return `<span class="${itemClass}">${data}</span>`;
+                            }
+                        },
+                        {
+                            data: 'FABRIC_TYPE'
+                        },
+                        {
+                            data: 'Images', 
+                            defaultContent: '',
+                            render: function(data, type, row) {
+                                if (data) {
+                                    // Replace "/media/" with "/media/Internal_CP/"
+                                    let modifiedPath = data.replace('/media/', '/media/Internal_CP/');
+
+                                    return `
+                                        <a href="${modifiedPath}" class="cursor-pointer font-semibold underline text-cyan-600 relative group" target="_blank">
+                                            ${modifiedPath}
+                                            <div class="absolute hidden group-hover:block top-[-120px] left-0 bg-white p-2 border rounded shadow-lg">
+                                                <img src="${modifiedPath}" class="w-96 h-auto" alt="Preview">
+                                            </div>
+                                        </a>
+                                    `;
+                                } else {
+                                    return '';
+                                }
+                            }
+                        },
+
+                        { data: 'FORMATTED_CP_TYPE', defaultContent: '' },
+                        { data: 'COLOR', defaultContent: '' },
+                        { data: 'Activity_Seq', defaultContent: '' },
+                        { data: 'ACTIVITY_NAME', defaultContent: '' },
+                        { 
+                            data: 'ACTIVITY_APPROVAL_STATUS',
+                            defaultContent: '',
+                            createdCell: function(td, cellData) {
+                                if (cellData === 'Y') {
+                                    $(td).css({'color': 'green', 'font-weight': 'bold'});
+                                } else {
+                                    $(td).css({'color': 'red', 'font-weight': 'bold'});
+                                }
+                            }
+                        },
+                        { 
+                            data: 'FOB_APPROVAL_STATUS', 
+                            defaultContent: '',
+                            createdCell: function(td, cellData) {
+                                if (cellData === 'Y') {
+                                    $(td).css({'color': 'green', 'font-weight': 'bold'});
+                                } else {
+                                    $(td).css({'color': 'red', 'font-weight': 'bold'});
+                                }
+                            }
+                        },
+                        {
+                            data: null,
+                            render: function (data, type, row) {
+                                return `<i class="merchant-icon fa-regular fa-comment cursor-pointer ${ row.Activity_Code ? '' : 'disabled-icon' }"
+                                            onclick="OpenCommentModal('${row.Buyer_Code}', 
+                                                                    '${row.STYLE_NO}', 
+                                                                    '${row.ORDER_NO}', 
+                                                                    '${encodeURIComponent(row.ITEM_CODE)}', 
+                                                                    '${row.CP_TYPE}', 
+                                                                    '${row.Activity_Code}')">
+                                        </i>`;
+                            }
+                        },
+                        { data: 'MERCHANDISER' }
+                    ],
+                    ordering: true, 
+                    destroy: true,
+                    scrollX: true,
+                    // scrollY: hasData ? "300px" : "",
+                    // lengthMenu: [10, 25, 100, { label: "All", value: -1 }],
+                    scrollY: hasData ? "451px" : "",
+                    lengthMenu: [15, 50, 100, { label: "All", value: -1 }],
+                    
+                    searching: true,
+                    dom: '<"top"lB>rt<"bottom"ip>',
+                    buttons: ['excel'],
+                    initComplete: function() {
+                        var api = this.api();
+                        api.columns().every(function() {
+                            var that = this;
+                            $('input', this.header()).on('keyup change clear', function() {
+                                if (that.search() !== this.value) {
+                                    that.search(this.value).draw();
+                                }
+                            });
+                        });
+                    },
+                    createdRow: function(row, data, dataIndex) {
+                        if (lastOrderNo !== null && lastOrderNo !== data.ORDER_NO) {
+                            $(row).addClass("thick-border");
+                        }else {
+                            $(row).find('td:eq(0)').css('visibility', 'hidden');  
+                        }
+                        lastOrderNo = data.ORDER_NO;
+                    }
+                });
+            },
+            error: function(xhr, data, error) {
+                console.log('Alert Unable To Fetch StyleNo:', error);
+            }
+        });
+    }
+    
+
+    $(document).ready(function() {
+        // Call your function here
+        fetchOptions();  // This will call the fetchOptions function when the DOM is ready
+    });
+
+
+    function OpenCommentModal(Buyer_Code,STYLE_NO,ORDER_NO,ITEM_CODE,CP_Type,Activity_Code){
+
+        try {
+            ITEM_CODE = decodeURIComponent(ITEM_CODE);
+        } catch (e) {
+            console.warn("Decoding failed, using original ITEM_CODE:", ITEM_CODE);
+        }
+
+        console.log('Decoded ITEM_CODE:', ITEM_CODE);
+
+        if(Buyer_Code && STYLE_NO && ORDER_NO && ITEM_CODE && CP_Type !== 'null' && Activity_Code !== 'null'){
+            $.ajax({
+                url: '',
+                data: {
+                    'get': 'get_comments',
+                    'Buyer': Buyer_Code,
+                    'Style': STYLE_NO,
+                    'Order': ORDER_NO,
+                    'Item_Code': ITEM_CODE,
+                    'CP_Type': CP_Type,
+                    'Activity_Code': Activity_Code,
+                },success: function(response){
+                    console.log('response',response)
+
+                    let tableBody = document.getElementById('commentTableBody');
+                    tableBody.innerHTML = ''; // Clear previous comments
+
+                    if (response.length > 0) {
+                        response.forEach((comment, index) => {
+                            let row = document.createElement('tr');
+                            row.className = "border border-gray-300";
+
+                            row.innerHTML = `
+                                <td class="border border-gray-300 px-3 py-1 text-center">${index + 1}</td>
+                                <td class="border border-gray-300 px-3 py-1">${comment.Field_Title}</td>
+                                <td class="border border-gray-300 px-3 py-1 max-w-xs">${comment.Remark}</td>
+                                <td class="border border-gray-300 px-3 py-1 text-center">${comment.EmpName || 'N/A'}</td>
+                                <td class="border border-gray-300 px-3 py-1">${comment.Entry_Date || 'N/A'}</td>
+                            `;
+                            tableBody.appendChild(row);
+                        });
+                    } else {
+                        tableBody.innerHTML = `
+                            <tr>
+                                <td colspan="4" class="text-center py-3 text-gray-500">No comments found.</td>
+                            </tr>
+                        `;
+                    }
+
+                    // Show the modal
+                    document.getElementById('commentModal').classList.remove('hidden');
+
+                },error: function(xhr, data, error){
+                    console.log('alert unable to fetch : ',error)
+                }
+            })
+        }else {
+            console.error("All parameters must be provided before calling AJAX.");
+        }
+    }
+
+    function closeCommentModal() {
+        document.getElementById('commentModal').classList.add('hidden');
+    }
+
+    function update_date() {
+        console.log('called')
+        var style_no = true
+
+        // Check if style_no is filled
+        if (style_no) {
+            // Run date validation function
+            $('input[type="submit"]').trigger('click');
+        } else {
+            alert('Kindly fill data properly.');
+        }
+    }
+
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+</script>
+{% endblock extraJs %}

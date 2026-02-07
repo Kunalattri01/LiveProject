@@ -1,0 +1,229 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Management | Meeting Planner</title>
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script src="{% static 'js/jquery.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/select2.css' %}">
+
+    <style>
+        .select2-container--default .select2-selection--multiple {
+            display: flex;
+            height: auto;
+            overflow-y: auto; 
+        }
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+            display: flex; /* Display selected items in a row */
+            /* width: fit-content; */
+            flex-wrap: nowrap; /* Prevent wrapping to the next line */
+            overflow-y: auto; /* Enable horizontal scrolling */
+            white-space: nowrap;
+            /* max-width: 100%; Ensure it doesn't exceed the container width */
+            height: 100%; /* Keep the height consistent */
+        }
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            white-space: nowrap; /* Prevent individual selected items from wrapping */
+            margin: 2px; /* Adjust margin for better appearance */
+            
+        }
+    </style>
+
+</head>
+<body class="p-6 bg-gray-100">
+
+
+    <div class="bg-white rounded-md p-2 shadow-md">
+
+        <div class="flex flex-wrap justify-between">
+            <div class="flex flex-wrap space-x-2 py-4">
+                <div>
+                    <a href="?month={{ prev_month }}&year={{ prev_year }}&current_date={{ current_date|date:'Y-m-d' }}" id="backward_label">
+                        <label class="bg-gray-600 px-3 py-2 hover:bg-gray-700 cursor-pointer rounded-l-md text-white font-semibold"> < </label>
+                    </a>
+                    <a href="?month={{ next_month }}&year={{ next_year }}&current_date={{ current_date|date:'Y-m-d' }}" id="forward_label">
+                        <label class="bg-gray-600 px-3 py-2 hover:bg-gray-700 cursor-pointer rounded-r-md text-white font-semibold"> > </label>
+                    </a>
+                </div>
+                <div>
+                    <a href="?month={{ current_month }}&year={{ current_year }}&current_date={{ current_date|date:'Y-m-d' }}" id="current_label">
+                        <label class="bg-gray-500 px-3 py-2 hover:bg-gray-700 cursor-pointer rounded text-white font-semibold"> Today </label>
+                    </a>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-2xl font-bold text-center" id="month_title">{{ month_name }} {{ year }}</h2>
+                <h2 class="text-2xl font-bold text-center hidden" id="weekly_title"> weekly_title </h2>
+                <h2 class="text-2xl font-bold text-center hidden" id="day_title"> {{ current_date }} </h2>
+                <h2 class="text-2xl font-bold text-center hidden" id="list_title"> {{ month_name }} {{ year }} </h2>
+            </div>
+
+            <div class="py-4">                
+                <label class="bg-gray-600 px-3 py-2 hover:bg-gray-700 cursor-pointer rounded text-white font-semibold" id="month_label">Month</label>
+                <!-- <label class="bg-gray-600 px-3 py-2 hover:bg-gray-700 cursor-pointer rounded text-white font-semibold" id="week_label">Week</label> -->
+                <!-- <label class="bg-gray-600 px-3 py-2 hover:bg-gray-700 cursor-pointer rounded text-white font-semibold" id="day_label">Day</label> -->
+                <label class="bg-gray-600 px-3 py-2 hover:bg-gray-700 cursor-pointer rounded text-white font-semibold" id="list_label">List</label>
+            </div>
+        </div>
+
+        <!-- month calendar -->
+        <div id="month_calendar">
+            {% include 'meeting_partials/month_calendar.html' %}
+        </div>
+
+        <div id="week_calendar" class="hidden">      
+        </div>
+
+        <div id="day_calendar" class="hidden overflow-y-auto" style="height: 85vh;">
+            {% include 'meeting_partials/day_calendar.html' %}
+        </div>
+        
+        <div id="meeting_list" class="hidden">
+            {% include 'meeting_partials/list_calendar.html' %}
+        </div>
+    </div>
+
+    {% include 'meeting_partials/meeting_form.html'%}
+
+    <script src="{% static 'js/select2.js' %}"></script>
+    <script>
+
+        const forward_label = document.getElementById('forward_label')
+        const backward_label = document.getElementById('backward_label')
+        const current_label = document.getElementById('current_label')
+
+        const month_label = document.getElementById('month_label')
+        // const week_label = document.getElementById('week_label')
+        // const day_label = document.getElementById('day_label')
+        const list_label = document.getElementById('list_label')
+
+        const month_title = document.getElementById('month_title')
+        const weekly_title = document.getElementById('weekly_title')
+        const day_title = document.getElementById('day_title')
+        const list_title = document.getElementById('list_title')
+
+        const month_calendar = document.getElementById('month_calendar')
+        const week_calendar = document.getElementById('week_calendar')
+        const day_calendar = document.getElementById('day_calendar')
+        const meeting_list = document.getElementById('meeting_list')
+
+        const meetings_div = document.querySelectorAll('.meetings_div')
+        const meeting_dtls = document.querySelectorAll('.meeting_dtls')
+
+        const stylingoption = document.querySelectorAll('.radio-label')
+
+        month_label.addEventListener('click', function(){
+
+            forward_label.href = "?month={{ next_month }}&year={{ next_year }}&current_date={{ current_date|date:'Y-m-d' }}";
+            backward_label.href = "?month={{ prev_month }}&year={{ prev_year }}&current_date={{ current_date|date:'Y-m-d' }}";
+            current_label.href = "?month={{ current_month }}&year={{ current_year }}&current_date={{ current_date|date:'Y-m-d' }}"; 
+
+            month_calendar.classList.remove('hidden')
+            week_calendar.classList.add('hidden')
+            day_calendar.classList.add('hidden')
+            meeting_list.classList.add('hidden')
+
+            month_title.classList.remove('hidden')
+            weekly_title.classList.add('hidden')
+            day_title.classList.add('hidden')
+            list_title.classList.add('hidden')
+
+            stylingoption.forEach(label => {
+                label.classList.add('hidden');
+            });
+
+        })
+
+        // week_label.addEventListener('click', function(){
+        //     month_calendar.classList.add('hidden')
+        //     week_calendar.classList.remove('hidden')
+        //     day_calendar.classList.add('hidden')
+        //     meeting_list.classList.add('hidden')
+
+        //     month_title.classList.add('hidden')
+        //     weekly_title.classList.remove('hidden')
+        //     day_title.classList.add('hidden')
+        //     list_title.classList.add('hidden')
+
+        //     stylingoption.forEach(label => {
+        //         label.classList.add('hidden');
+        //     });
+        // })
+
+        // day_label.addEventListener('click', function(){
+
+        //     forward_label.href = "?month={{ request.GET.month }}&year={{ request.GET.year }}&current_date={{ next_date|date:'Y-m-d' }}";
+        //     backward_label.href = "?month={{ request.GET.month }}&year={{ request.GET.year }}&current_date={{ prev_date|date:'Y-m-d' }}";
+        //     current_label.href = "?month={{ current_month }}&year={{ current_year }}&current_date={{ current_date|date:'Y-m-d' }}";
+
+        //     month_calendar.classList.add('hidden')
+        //     week_calendar.classList.add('hidden')
+        //     day_calendar.classList.remove('hidden')
+        //     meeting_list.classList.add('hidden')
+
+        //     month_title.classList.add('hidden')
+        //     weekly_title.classList.add('hidden')
+        //     day_title.classList.remove('hidden')
+        //     list_title.classList.add('hidden')
+
+        //     stylingoption.forEach(label => {
+        //         label.classList.add('hidden');
+        //     });
+
+        // })
+        list_label.addEventListener('click', function(){
+            month_calendar.classList.add('hidden')
+            week_calendar.classList.add('hidden')
+            day_calendar.classList.add('hidden')
+            meeting_list.classList.remove('hidden')
+
+            month_title.classList.add('hidden')
+            weekly_title.classList.add('hidden')
+            day_title.classList.add('hidden')
+            list_title.classList.remove('hidden')
+
+            stylingoption.forEach(label => {
+                label.classList.remove('hidden');
+            });
+
+        })
+
+        $(document).ready(function() {
+            $('.select-2').select2({
+                width: '100%', // Ensure the dropdown takes the full width
+                tags: true,
+                placeholder: 'Select an option',
+                tokenSeparators: [',']
+            });
+            
+            // $('.select2-search__field').prop('readonly', true);  // Disable the input field within the Select2 dropdown
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const monthCalendar = document.getElementById('month_calendar');
+            const meetingList = document.getElementById('meeting_list');
+
+            // Check last active view from sessionStorage
+            const lastView = sessionStorage.getItem('calendar_view');
+
+            if (lastView === 'list') {
+                monthCalendar.classList.add('hidden');
+                meetingList.classList.remove('hidden');
+            }
+
+            // When switching to list view (you can tie this to your List button)
+            document.getElementById('list_label').addEventListener('click', function () {
+                sessionStorage.setItem('calendar_view', 'list');
+            });
+
+            // Optional: If switching back to month view
+            document.getElementById('month_label').addEventListener('click', function () {
+                sessionStorage.setItem('calendar_view', 'month');
+            });
+        });
+        
+
+    </script>
+</body>
+</html>

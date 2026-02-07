@@ -1,0 +1,70 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} SubHead Master {% endblock Title %}
+{% block pageName %} SubHead Master {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<input type="text" class="hidden" value="{{request.GET.sub_head_id}}" name="sub_head_id">
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="sub_head_name" class="form-labels">Sub Head Name :</label>
+    <input id="sub_head_name" type="text" name="sub_head_name" value="{{selected_data.sub_head_name}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="head_id" class="form-labels">Head Name:</label>
+    <select name="head_id" id="head_id" class="form-input select-2">
+      <option value="">Select an option</option>
+      {% for row in head_data %}
+        <option value="{{ row.head_id }}" {% if selected_data.head_id.head_id == row.head_id %} selected {% endif %}>{{ row.head_name }}</option>
+        <!-- <option value="{{ row.head_id }}" {% if selected_data.head_id == row.head_id %} selected {% endif %}>{{ row.head_name }}</option> -->
+      {% endfor %}  
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit" class="form-labels">Unit:</label>
+    <select name="unit" id="unit" class="form-input select-2">
+      <option value="">Select an option</option>
+      {% for row in unit_data %}
+        <option value="{{ row.unit_code }}" {% if selected_data.unit.unit_code == row.unit_code %} selected {% endif %}>{{ row.unit_name }}</option>
+        <!-- <option value="{{ row.head_id }}" {% if selected_data.head_id == row.head_id %} selected {% endif %}>{{ row.head_name }}</option> -->
+      {% endfor %}  
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+
+{% endblock bodyContent %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <th>S No</th>
+  <th>Sub Head ID</th>
+  <th>Head Name</th>
+  <th>Sub Head Name</th>
+  <th>Unit</th>
+  <th>Active</th>
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in Sub_headmt_data %}
+<tr class="hover {% if request.GET.sub_head_id == row.sub_head_id %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+  <td>{{forloop.counter}}</td>
+  <td><a href="/master/subheadmaster/?sub_head_id={{ row.sub_head_id }}" class="link link-primary">{{ row.sub_head_id }}</a></td>
+  <td>{{row.head_id.head_name}}</td>
+  <td>{{row.sub_head_name}}</td>
+  <td>{{row.unit.unit_name}}</td>
+  <td>{{row.active}}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}

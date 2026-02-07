@@ -1,0 +1,69 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} Head Master {% endblock Title %}
+{% block pageName %} Head Master {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+
+<input type="text" class="hidden" value="{{request.GET.head_id}}" name="head_id">
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="head_name" class="form-labels">Head Name :</label>
+    <input id="head_name" type="text" name="head_name" value="{{selected_data.head_name}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="frequency" class="form-labels">Frequency :</label>
+    <select name="frequency" id="frequency" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="Daily" {% if selected_data.frequency == "Daily" %} selected {% endif %}>Daily</option>
+      <option value="Monthly" {% if selected_data.frequency == "Monthly" %} selected {% endif %}>Monthly</option> 
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="type" class="form-labels">Type :</label>
+    <select name="type" id="type" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="Auto" {% if selected_data.type == "Auto" %} selected {% endif %}>Auto</option> 
+      <option value="Manual" {% if selected_data.type == "Manual" %} selected {% endif %}>Manual</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+
+{% endblock %}
+{% endif %}
+
+{% block thead %}
+<tr>
+    <th>S No</th>
+    <th>Head ID</th>
+    <th>Head Name</th>
+    <th>Frequency</th>
+    <th>Type</th>
+    <th>Unit</th>
+    <th>Active</th>
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in headmt_data %}
+<tr class="hover {% if request.GET.head_id == row.head_id %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td>{{forloop.counter}}</td>
+    <td><a href="/master/headmaster/?head_id={{ row.head_id }}" class="link link-primary">{{ row.head_id }}</a></td>
+    <td>{{row.head_name}}</td>
+    <td>{{row.frequency}}</td>
+    <td>{{row.type}}</td>
+    <td>{{row.unit.unit_name}}</td>
+    <td>{{row.active}}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}

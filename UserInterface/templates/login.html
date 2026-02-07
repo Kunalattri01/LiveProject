@@ -1,0 +1,141 @@
+{% load static %}
+<link rel="icon" type="image/png" href="{% static 'icons/favicon.png?v=1.0' %}">  <!--  by sanjay geda   on 23/06/25 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0px;
+            padding: 0px;
+            background-color: #f0f0f0;
+        }
+        .login-container {
+            display: flex;
+            width: 600px;
+            background-color: #fff;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .left-section {
+            flex: 1;
+            padding: 40px;
+        }
+        .right-section {
+            flex: 1;
+            background-color: #4CAF50;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: url('../assets/static/media/image.jpg'); /* Placeholder image URL */
+            background-size: cover;
+            background-position: center;
+        }
+        .login-form {
+            max-width: 300px;
+            margin: auto;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        /* .form-group input[type = 'password']{
+            display: flex;
+        } */
+        .form-group input[type="submit"] {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .form-group input[type="submit"]:hover {
+            background-color: #45a049;
+        }
+        span{
+            cursor: pointer;
+        }
+        /* Media query for mobile view */
+        @media (max-width: 520px) {
+            .right-section {
+                display: none; /* Hide the right section */
+            }
+            .left-section {
+                width: calc(100% - 40px); /* Adjust width to fit with margins */
+                margin: 0 10px; /* Add horizontal margins */
+                padding: 20px
+            }
+            .login-container {
+                display: flex;
+                width: calc(100% - 60px);
+                background-color: #fff;
+                border-radius: 5px;
+                box-shadow: 0 0 10px rgba(0,0,0,0.1);
+                overflow: hidden;
+            }
+            .form-group input[type="text"],
+            .form-group input[type="password"] {
+                width: calc(100% - 10px);
+                padding: 10px;
+                border: 1px solid #ccc;
+                border-radius: 3px;
+                font-size: 16px;
+                box-sizing: border-box;
+            }
+        }
+    </style>
+    
+</head>
+<body>
+    <div class="login-container">
+        <div class="left-section">
+            <div class="login-form">
+                <h2>Login</h2>
+                <form action="#" method="post">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <input type="text" id="userid" name="userid" autocomplete="username"  placeholder="Enter User ID" required>
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter Password" required>
+                    </div>
+                    <div class="form-group">
+                        <input type="submit" value="Login">
+                    </div>
+                    {% if messages %}
+                    <ul>
+                        {% for message in messages %}
+                            <li>{{ message }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+        <div class="right-section"></div>
+    </div>
+</body>
+</html>

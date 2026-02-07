@@ -1,0 +1,677 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Managament | Meeting Planner</title>
+
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <script src="{% static 'js/jquery.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/select2.css' %}">
+  <style>
+
+    .select2-container--default .select2-selection--multiple {
+        display: flex;
+        height: auto; 
+        overflow-y: auto; 
+    }
+    .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+        display: flex; /* Display selected items in a row */
+        /* width: fit-content; */
+        flex-wrap: nowrap; /* Prevent wrapping to the next line */
+        overflow-y: auto; /* Enable horizontal scrolling */
+        white-space: nowrap;
+        /* max-width: 100%; Ensure it doesn't exceed the container width */
+        height: 100%; /* Keep the height consistent */
+    }
+    .select2-container--default .select2-selection--multiple .select2-selection__choice {
+        white-space: nowrap; /* Prevent individual selected items from wrapping */
+        margin: 2px; /* Adjust margin for better appearance */
+        
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      background-color: #f7f7f7;
+    }
+
+    #external-events {
+      width: 220px;
+      padding: 15px;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      margin-right: 20px;
+      height: fit-content;
+    }
+
+    #external-events h4 {
+      margin-top: 0;
+      font-size: 18px;
+      color: #333;
+    }
+
+    /* .fc-event {
+      margin: 10px 0;
+      padding: 8px;
+      background-color: #2563eb;
+      color: white;
+      border-radius: 4px;
+      cursor: move;
+      font-size: 14px;
+    } */
+
+    #calendar {
+      flex-grow: 1;
+      background-color: #fff;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+
+    /* .fc-toolbar-title {
+      font-size: 22px;
+    } */
+
+    .fc-event-title {
+      color: #1f2937 !important;
+      font-weight: 500;
+      font-size: 0.85rem;
+      padding: 2px;
+    }
+
+    /* hiddes the timing  */
+    .fc-event-time{
+      display: none;
+    }
+
+    /* Only affect month view */
+    .fc-daygrid .fc-scrollgrid thead th {
+      background-color: #75c6fd;
+      color: #fff;
+    }
+
+    /* cancel meeting styling */
+    .cancelled-event {
+      background-color: #ffb2af !important; /* bootstrap danger red */
+      text-decoration: line-through !important; 
+    }
+
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  
+  <!-- Calendar container -->
+  <div id="calendar" class="bg-white rounded-lg shadow p-2"></div>
+
+  <!-- Meeting Registration Modal -->
+  <div id="entryModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl p-6 relative">
+      <h2 class="text-2xl font-bold mb-4 text-center">Register a Meeting</h2>
+      
+      <form id="meetingForm" class="space-y-4" method="post">
+        {% csrf_token %}
+
+        <!-- Hidden Date Field (auto-filled on dateClick) -->
+        <input type="hidden" id="selectedDate" name="selectedDate" />
+
+        <!-- Title -->
+        <div>
+          <label class="block text-sm font-medium mb-1" for="meetingTitle">Title</label>
+          <input type="text" id="meetingTitle" name="meetingTitle" class="w-full border px-3 py-2 rounded" placeholder="Enter meeting title" required/>
+        </div>
+
+        <div class="flex w-full gap-4">
+            <!-- Location -->
+            <div class="w-1/2"> 
+              <label class="block text-sm font-medium mb-1" for="location">Location</label>
+              <input type="text" id="location" name="location" class="w-full border px-3 py-2 rounded" placeholder="e.g., Conference Room A or Zoom" required/>
+            </div>
+        
+            <!-- Link -->
+            <div class="w-1/2">
+              <label class="block text-sm font-medium mb-1" for="meetingLink">Meeting Link (if any) </label>
+              <input type="url" id="meetingLink" name="meetingLink" class="w-full border px-3 py-2 rounded" placeholder="https://your-meeting-link.com" />
+            </div>
+        </div>
+
+        <div class="flex w-full gap-4">
+            <!-- Start Time -->
+            <div class="w-1/2">
+                <label class="block text-sm font-medium mb-1" for="startTime">Start Time</label>
+                <input type="datetime-local" id="startTime" name="startTime" class="w-full border px-3 py-2 rounded" required/>
+            </div>
+    
+            <!-- End Time -->
+            <div class="w-1/2">
+                <label class="block text-sm font-medium mb-1" for="endTime">End Time</label>
+                <input type="datetime-local" id="endTime" name="endTime" class="w-full border px-3 py-2 rounded" required/>
+            </div>
+        </div>
+
+        <div class="flex w-full gap-4">
+            <!-- Start Time -->
+            <div class="w-1/2">
+                <label class="block text-sm font-medium mb-1" for="meetingWith">Visitor</label>
+                <input id="meetingWith" name="meetingWith" type="text" placeholder="Meeting With (Buyer or Visitor)" class="w-full border px-3 py-2 rounded" required/>
+            </div>
+    
+            <!-- End Time -->
+            <!-- <div class="w-1/2">
+                <label class="block text-sm font-medium mb-1" for="our_participants">Our Participants</label>
+                <input id="our_participants" name="our_participants" type="text" placeholder="Our Participants (Ishman Team)" class="w-full border px-3 py-2 rounded" required />
+            </div> -->
+            <div class="w-1/2">
+              <label class="block text-sm font-medium mb-1" for="our_participants">Our Participants</label>
+              <select name="our_participants" id="our_participants" class="w-full border px-3 py-2 rounded select-2" multiple>
+                  <option value=""> Select an option </option>
+                {% for row in dropdown_emp %}
+                  <option value="{{ row.EmpCode }}"> {{ row.EmpName }} </option>
+                {% endfor %}
+              </select>
+            </div>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <label class="block text-sm font-medium mb-1" for="description">Description</label>
+          <textarea id="description" name="description" rows="3" class="w-full border px-3 py-2 rounded" placeholder="Meeting details..."></textarea>
+          <!-- File Attachment -->
+          <!-- <div class="mt-2">
+            <label class="block text-sm font-medium mb-1" for="attachment">Attachment</label>
+            <input id="attachment" name="attachment" type="file" class="block w-full text-sm text-gray-500" />
+          </div> -->
+        </div>
+
+        <!-- Buttons -->
+        <div class="flex justify-end space-x-2 pt-4">
+          <button type="button" onclick="closeModal()" class="bg-gray-300 px-4 py-2 rounded hover:bg-gray-400">Cancel</button>
+          <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Background -->
+  <div id="meeting_cancel_modal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-1/3 p-3">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">Schedule Cancellation</h2>
+            <label onclick="closeCancelModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <div class="mt-2 flex items-center gap-4">
+          <label for="rmk" class="text-md font-medium text-black whitespace-nowrap">Remark</label>
+          <input type="text" name="rmk" id="rmk"
+            class="flex-1 px-3 py-1 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 placeholder-gray-400 text-sm"
+            placeholder="Enter Remark here..." required>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end">
+            <label class="px-4 py-1 bg-blue-500 text-white rounded hover:bg-blue-700 cursor-pointer" id="save-rmk">
+                Save
+            </label>
+        </div>
+    </div>
+  </div>
+
+</div>
+
+  <script>
+
+    // To show the scheduling of this of meeting
+    let savedData = JSON.parse('{{ saved_data|safe }}');
+    let OffDays = JSON.parse('{{ off_days|safe }}');
+
+    // To show the current date for showing the data
+    let date = new Date().toISOString().split('T')[0];
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+      // To Select the min Current date in startTime 
+      const startInput = document.getElementById("startTime");
+      const endInput = document.getElementById("endTime");
+
+      const now = new Date()
+      const localNow = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+      startInput.min = localNow;
+
+      // To set the min the value of startWith in the endInput 
+      startInput.addEventListener("change", function() {
+
+        if (startInput.value) {
+
+            
+            const startTime = new Date(startInput.value);
+            // console.log('startTime',startTime.toISOString().split('T')[0])
+            let startDate = startTime.toISOString().split('T')[0]
+            let CurrentDate = new Date().toISOString().split('T')[0]
+
+            if(startDate !== CurrentDate){
+              const date = new Date(startDate);
+              date.setHours(0, 0, 0, 0); // Set to 12:00 AM (midnight)
+
+              const year = date.getFullYear();
+              const month = String(date.getMonth() + 1).padStart(2, '0');
+              const day = String(date.getDate()).padStart(2, '0');
+              const hours = String(date.getHours()).padStart(2, '0');
+              const minutes = String(date.getMinutes()).padStart(2, '0');
+
+              const formattedDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+
+              startInput.min = formattedDateTime;
+            }
+
+            console.log('startTime',CurrentDate)
+            // Calculate +1 hour from start time
+            const endMinDate = new Date(startTime.getTime() + 60 * 60 * 1000);
+
+            const localEndMin = new Date(endMinDate.getTime() - endMinDate.getTimezoneOffset() * 60000)
+                .toISOString()
+                .slice(0, 16);
+
+            endInput.min = localEndMin;
+
+            // Optional: auto-fill endTime if it's empty or before new min
+            if (!endInput.value || new Date(endInput.value) < endMinDate) {
+                endInput.value = localEndMin;
+            }
+        }
+      })
+
+      // Library to show the Calender 
+      const calendarEl = document.getElementById('calendar');
+
+      const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth', // showMonth as the default calendar
+        initialDate: new Date().toISOString().split('T')[0], // show the currentdate schedule 
+        editable: false, 
+        droppable: false,
+        height: 850, 
+        // windowResize: true,
+        slotMinTime: '05:00:00', // To show the Time Range starting
+        slotMaxTime: '22:00:00', // To show the Time Range ending
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
+        },
+        eventTimeFormat: {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        },
+        events:savedData,
+
+        dayCellDidMount: function (info) {
+
+          // Show badge only in month view
+          if (info.view.type !== "dayGridMonth") return;
+
+          // Check if the current day has any events
+          const hasEvent = calendar.getEvents().some(event => {
+            const eventDate = event.start;
+            return eventDate.toISOString().split('T')[0] === info.date.toLocaleDateString("en-CA");;
+          });
+
+          // color the cell if contains events
+          if (hasEvent) {
+            info.el.style.backgroundColor = '#E8FDF2'; // Light green (like Tailwind's green-100)
+            info.el.style.borderRadius = '8px';
+          }
+
+
+          // To show the count of the events in a cell
+          const cellDate = info.date.toLocaleDateString("en-CA"); // yyyy-mm-dd
+    
+          const count = savedData.filter(ev => {
+            const evDate = new Date(ev.start).toLocaleDateString("en-CA");
+            return evDate === cellDate;
+          }).length;
+
+          if (count > 0) {
+            const badge = document.createElement("div");
+            badge.textContent = count;
+            badge.classList.add(
+              "absolute", "top-1", "left-5",
+              "bg-blue-600", "text-white", "text-xs", "px-2", "py-0.5", "rounded-full",
+              "shadow-md"
+            );
+
+            // Ensure the cell has relative positioning
+            info.el.classList.add("relative");
+
+            // Append badge to the cell
+            info.el.appendChild(badge);
+          }
+        },
+        eventDidMount: function(info) {
+          let color = 'border-blue-500';
+          if (info.event.title.includes('Design')) color = 'border-green-500';
+          if (info.event.title.includes('HR')) color = 'border-red-500';
+
+          // setTimeout(() => {
+          //   document.querySelectorAll('.fc-timegrid-event-harness').forEach(el => {
+          //     el.style.zIndex = 0; // this removes only the inline z-index
+          //   });
+          // }, 1000);
+
+
+          if (info.view.type === 'dayGridMonth') {
+            const eventEl = info.el;
+
+            if (info.event.url) {
+
+              const link = document.createElement('a');
+              link.href = info.event.url;
+              link.target = '_blank';
+              link.textContent = 'Join Meeting';
+              link.className = 'text-blue-600 hover:underline ml-2 text-sm';
+
+              // Append the link
+              eventEl.appendChild(link);
+
+            }
+          }
+
+          // Add base styling
+          info.el.classList.add(
+              "relative", // Needed for positioning tooltip
+              "rounded", "shadow", "px-2", "py-1", "text-sm", "bg-white", "border-l-4", color,
+              "group" // Used for group-hover
+          );
+          
+          // Create tooltip container
+          const tooltip = document.createElement('div');
+          tooltip.classList.add(
+              "absolute", "top-full", "left-0", "mt-1", "z-[999]",
+              "hidden", "group-hover:block", // Show only on hover
+              "bg-white", "border", "border-gray-300", "p-2", "rounded", "shadow-lg",
+              "text-xs", "text-gray-700", "w-64"
+          );
+
+          // tooltip.classList.add(
+          //     "absolute", "z-[9999]", "bg-white", "border", "border-gray-300", 
+          //     "p-2", "rounded", "shadow-lg", "text-xs", "text-gray-700", "w-64",
+          //     "hidden"
+          // );
+
+          // To show the Other details in the tooltip on hover
+        //   const { description, location, visitors, ishman_team } = info.event.extendedProps;
+
+        //   const startTime = info.event.start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        //   const endTime = info.event.end ? info.event.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+
+        //   const timeEl = document.createElement('div');
+        //   timeEl.textContent = `🕒 ${startTime} - ${endTime}`;
+        //   tooltip.appendChild(timeEl);
+
+        //   if (description) {
+        //       const descEl = document.createElement('div');
+        //       descEl.textContent = "📝 " + description;
+        //       tooltip.appendChild(descEl);
+        //   }
+
+        //   if (location) {
+        //       const locEl = document.createElement('div');
+        //       locEl.textContent = "📍 " + location;
+        //       tooltip.appendChild(locEl);
+        //   }
+
+        //   if (visitors) {
+        //       const visitorEl = document.createElement('div');
+        //       visitorEl.textContent = "👥 " + visitors ;
+        //       tooltip.appendChild(visitorEl);
+        //   }
+
+        //   if (ishman_team) {
+        //       const teamEl = document.createElement('div');
+        //       teamEl.textContent = "👥 " + "Ishman Team" + " - " + ishman_team;
+        //       tooltip.appendChild(teamEl);
+        //   }
+
+        // // Append tooltip to the entire event element instead of title container
+        // info.el.appendChild(tooltip);
+
+        info.el.addEventListener('mouseenter', (e) => {
+          const tooltip = document.createElement('div');
+          tooltip.classList.add('custom-tooltip'); // Add your custom CSS class
+
+          const { description, location, visitors, ishman_team } = info.event.extendedProps;
+
+          const startTime = info.event.start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+          const endTime = info.event.end ? info.event.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+
+          const timeEl = document.createElement('div');
+          timeEl.textContent = `🕒 ${startTime} - ${endTime}`;
+          tooltip.appendChild(timeEl);
+
+          if (description) {
+              const descEl = document.createElement('div');
+              descEl.textContent = "📝 " + description;
+              tooltip.appendChild(descEl);
+          }
+
+          if (location) {
+              const locEl = document.createElement('div');
+              locEl.textContent = "📍 " + location;
+              tooltip.appendChild(locEl);
+          }
+
+          if (visitors) {
+              const visitorEl = document.createElement('div');
+              visitorEl.textContent = "👥 " + visitors;
+              tooltip.appendChild(visitorEl);
+          }
+
+          if (ishman_team) {
+              const teamEl = document.createElement('div');
+              teamEl.textContent = "👥 Ishman Team - " + ishman_team;
+              tooltip.appendChild(teamEl);
+          }
+
+          // Style the tooltip (customize as needed)
+          tooltip.style.position = 'absolute';
+          tooltip.style.background = '#fff';
+          tooltip.style.border = '1px solid #ccc';
+          tooltip.style.padding = '8px';
+          tooltip.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2)';
+          tooltip.style.zIndex = '1000';
+          tooltip.style.pointerEvents = 'none';
+
+          // Position near mouse or event element
+          const rect = info.el.getBoundingClientRect();
+          tooltip.style.top = rect.top + window.scrollY + 'px';
+          tooltip.style.left = rect.right + 10 + window.scrollX + 'px';
+          tooltip.setAttribute('id', 'event-tooltip');
+
+          document.body.appendChild(tooltip);
+      });
+
+      info.el.addEventListener('mouseleave', () => {
+          const tooltip = document.getElementById('event-tooltip');
+          if (tooltip) {
+              tooltip.remove();
+          }
+      });
+
+        // list styling of the meeting calendar 
+        if (info.view.type === 'listMonth') {
+          const eventRow = info.el;
+
+          // Only show the cancel button if classNames is empty
+          if (info.event.classNames.length > 0) {
+            return; // Do not show cancel button if any className is present
+          }
+
+          // Create cancel button
+          const cancelBtn = document.createElement('button');
+          cancelBtn.textContent = 'Cancel';
+          cancelBtn.className = 'bg-red-500 text-white px-2 py-0.5 rounded text-sm';
+          cancelBtn.style.position = 'absolute';
+          cancelBtn.style.right = '10px';
+          cancelBtn.style.top = '50%';
+          cancelBtn.style.transform = 'translateY(-50%)';
+          cancelBtn.style.zIndex = '10';
+          cancelBtn.style.cursor = 'pointer';
+
+          cancelBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const meetingId = info.event.id;
+
+            document.getElementById('meeting_cancel_modal').classList.remove('hidden')
+
+            // function CancelSchedule(){
+            document.getElementById('save-rmk').addEventListener('click', function(){
+              $.ajax({
+                  url: '',
+                  data: {
+                    'call': 'get_data',
+                    'meetingId': meetingId,
+                    'remark': document.getElementById('rmk').value
+                  },success: function(response){
+                    let Status = response.Status
+                    let Message = response.Message
+
+                    alert(Message)
+                    if(Status === 1 ){
+                      document.getElementById('meeting_cancel_modal').classList.add('hidden')
+
+                    }
+
+                  },error: function(xhr,data,error){
+                    console.log('unable to get the details : ', error)
+                  }
+                })
+            })
+          });
+
+          // Ensure the event row is relatively positioned
+          eventRow.style.position = 'relative';
+          eventRow.appendChild(cancelBtn);
+        }
+      },
+      
+      
+      eventClick: function(info) {
+        const originalUrl = info.event.url;
+
+        // If the clicked element is NOT an anchor tag, prevent default
+        if (info.jsEvent.target.tagName !== 'A') {
+          info.jsEvent.preventDefault();
+
+          // Allow custom redirection for non-dayGridMonth views
+          if (info.view.type === 'dayGridMonth' && originalUrl) {
+            window.open(originalUrl, '_blank');
+          }
+        }
+      },
+      dateClick: function(info) {
+          const calendarApi = info.view;
+
+          // Only open modal on clicks in "month" view
+          if (calendarApi.type === 'dayGridMonth') {
+              const cellDate = info.date.toLocaleDateString("en-CA") // yyyy-mm-dd
+
+              // Check if it's a Sunday
+              const isSunday = info.date.getDay() === 0;
+
+              if (cellDate >= date && !OffDays.includes(cellDate) && !isSunday){
+                  const modal = document.getElementById('entryModal');
+                  const selectedDateInput = document.getElementById('selectedDate');
+
+                  if (modal && selectedDateInput) {
+
+                      const now = new Date();
+
+                      // Format current hours and minutes with leading zeros if needed
+                      const hours = String(now.getHours()).padStart(2, '0');
+                      const minutes = String(now.getMinutes()).padStart(2, '0');
+
+                      const formattedDateTime = `${info.dateStr}T${hours}:${minutes}`;
+
+                      selectedDateInput.value = info.dateStr;
+                      startInput.value = formattedDateTime;
+                      startInput.min = formattedDateTime;
+                      // startInput.max = formattedDateTime;
+                      modal.classList.remove('hidden');
+                  }
+              }
+              else if (OffDays.includes(cellDate)){
+                  alert('Select Date has a Holiday ')
+              }
+              else if (isSunday) {
+                alert('Sundays are not allowed for selection.');
+              }
+              else{
+                  alert("You've selected a date that has already passed.")
+              }
+          }
+      },
+      eventReceive: function (info) {
+        console.log("External event dropped:", info.event);
+      },
+      eventDrop: function (info) {
+        console.log("Event moved to:", info.event.start);
+      },
+      eventResize: function (info) {
+        console.log("Event resized to:", info.event.end);
+      }
+      });
+
+      calendar.render();
+    });
+    
+
+    // To Close the Entry form Modal
+    function closeModal() {
+        const fields = ['#meetingTitle', '#location', '#meetingLink', '#meetingWith', '#description' ,'#endTime'];
+
+        fields.forEach(selector => {
+            const input = document.querySelector(selector);
+            if (input) input.value = '';
+        });
+
+        $('#our_participants').val([]).trigger('change');
+        document.getElementById('entryModal').classList.add('hidden');
+    }
+
+    // To Close the Remarks Modal
+    function closeCancelModal() {
+        // Hide the modal
+        document.getElementById('meeting_cancel_modal').classList.add('hidden');
+    }
+
+    $(document).ready(function() {
+      $('.select-2').select2({
+        width: '100%', // Ensure the dropdown takes the full width
+        tags: true,
+        placeholder: 'Select an option',
+        tokenSeparators: [',']
+      });
+      
+      // $('.select2-search__field').prop('readonly', true);  // Disable the input field within the Select2 dropdown
+    });
+
+  </script>
+  
+    <!-- FullCalendar Scripts -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script> -->
+
+  
+    <!-- For Buttons Csv  -->
+    <script src="{% static 'js/scheduler/index.global.min.js' %}"></script>
+    <script src="{% static 'js/select2.js' %}"></script>
+  
+</body>
+</html>

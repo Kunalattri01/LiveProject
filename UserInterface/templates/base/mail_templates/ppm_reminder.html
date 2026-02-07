@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPM Reminder</title>
+    <style>
+        table { 
+            width: 100%; 
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td { 
+            border: 1px solid #333;
+            padding: 3px;
+            text-align: center;
+        }
+        th { 
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <h4>
+        NOTE : PPM Meeting Generated On last Day
+    </h4>
+    {% for buyer, details in email_data.items %}
+    <ul style="list-style: circle; text-align: left;">
+        <li style="font-weight: 200;"> {{ buyer }} | {{ recipient }} </li>
+    </ul>
+
+    <table>
+        <thead>
+            <tr>
+                <th>STYLE NO</th>
+                <th>ORDER NO</th>
+                <th>UNIT</th>
+                <th>PPM DATE</th>
+                <th>SCHEDULE ON</th>
+                <th>MEETING LINK</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for items in details %}
+                <tr>
+                    <td>{{ items.STYLE_NO }}</td>
+                    <td>{{ items.ORDER_NO }}</td>
+                    <td>{{ items.UNIT_NAME }}</td>
+                    <td>{{ items.PPM_DATE }}</td>
+                    <td>{{ items.SCHEDULE_DATE }}</td>
+                    <td>
+                        {% if items.MEET_LINK %}
+                            <a href="{{ items.MEET_LINK }}">
+                                Join Meeting
+                            </a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endfor %}
+    <h4>This is an automated mail. Please do not reply.</h4>
+</body>
+</html>

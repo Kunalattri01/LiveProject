@@ -1,0 +1,795 @@
+{% extends './base/base-form-table-new.html' %}
+{% block Title %} TNA | Fit TNA {% endblock Title %} 
+{% block pageName %} Fit TNA {% endblock pageName %}
+
+{% block bodyContent %}
+<div class="wrapper">
+  <div class="options">
+    <div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-2 h-full">
+
+        <input type="text" class="hidden" id="counter" name="counter" value="0">
+        <input type="text" class="hidden" id="pcd_days" name="pcd_days">
+        <input type="text" class="hidden" id="order_no" name="order_no">
+        <input type="text" class="hidden" id="special" name="special" value="{{special}}">
+
+        
+        <!-- Buyer Name -->
+        <div class="flex rounded-lg shadow-sm overflow-hidden">
+          <span class="px-3 inline-flex items-center min-w-fit rounded-s-md border border-e-0 border-gray-400 bg-gray-50 text-sm text-gray-500">Buyer Name</span>
+
+          <select id="buyer" name="buyer" class="px-1 pe-5 block w-full border border-s-0 border-gray-400 shadow-sm rounded-e-lg text-sm focus:z-10 focus:outline-none disabled:opacity-50 disabled:pointer-events-none py-1 xl:py-0 select-2" onchange="StyleName()">
+            <option value=""></option>
+            {% for row in dropdown_buyer %}
+              <option value={{row.buyer_code}}>{{row.buyer_name}}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!--Style Name-->
+        <div class="flex rounded-lg shadow-sm">
+          <span class="px-3 inline-flex items-center min-w-fit rounded-s-md border border-e-0 border-gray-400 bg-gray-50 text-sm text-gray-500">Style Name</span>
+
+          <select id="style_no" name="style_no"
+            class="px-1 pe-5 block w-full border border-s-0 border-gray-400 shadow-sm rounded-e-lg text-sm focus:z-10 focus:outline-none disabled:opacity-50 disabled:pointer-events-none py-1 xl:py-0 select-2" onchange="InputDetails()">
+            <option value=""></option>
+          </select>
+        </div>
+
+        <!--Cbr Code-->
+        <div class="h-[32px] flex rounded-lg shadow-sm">
+          <span
+            class="px-4 inline-flex items-center min-w-fit rounded-s-md border border-e-0 border-gray-400 bg-gray-50 text-sm text-gray-500">INQ
+            Code</span>
+          <div class="relative w-full">
+            <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
+              <svg class="w-4 h-4 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                fill="currentColor" viewBox="0 0 20 20"></svg>
+            </div>
+            <input id="cbr_code" type="text" name="cbr_code" 
+              class="border border-gray-400 text-gray-900 text-sm rounded-lg rounded-s-none focus:ring-blue-500 focus:border-blue-500 block w-full ps-10 p-1 h-full border-s-0"
+              placeholder="CBR Code" readonly/>
+          </div>
+        </div>
+
+        <!--Order date-->
+        <div class="flex rounded-lg shadow-sm">
+          <span class="px-4 inline-flex items-center min-w-fit rounded-s-md border border-e-0 border-gray-400 bg-gray-50 text-sm text-gray-500">Order Date</span>
+          <div class="relative w-max-full">
+            <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none"></div>
+            <input type="date" name="order_date" id="order_date" class="border border-gray-400 text-gray-900 text-sm rounded-lg rounded-s-none focus:ring-blue-500 focus:border-blue-500 block w-full ps-10 p-1 h-full border-s-0" readonly/>
+          </div>
+        </div>
+
+        <!--Exfactory date-->
+        <div class="h-[32px] flex rounded-lg shadow-sm">
+          <span
+            class="px-4 inline-flex items-center min-w-fit rounded-s-md border border-e-0 border-gray-400 bg-gray-50 text-sm text-gray-500">Exfactory
+            Date</span>
+          <div class="relative w-full">
+            <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
+              <svg class="w-4 h-4 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                fill="currentColor" viewBox="0 0 20 20"></svg>
+            </div>
+            <input id="exfactory" type="date" name="exfactory"
+              class="border border-gray-400 text-gray-900 text-sm rounded-lg rounded-s-none focus:ring-blue-500 focus:border-blue-500 block w-full ps-10 pe-1 h-full border-s-0"
+              placeholder="Select date" readonly/>
+          </div>
+        </div>
+
+        <!-- Lead Time -->
+        <!-- <div class="h-[32px] flex rounded-lg shadow-sm">
+          <span
+            class="px-4 inline-flex items-center min-w-fit rounded-s-md border border-e-0 border-gray-400 bg-gray-50 text-sm text-gray-500">Lead
+            Time</span>
+          <div class="relative w-full">
+            <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
+              <svg class="w-4 h-4 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                fill="currentColor" viewBox="0 0 20 20"></svg>
+            </div>
+            <input id="leadtime" name="leadtime" type="number"
+              class="border border-gray-400 text-gray-900 text-sm rounded-lg rounded-s-none focus:ring-blue-500 focus:border-blue-500 block w-full ps-10 p-1 h-full border-s-0"
+              placeholder="" readonly/>
+          </div>
+        </div> -->
+        
+        <div class="h-[32px] flex rounded-lg shadow-sm border border-gray-400 bg-gray-50">
+          <!-- Label Span (Lead Time) -->
+          <span class="px-4 inline-flex items-center text-sm text-gray-400 bg-gray-50 border-r border-gray-400 rounded-s-md whitespace-nowrap">Lead Time</span>
+          
+          <!-- Input Container -->
+          <div class="flex w-full">
+            <!-- Number Input -->
+            <input id="leadtime" name="leadtime" type="number"
+              class="border-none text-gray-900 text-center text-sm rounded-l-md focus:ring-blue-500 focus:border-blue-500 block w-1/2 p-1 h-full"
+              placeholder="Number" readonly/>
+            
+            <!-- Text Input -->
+            <input id="leadtime-text" name="leadtime-text" type="text"
+              class="border-none text-gray-900 text-sm rounded-r-md focus:ring-blue-500 focus:border-blue-500 block w-1/2 p-1 h-full bg-gray-50 text-center"
+              placeholder="Text"  value="Days"/>
+          </div>
+        </div>
+
+        <!--Pcd date-->
+        <div class="h-[32px] flex rounded-lg shadow-sm">
+          <span
+            class="px-4 py-2 inline-flex items-center min-w-fit rounded-s-md border border-e-0 border-gray-400 bg-gray-50 text-sm text-gray-500">PCD
+            Date</span>
+          <div class="relative w-full">
+            <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none"></div>
+            <input type="date" id="pcd_date" name="pcd_date"
+              class="border border-gray-400 text-gray-900 text-sm rounded-lg rounded-s-none focus:ring-blue-500 focus:border-blue-500 block w-full ps-10 h-full border-s-0 pe-3"
+              readonly/>
+          </div>
+        </div>
+
+        <!--TNA Code-->
+        <div class="h-[32px] flex rounded-lg shadow-sm">
+          <span class="px-3 inline-flex items-center min-w-fit rounded-s-md border border-e-0 border-gray-400 bg-gray-50 text-sm text-gray-500">TNA Code</span>
+
+          <div class="relative w-full">
+            <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
+              <svg class="w-4 h-4 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                fill="currentColor" viewBox="0 0 20 20"></svg>
+            </div>
+            <input id="tna_code" type="text" name="tna_code" 
+              class="border border-gray-400 text-gray-900 text-sm rounded-lg rounded-s-none focus:ring-blue-500 focus:border-blue-500 block w-full ps-10 p-1 h-full border-s-0"
+              placeholder="TNA Code" readonly/>
+          </div>
+        </div>
+
+        <!-- Template Days -->
+        <div>
+          <select id="templates" name="templates" 
+            class="px-4 py-1 pe-11 block w-full border border-gray-400 shadow-sm rounded-lg text-sm focus:z-10 focus:outline-none disabled:opacity-50 disabled:pointer-events-none">
+            <option value="">Select an Option</option>
+          </select>
+        </div>
+
+        <!-- Apply -->
+        <div class="h-fit">
+          <button type="button" onclick="DataShow(); setTimeout(setMinOnEditableDates, 3000)"
+            class="text-white bg-blue-600 hover:bg-blue-800 focus:ring-0 rounded-md font-medium text-sm px-5 py-1.5 me-2 mb-2">
+            Apply
+          </button>
+        </div>          
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+// ========================== [ Dropdown Options ] ==============================
+  function setMinOnEditableDates() {
+    const dateInputs = document.querySelectorAll('input[type="date"].date-validation');
+    const today = new Date().toISOString().split('T')[0];
+
+    dateInputs.forEach(input => {
+      // Only apply max date if input is editable and empty
+      if (!input.hasAttribute('readonly') && !input.value) {
+        input.setAttribute('max', today);
+      }
+    });
+  }
+
+
+  function StyleName(){
+    $.ajax({
+      url: '',
+      data: {
+        'call': 'get_dropdown',
+        'buyer': $('#buyer').val(),
+      },success: function(response){
+        var style_name = $('#style_no')
+        style_name.empty()
+        var templates = $('#templates')
+        templates.empty()
+        templates.append(`<option value="">Select an Option</option>`)
+
+        $('#cbr_code').val('')
+        $('#order_date').val('')
+        $('#exfactory').val('')
+        $('#leadtime').val('')
+        $('#pcd_date').val('')
+        $('#tna_code').val('')
+
+        $('#example').addClass('hidden')
+
+        if(response && response.length > 0){
+          style_name.append(new Option('-----',''))
+          response.forEach(function(item){
+            style_name.append(new Option(item.style_no, item.style_no))
+          })
+        }else{
+          style_name.empty()
+        }
+      },error(xhr, data, error){
+        console.log("Alert Unable to fetch Data: ",error)
+      }
+    })
+  }
+
+  function InputDetails(){
+    $.ajax({
+      url: '',
+      data: {
+        'call': 'get_inputs',
+        'style_no': $('#style_no').val(),
+        'buyer': $('#buyer').val()
+      },success: function(response){
+        
+        if (response){
+          let mt_dtls = response.mt_dtls[0]
+
+          let ex_factory = response.ex_factory
+          let daysDifference = response.day_difference
+          let fetchtemplate = response.template
+          // let pcd_day = response.pcd_days
+          let tna_code = response.tna_code
+          
+          // $('#pcd_days').val(pcd_day)
+          if(mt_dtls.ORDER_NO){
+            $('#order_no').val(mt_dtls.ORDER_NO)
+          }
+          $('#cbr_code').val(mt_dtls.INQ_Code)
+          $('#order_date').val(mt_dtls.Order_Rcv_Date)
+          // $('#pcd_date').val(mt_dtls.pcd_date)
+          $('#exfactory').val(ex_factory)
+          $('#leadtime').val(daysDifference)
+          if(tna_code){
+            $('#tna_code').val(tna_code)
+          }else{
+            $('#tna_code').val('')
+          }
+          $('#example').addClass('hidden')
+
+          var templates = $('#templates')
+          templates.empty()
+          templates.append(new Option('Select an Option',''))
+          fetchtemplate.forEach(function(item){
+            templates.append(new Option(item.description,item.tna_template_mt_id))
+          })          
+        }
+      },error: function(xhr, data, error){
+        console.log("Alert Unable to fetch the inputs: ",error)
+      }
+    })
+  }
+
+
+  function DataShow(){
+    var TNA_Code = $('#tna_code').val()
+    var BindingTemplate = $('#templates').val()
+    $('#example').removeClass('hidden')
+    if (TNA_Code && BindingTemplate){
+        $.ajax({
+        url: '',
+        data: {
+          'call': 'get_grid',
+          'templates': BindingTemplate,
+          'tna_code': TNA_Code,
+        },success: function(response){
+
+          var counter = $('#counter').val() > 0 ? 0 : $('#counter').val();
+          var orderdate = $('#order_date').val()
+
+          var tr_thead = ''
+          var tr_row = ''
+          tr_thead = `<tr class='text-black'>
+                          <th>S No</th>
+                          <th>Activity Name</th>
+                          <th>Sub Activity Name</th>
+                          <th>Before/After</th>
+                          <th>Days</th>
+                          <th>Running Day</th>
+                          <th>Plan Day</th>
+                          <th>Plan Date</th>
+                          <th>Actual Date</th>
+                          <th>Status</th>
+                      </tr>`
+          $('thead').html(tr_thead)
+          if(response && response.length>0){
+            for(i=0;i<response.length;i++){
+              console.log(orderdate, 'last-row')
+              tr_row += `<tr class="${response.length == i+1 ? 'last-row' : (response.length) -1 == i+1 ? 'second-last' : ''} ${response[i].activity_ == '17' ? '!bg-gray-300' : ''}">
+                          <td>
+                            <input type="text" name="tna_dt_id_${i}" id="tna_dt_id_${i}" class="hidden" value="${response[i].tna_dt_id}"> 
+                            ${i+1}</td>
+                          <td>
+                            <input type="text" name="activity_${i}" id="activity_${i}" class="hidden" value="${response[i].activity_}"> 
+                            <input type="text" name="base_activity_${i}" id="base_activity_${i}" class="hidden" value="${response[i].base_activity_}"> 
+                            ${response[i].activity_name}
+                          </td>
+                          <td>
+                            <input type="text" name="sub_activity_${i}" id="sub_activity_${i}" class="hidden" value="${response[i].sub_activity_}"> 
+                            <input type="text" name="base_sub_activity_${i}" id="base_sub_activity_${i}" class="hidden" value="${response[i].base_sub_activity_}"> 
+                            ${response[i].sub_activity_name}</td>
+                          <td><input type="text" name="days_from_${i}" id="days_from_${i}" class="hidden" value="${response[i].days_from}"> ${response[i].days_from}</td>
+                          <td>
+                              <input type="number" name="days_${i}" id="days_${i}" class="bg-transparent ${response[i].activity_name !== 'Planned File Handover' ? 'special-input' : '' }" min=0 oninput="cummtotal(); SaveValidation()" 
+                                value="${response[i].days_req}" readonly></td>
+                          <td><input type="number" name="running_days_${i}" id="running_days_${i}" class="bg-transparent" min=0 readonly></td>
+                          <td id="WeekDays_${i}"></td>
+                          <td><input type="date" name="planDate_${i}" id="planDate_${i}" value="${i === 0 ? orderdate : '' }" class="w-full bg-transparent px-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800" onchange="WeekDays()" readonly></td>
+                          <td class="${response[i].actual_date || (i === 0 && !response[i].actual_date && orderdate) ? 'bg-green-100' : 'bg-red-100'}">
+                            ${response[i].sub_activity_name === 'Comment Receive from Buyer' ? 
+                              `
+                                <div class="p-0.5">
+                                  <input type="date" name="actualDate_${i}" id="actualDate_${i}" class="special-input date-validation w-full px-3 border rounded-md shadow-sm focus:outline-none focus:ring-2 
+                                    focus:ring-blue-500 focus:border-blue-500 text-gray-800" value="${response[i].actual_date ? response[i].actual_date : ''}" ${response[i].actual_date ? 'readonly' : ''}>
+                                </div>
+                                <div class="p-0.5">
+                                  <input type="text" class="hidden" id="existing_pdf_${i}" name="existing_pdf_${i}" value="${response[i].comment_pdf}">
+                                  ${
+                                    response[i].comment_pdf // Check if the file exists
+                                      ? `<a href="/media/${response[i].comment_pdf}" class="text-blue-500 underline" target = "_blank">
+                                          ${response[i].comment_pdf}
+                                        </a>`
+                                      : `<input type="file" name="buyer_cmt_${i}" id="buyer_cmt_${i}">`
+                                  }
+                                </div>` : `<input type="date" name="actualDate_${i}" id="actualDate_${i}" 
+                                            class="special-input date-validation w-full px-3 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800" 
+                                              value="${i === 0 ? orderdate : (response[i].actual_date ? response[i].actual_date : '')}" ${response[i].actual_date ? 'readonly' : ''}>`
+                            }
+                          </td>
+                          <td>
+                            ${response[i].sub_activity_name === 'Comment Receive from Buyer' ? `
+                              <div class="p-0.5">
+                                  <select name="status_${i}" id="status_${i}" class="special-input-dropdown w-full px-3 border rounded-lg 
+                                        shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800" 
+                                        onchange="cummtotal(); SaveValidation()" disabled>
+                                    <option value="">Select</option>
+                                    <option value= '0' ${response[i].tna_status == false ? 'selected':''}>Not Applicable</option>
+                                </select>
+                              </div>
+
+                              <div class="flex items-center space-x-1 py-0.5 px-2 font-semibold">
+                                <input type="checkbox" id="is_approved_${i}" name="is_approved_${i}" class="text-blue-600 focus:ring-blue-500 border-gray-300 rounded" ${response[i].is_approved == true ? 'checked': '' }>
+                                <label for="is_approved_${i}" class="text-gray-800">Is Approved</label>
+                              </div>`
+                               
+                            : `<select name="status_${i}" id="status_${i}" class="special-input-dropdown w-full px-3 border rounded-lg 
+                                        shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800" 
+                                        onchange="cummtotal(); SaveValidation()" disabled>
+                                    <option value="">Select</option>
+                                    <option value= '0' ${response[i].tna_status == false ? 'selected':''}>Not Applicable</option>
+                                </select>` }
+                          </td>
+                        </tr>`
+                        counter++
+                        if (parseInt(response[i].activity_) === 17) {
+                          console.log('fjdfadf')
+                            $('#pcd_days').val(response[i].days_req);
+                        }       
+            }
+            $('tbody').html(tr_row)
+            $('#counter').val(counter)
+            WeekDays() 
+            cummtotal()
+            special()
+          }else{
+            $('#example').addClass('hidden')
+            alert('No Fit Cycle is Bind to the Selected Template')
+          }
+        },error : function(xhar, data, error){
+          console.log("Unable to Get the Data: ",error)
+        }
+      })
+
+    }else{
+        $.ajax({
+        url: '',
+        data: {
+          'call': 'get_grid',
+          'templates': BindingTemplate,
+          'tna_code': TNA_Code,
+        },success: function(response){
+          console.log(response)
+          var orderdate = $('#order_date').val()
+          var counter = $('#counter').val() > 0 ? 0 : $('#counter').val();
+          console.log('orderdate =====',orderdate)
+          var tr_thead = ''
+          var tr_row = ''
+          tr_thead = `<tr class='text-black'>
+                          <th>S No</th>
+                          <th>Activity Name</th>
+                          <th>Sub Activity Name</th>
+                          <th>Before/After</th>
+                          <th>Days</th>
+                          <th>Running Day</th>
+                          <th>Plan Day</th>
+                          <th>Plan Date</th>
+                          <th>Actual Date</th>
+                          <th>Status</th>
+                      </tr>`
+          $('thead').html(tr_thead)
+          if(response && response.length>0){
+            for(i=0;i<response.length;i++){
+              console.log(response.length , i , 'last-row')
+              tr_row += `<tr class="${response.length == i+1 ? 'last-row' : (response.length) -1 == i+1 ? 'second-last' : ''} ${response[i].activity_ == '17' ? '!bg-gray-300' : ''}">
+                          <td>
+                            <input type="text" name="tna_dt_id_${i}" id="tna_dt_id_${i}" class="hidden" value="${response[i].tna_dt_id}"> 
+                            ${i+1}</td>
+                          <td>
+                            <input type="text" name="activity_${i}" id="activity_${i}" class="hidden" value="${response[i].activity_}"> 
+                            <input type="text" name="base_activity_${i}" id="base_activity_${i}" class="hidden" value="${response[i].base_activity_}"> 
+                            ${response[i].activity_name}
+                          </td>
+                          <td>
+                            <input type="text" name="sub_activity_${i}" id="sub_activity_${i}" class="hidden" value="${response[i].sub_activity_}"> 
+                            <input type="text" name="base_sub_activity_${i}" id="base_sub_activity_${i}" class="hidden" value="${response[i].base_sub_activity_}"> 
+                            ${response[i].sub_activity_name}</td>
+                          <td><input type="text" name="days_from_${i}" id="days_from_${i}" class="hidden" value="${response[i].days_from}"> ${response[i].days_from}</td>
+                          <td><input type="number" name="days_${i}" id="days_${i}" class="bg-transparent" min=0 oninput="cummtotal(); SaveValidation()" value="${response[i].days_req}" ${response[i].activity_ == '17' ? 'readonly' : ''}></td>
+                          <td><input type="number" name="running_days_${i}" id="running_days_${i}" class="bg-transparent" min=0 readonly></td>
+                          <td id="WeekDays_${i}"></td>
+                          <td><input type="date" name="planDate_${i}" id="planDate_${i}" value="${i === 0 ? orderdate : '' }" class="w-full bg-transparent px-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800" onchange="WeekDays()" readonly></td>
+                          <td class="${response[i].actual_date || (i === 0 && !response[i].actual_date && orderdate) ? 'bg-green-100' : 'bg-red-100'}">
+                            ${response[i].sub_activity_name === 'Comment Receive from Buyer' ? 
+                              `
+                                <div class="p-0.5">
+                                  <input type="date" name="actualDate_${i}" id="actualDate_${i}" class="date-validation w-full px-3 border rounded-md shadow-sm focus:outline-none focus:ring-2 
+                                    focus:ring-blue-500 focus:border-blue-500 text-gray-800">
+                                </div>
+                                <div class="p-0.5">
+                                  <input type="file" name="buyer_cmt_${i}" id="buyer_cmt_${i}">
+                                </div>` : `<input type="date" name="actualDate_${i}" id="actualDate_${i}" 
+                                              class="date-validation special-input w-full px-3 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800" 
+                                              value="${i === 0 ? orderdate : (response[i].actual_date ? response[i].actual_date : '')}" ${response[i].actual_date ? 'readonly' : ''}>`
+                            }
+                          </td>
+                          <td>
+                            ${response[i].sub_activity_name === 'Comment Receive from Buyer' 
+                            ? `<div class="p-0.5">
+                                <select name="status_${i}" id="status_${i}" class="w-full px-3 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800" onchange="cummtotal(); SaveValidation()">
+                                  <option value="">Select</option>
+                                  <option value= '0'>Not Applicable</option>
+                                </select>
+                              </div>
+                              <div class="flex items-center space-x-1 py-0.5 px-2 font-semibold">
+                                <input type="checkbox" id="is_approved_${i}" name="is_approved_${i}" class="text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                <label for="is_approved_${i}" class="text-gray-800">Is Approved</label>
+                              </div>` 
+                            : `<select name="status_${i}" id="status_${i}" class="w-full px-3 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-800" onchange="cummtotal(); SaveValidation()">
+                                  <option value="">Select</option>
+                                  <option value= '0'>Not Applicable</option>
+                                </select>` }
+                            
+                          </td>
+                        </tr>`
+                        counter++
+                        if (parseInt(response[i].activity_) === 17) {
+                          console.log('fjdfadf')
+                            $('#pcd_days').val(response[i].days_req);
+                        }      
+            }
+            $('tbody').html(tr_row)
+            $('#counter').val(counter)
+            WeekDays() 
+            cummtotal()
+          }
+        },error : function(xhar, data, error){
+          console.log("Unable to Get the Data: ",error)
+        }
+      })
+    }
+  }
+  
+  // ==================================== [  ] =====================================
+  // function cummtotal() {
+
+  //     var counter = $('#counter').val()
+  //     var orderdate = new Date($('#order_date').val()); 
+  //     var cumulativeDays = 0; 
+  //     var lastPlanDate = orderdate; 
+
+  //     // console.log('counter',counter)
+  //     // console.log('orderdate',orderdate)
+  //     // console.log('cumulativeDays',cumulativeDays)
+  //     // console.log('lastPlanDate',lastPlanDate)
+
+  //     for (let i = 0; i < counter - 2; i++) {
+  //         var day = parseInt($(`#days_${i}`).val()) || 0; 
+  //         var status = $(`#status_${i}`).val();
+
+  //         if (day > 0 && status == '') {
+  //             cumulativeDays += day; 
+  //             $(`#running_days_${i}`).val(cumulativeDays || 0); 
+
+  //             let planDate = new Date(orderdate);
+  //             planDate.setDate(orderdate.getDate() + cumulativeDays); 
+
+  //             $(`#planDate_${i}`).val(planDate.toISOString().split('T')[0]);
+  //             lastPlanDate = planDate;
+
+  //         } else if (day === 0 || status == '0') {
+  //             $(`#running_days_${i}`).val(cumulativeDays || 0); 
+  //             $(`#planDate_${i}`).val(lastPlanDate.toISOString().split('T')[0]); 
+
+  //         } else {
+  //             $(`#running_days_${i}`).val(cumulativeDays || 0); 
+  //             $(`#planDate_${i}`).val(lastPlanDate.toISOString().split('T')[0]);
+  //         }
+  //     }
+
+  //     // Assign the same value as in the "days" field for the last two rows
+  //     var lastDay1 = parseInt($(`#days_${counter - 2}`).val()) || 0;
+  //     var lastDay2 = parseInt($(`#days_${counter - 1}`).val()) || 0;
+
+  //     $(`#running_days_${counter - 2}`).val(lastDay1);
+  //     $(`#running_days_${counter - 1}`).val(lastDay2);
+
+  //     $(`#planDate_${counter - 2}`).val(lastPlanDate.toISOString().split('T')[0]);
+  //     $(`#planDate_${counter - 1}`).val(lastPlanDate.toISOString().split('T')[0]);
+
+  //     WeekDays();
+  // }
+
+//   function cummtotal() {
+    
+//     let counter = $('#counter').val()
+//     let cumulativeDays = 0;
+//     let orderdate = new Date($('#order_date').val());
+//     let lastPlanDate = orderdate;
+
+//     for (let i = 0; i < counter; i++) {
+
+//         let day = parseInt($(`#days_${i}`).val()) || 0; 
+//         let status = $(`#status_${i}`).val();
+//         let activity = $(`#activity_${i}`).val()
+//         let base_activity = $(`#base_activity_${i}`).val()
+//         // && activity != '17' && base_activity != '53'
+//         if (day > 0 && status == '') {
+//           // console.log('if')
+//             cumulativeDays += day; 
+//             $(`#running_days_${i}`).val(cumulativeDays || 0); 
+
+//             let planDate = new Date(orderdate);
+//             planDate.setDate(orderdate.getDate() + cumulativeDays); 
+
+//             $(`#planDate_${i}`).val(planDate.toISOString().split('T')[0]);
+//             lastPlanDate = planDate;
+
+//         } else if (day === 0 || status == '0') {
+//           // console.log('else if')
+//           // console.log('counter',counter)
+//           // console.log('i',i)
+//             $(`#running_days_${i}`).val(cumulativeDays || 0);
+//             // $(`#running_days_${i}`).val(0);
+//             $(`#planDate_${i}`).val(lastPlanDate.toISOString().split('T')[0]); 
+
+//         } else {
+//           // console.log('else')
+//           // console.log('counter',counter)
+//           // console.log('i',i)
+//             // $(`#running_days_${i}`).val(cumulativeDays || 0);
+//             $(`#running_days_${i}`).val(cumulativeDays);
+//             $(`#planDate_${i}`).val(lastPlanDate.toISOString().split('T')[0]);
+//         }
+//     }
+
+//     // Assign the same value as in the "days" field for the last two rows
+//     var lastDay1 = parseInt($(`#days_${counter - 2}`).val()) || 0;
+//     var lastDay2 = parseInt($(`#days_${counter - 1}`).val()) || 0;
+
+//     $(`#running_days_${counter - 2}`).val(lastDay1);
+//     $(`#running_days_${counter - 1}`).val(lastDay2);
+
+//     $(`#planDate_${counter - 2}`).val(lastPlanDate.toISOString().split('T')[0]);
+//     $(`#planDate_${counter - 1}`).val(lastPlanDate.toISOString().split('T')[0]);
+
+//     WeekDays();
+// }
+
+// ==================================== [ Cumm Total for the Plan Days ] =====================================
+function cummtotal() {
+    const counter = parseInt($('#counter').val()) || 0;
+    const orderDate = new Date($('#order_date').val());
+    let cumulativeDays = 0;
+    let lastPlanDate = new Date(orderDate);
+    const exfactory = new Date($('#exfactory').val());
+
+    for (let i = 0; i < counter; i++) {
+        const day = parseInt($(`#days_${i}`).val()) || 0;
+        const status = $(`#status_${i}`).val();
+        const activity = $(`#activity_${i}`).val();
+        const base_activity = $(`#sub_activity_${i}`).val();
+
+        if (activity === '17' && base_activity === '53') {
+            $(`#running_days_${i}`).val(cumulativeDays);
+            $(`#planDate_${i}`).val(lastPlanDate.toISOString().split('T')[0]);
+            continue;
+        }
+
+        if (day > 0 && status === '') {
+            cumulativeDays += day;
+            let planDate = new Date(lastPlanDate);
+            planDate.setDate(planDate.getDate() + day);
+            lastPlanDate = new Date(planDate);  // update for next iteration
+        }
+
+        const planDateStr = lastPlanDate.toISOString().split('T')[0];
+        $(`#running_days_${i}`).val(cumulativeDays);
+        $(`#planDate_${i}`).val(planDateStr);
+
+        // Alert if planDate exceeds exfactory
+        // if (lastPlanDate > exfactory) {
+        //     alert(`Planned date ${planDateStr} exceeds Ex-Factory date.`);
+        // }
+
+        // $(`#running_days_${i}`).val(cumulativeDays);
+        // $(`#planDate_${i}`).val(lastPlanDate.toISOString().split('T')[0]);
+    }
+
+    WeekDays();
+}
+
+  
+  // ============================== [ Save Vaidation to limit plan days ] =========================================
+  // function SaveValidation(){
+
+  //   var counter = $('#counter').val();
+  //   var plan_days = parseInt($(`#days_${counter-2}`).val()) || 0
+  //   var grandTotal = 0
+
+  //   for (i = 0; i < counter - 2; i++){
+
+  //     var total = parseInt($(`#days_${i}`).val())
+  //     var status = $(`#status_${i}`).val()
+
+  //     if(total && status != '0'){
+  //       grandTotal +=total
+  //     }
+
+  //     $(`#days_${i}`).css('color', '');
+  //     $(`#running_days_${i}`).css('color','');
+
+  //     if(grandTotal > plan_days){
+  //       $(`#days_${i}`).css('color', 'red');
+  //       $(`#running_days_${i}`).css('color', 'red');
+  //       $('#form-save-btn').addClass('hidden')
+        
+  //     }else if(grandTotal === plan_days){
+  //       $('#form-save-btn').removeClass('hidden')
+  //     }
+  //     // else if(grandTotal < plan_days){
+  //     //   $('#form-save-btn').addClass('hidden')
+  //     // }
+  //   }
+  // }
+
+  function SaveValidation() {
+    var counter = parseInt($('#counter').val()) || 0;
+    var plan_days = parseInt($('#pcd_days').val());
+    var grandTotal = 0;
+
+    $('#form-save-btn').addClass('hidden'); // Hide save button by default
+
+    for (let i = 0; i < counter; i++) {
+      let activity = $(`#activity_${i}`).val();
+      let base_activity = $(`#sub_activity_${i}`).val();
+
+      // Stop BEFORE counting if this is the excluded activity
+      if (activity == '17' && base_activity == '53') {
+        console.log(`Stopped loop at row ${i} (activity=17 & base_activity=53)`);
+        break;
+      }
+
+      let total = parseInt($(`#days_${i}`).val()) || 0;
+      let status = $(`#status_${i}`).val();
+
+      // Reset color
+      $(`#days_${i}`).css('color', '');
+      $(`#running_days_${i}`).css('color', '');
+
+      // Count only valid days
+      if (total && status !== '0') {
+        grandTotal += total;
+      }
+
+      // Check against plan_days
+      if (grandTotal > plan_days) {
+        $(`#days_${i}`).css('color', 'red');
+        $(`#running_days_${i}`).css('color', 'red');
+        $('#form-save-btn').addClass('hidden');
+      }else{
+        $('#form-save-btn').removeClass('hidden');
+      }
+    }
+  }
+
+  // ======================================== [ To Show Plan Day ] ====================================
+
+  function WeekDays() {
+    var counter = $('#counter').val();
+    var WeekDaysArray = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+    for (var i = 0; i < counter; i++) {
+        var planDate = $(`#planDate_${i}`).val();
+        if (planDate) {
+            var planDate_obj = new Date(planDate);
+            var dayOfWeek = planDate_obj.getDay();  // Get the day of the week (0-6)
+
+            $(`#WeekDays_${i}`).text(WeekDaysArray[dayOfWeek])
+        }
+    }
+  }
+  function special(){
+    // Get the value of the 'special' input
+    var specialInputValue = $('#special').val();
+    console.log('specialInputValue',specialInputValue)
+    
+    // Check if 'special' contains "Perm0208"
+    if (specialInputValue === 'Perm0208' ) {
+        // Remove 'readonly' from the input with class 'special-input'
+        $('.special-input-dropdown').removeAttr('disabled');
+        $('.special-input').removeAttr('readonly');
+        console.log('removed')
+    }
+  };
+
+  $('#form-save-btn').on('click',function(){
+          var style_no = $("#style_no").val()
+          var buyer = $("#buyer").val()
+          var cbr_code = $("#cbr_code").val()
+
+          if (style_no && buyer && cbr_code){
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+  })
+
+  $(document).ready(function() {
+    var queryString = window.location.search;
+
+    // Extract parameters from the query string
+    var buyer_code = queryString.match(/[?&]buyer_code=([^&]*)/)?.[1];
+    // var order = queryString.match(/[?&]Order_no=([^&]*)/)?.[1];
+    // var style = queryString.match(/[?&]Style=([^&]*)/)?.[1];
+
+    var order = decodeURIComponent(queryString.match(/[?&]Order_no=([^&]*)/)?.[1] || '');
+    var style = decodeURIComponent(queryString.match(/[?&]Style=([^&]*)/)?.[1] || '');
+
+    if (buyer_code && order && style) {
+        // Select the buyer option
+        $('#buyer option').each(function() {
+            if ($(this).val() == buyer_code) {
+                $(this).attr('selected', true);
+            }
+        });
+
+        StyleName();
+
+        // Wait for the dropdown to be populated, then select the style option
+        setTimeout(function() {
+            $('#style_no option').each(function() {
+                if ($(this).val() == style) {
+                    $(this).attr('selected', true);
+                }
+            });
+            InputDetails()
+
+            // If no option matches, you can try logging the values to debug
+            console.log('style_no options:', $('#style_no option').map(function() {
+                return $(this).val();
+            }).get());
+
+            // Re-initialize Select2 to apply the changes
+            $('.select-2').select2();
+            $('.select2-search__field').prop('readonly', true);
+        }, 150); // Adjust the timeout based on how long StyleName() takes to populate the dropdown
+    }
+  });
+
+  // Prevent form submission on Enter key
+  $('.main').on('keydown', function (event) {
+      if (event.key === "Enter") {
+          event.preventDefault(); // Stop form submission
+      }
+  });
+</script>
+{% endblock extraJs %}

@@ -1,0 +1,1165 @@
+{% extends './base/base-form-table-new.html' %}
+{% block Title %} TNA |  Fabric Approvals NLR {% endblock Title %}
+{% block pageName %}  Fabric Approvals NLR {% endblock pageName %}
+
+{% block bodyContent %}
+<style>
+    th, td {
+        padding: 3px 10px !important;  /* (Y-axis X-axis) */
+        font-weight: 500 !important;
+    }
+    .dtls-input{
+        max-width: 50px;
+    }
+    .separation{
+        box-shadow: inset 0px -4px 0px rgba(19, 121, 255, 0.8);
+    }
+    .disable-row{
+        opacity: 0.6;
+        pointer-events: none;
+    }
+</style>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <input type="text" class="form-input hidden" name="cmt_person" id="cmt_person" value="{{ cmt_person.0.user_desg }}">
+    <label for="buyer" class="form-labels">Buyer Name :</label>
+    <select id="buyer" name="buyer" class="form-input select-2" onchange="fetchOptions()">
+    <option value="">Select an option</option>
+    {% for row in dropdown_buyer %}
+        <option value="{{ row.BUYER_CODE }}" {% if request.GET.buyer == row.BUYER_CODE %}selected {% endif %}>{{ row.BUYER_NAME }} [ {{row.BUYER_CODE}} ]</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="style_no" class="form-labels">Style No :</label>
+    <select id="style_no" name="style_no" class="form-input select-2" onchange="fetchOptions()">
+    <option value="">Select an option</option>
+    {% for row in dropdown_styleNo %}
+        <option value="{{ row.STYLE_NO }}" {% if request.GET.style_no == row.STYLE_NO %} selected {% endif %}>{{ row.STYLE_NO }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="order_no" class="form-labels">Order No :</label>
+    <select id="order_no" name="order_no" class="form-input select-2" onchange="fetchOptions()">
+    <option value="">Select an option</option>
+    {% for row in dropdown_OrderNo %}
+        <option value="{{ row.ORDER_NO }}" {% if request.GET.order_no == row.ORDER_NO %} selected {% endif %}>{{ row.ORDER_NO }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="selected_styles" class="form-labels">Selected Styles :</label>
+    <select id="selected_styles" name="selected_styles" class="form-input select-2">
+    <option value="">Select an option</option>
+    {% for row in selected_styles %}
+        <option value="{{ row.Inq_Style_No }}" {% if request.GET.selected_styles == row.Inq_Style_No %} selected {% endif %}>
+                {{ row.Inq_Style_No }}
+        </option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="flex mb-1 justify-center ml-1 mt-6">
+    <label class="btn btn-info btn-xs px-8 py-0 my-0 text-white text-sm" onclick="fetchData(); setTimeout(GetSavedRows, 300);">show</label>
+    <input type="text" class="hidden" name="items_no" id="items_no">
+</div>
+
+<!-- <img  id="image_input" src="" alt=""> -->
+
+<div class="justify-end ml-10">
+    <a id="style_link" href="#" target="_blank">
+        <img id="style_image" src="" alt="Style Image" class="w-full h-32 object-contain rounded-md hidden">
+    </a>
+</div>
+
+<!-- flags -->
+<!-- <div class="p-2 w-full md:w-1/3 bg-gray-100 rounded-lg shadow-md">
+    <h3 class="text-md font-semibold mb-2">Target Receive Dates</h3>
+    <ul class="list-disc pl-5 text-sm text-gray-700 space-y-1">
+        <li class="text-sm"><strong>Labdip:</strong> FOB Target Receive Date + <span class="font-medium">15 Days</span></li>
+        <li class="text-sm"><strong>StrikeOff:</strong> FOB Target Receive Date + <span class="font-medium">21 Days</span></li>
+        <li class="text-sm"><strong>Bitloom:</strong> FOB Target Receive Date + <span class="font-medium">45 Days</span></li>
+        <li class="text-sm"><strong>Submit Target:</strong> Submit Target Receive Date + <span class="font-medium">7 Days</span></li>
+    </ul>
+</div> -->
+<!-- flagends -->
+
+<div class="flex flex-wrap w-full p-2 gap-4 border">
+
+  <!-- Labdip -->
+  <div class="min-w-[200px] border-l-4 border-blue-500 pl-3">
+    <h2 class="text-sm font-semibold text-blue-600">Labdip</h2>
+    <ul class="text-sm ml-3 list-disc list-inside">
+      <li>
+        <strong>Rcv:</strong> +5 days | <strong>FOB :</strong> +14 from Rcv
+      </li>
+      <!-- <li><strong>FOB:</strong> +14 from Rcv</li> -->
+    </ul>
+  </div>
+
+  <!-- Strike-Off -->
+  <div class="min-w-[200px] border-l-4 border-purple-500 pl-3">
+    <h2 class="text-sm font-semibold text-purple-600">Strike-Off</h2>
+    <ul class="text-sm ml-3 list-disc list-inside">
+        <li>
+            <strong>Rcv:</strong> +10 days | <strong>FOB:</strong> +21 from Rcv
+        </li>
+    </ul>
+  </div>
+
+  <!-- Bulk Labdip -->
+  <div class="min-w-[200px] border-l-4 border-green-500 pl-3">
+    <h2 class="text-sm font-semibold text-green-600">BL ( Bitloom ) </h2>
+    <ul class="text-sm ml-3 list-disc list-inside">
+        <li>
+            <strong>Rcv:</strong> +10 days | <strong>FOB:</strong> +45 from Rcv
+        </li>
+    </ul>
+  </div>
+
+  <!-- Embroidery -->
+  <div class="min-w-[200px] border-l-4 border-pink-500 pl-3">
+    <h2 class="text-sm font-semibold text-pink-600">Embroidery</h2>
+    <ul class="text-sm ml-3 list-disc list-inside">
+        <li>
+            <strong>Rcv:</strong> +5 days
+            <strong>FOB:</strong> +7 from Rcv
+        </li>
+      <!-- <li><strong>FOB:</strong> +7 from Rcv</li> -->
+    </ul>
+  </div>
+
+</div>
+
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+
+    // function to show the image on Hover oof Selected Styles
+    function onStyleHover(styleNo){
+        if(styleNo && styleNo !== 'Select an option'){
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_image',
+                    'style_no': styleNo
+                },success: function(response){
+
+                    $('#style_image').attr('src', '/media/'+response[0].Final_Garment_Pic).removeClass('hidden');
+                    $('#style_link').attr('href','/media/'+response[0].Final_Garment_Pic)
+
+                },error: function(data,error,xhr){
+                    console.log('unable to fetch the final image : ', error)
+                }
+            })
+        }else{
+            $('#style_image').attr('src', '').addClass('hidden')
+        }
+    }
+
+    // function to show the image on Hover oof Selected Styles
+    $(document).ready(function () {
+        // Initialize Select2 on selected_styles
+        $('#selected_styles').select2();
+
+        document.getElementById('inner_table_div').classList.remove('max-h-[62vh]')
+        document.getElementById('inner_table_div').classList.add('max-h-[55vh]')
+
+        // Attach hover event to the rendered Select2 options
+        $(document).on('mouseenter', '#select2-selected_styles-results .select2-results__option', function () {
+            let hoveredText = $(this).text().trim();
+
+            if (hoveredText) {
+                onStyleHover(hoveredText);
+            }
+        });
+    });
+
+    // Function to auto selects the option in column 1
+    // function checkItemCodeMatch(fabric_dtls){
+
+    //     let itemsCount = parseInt($('#items_no').val())
+
+    //     // console.log('itemsCount---',itemsCount)
+
+    //     for(let i = 0; i < itemsCount; i++){
+    //         for(let j = 0; j < fabric_dtls.length ; j++){
+    //             // console.log('fabric_dtls-----',fabric_dtls[j].Item_Code)
+    //             let fetched_item_code = fabric_dtls[j].Item_Code
+    //             // console.log('fetched_item_code-----',fetched_item_code)
+    //             let item_code = $(`#item_code_${i}`).val()
+    //             // console.log('item_code----',item_code)
+                
+    //             if(item_code === fetched_item_code){
+    //                 let activity_seq = fabric_dtls[j].Activity_Seq
+    //                 let activity_code = String(fabric_dtls[j].Activity_Code)
+                
+    //                 // console.log('activity_seq',activity_seq)
+
+    //                 if(activity_seq === 1){
+    //                     let activityDropdown = $(`#activity_name_${i}`);
+    //                     let options = activityDropdown.find('option');
+
+    //                     // Loop through all options
+    //                     options.each(function () {
+    //                         if ($(this).val() === activity_code || $(this).val() === '') {
+    //                             // $(this).prop('disabled', false); // Enable & select
+    //                             $(this).prop('disabled', false).css('font-weight', 'bold'); 
+
+    //                         } else {
+    //                             $(this).prop('disabled', true); // Disable other options
+    //                         }
+    //                     });
+    //                 }else if(activity_seq === 2){
+    //                     let activity1Dropdown = $(`#activity_name_1_${i}`);
+    //                     let options = activity1Dropdown.find('option');
+
+    //                     // Loop through all options
+    //                     options.each(function () {
+    //                         if ($(this).val() === activity_code || $(this).val() === '') {
+    //                             // $(this).prop('disabled', false); // Enable & select
+    //                             $(this).prop('disabled', false).css('font-weight', 'bold'); 
+
+    //                         } else {
+    //                             $(this).prop('disabled', true); // Disable other options
+    //                         }
+    //                     });
+    //                 }else if(activity_seq === 3){
+    //                     let activity2Dropdown = $(`#activity_name_2_${i}`);
+    //                     let options = activity2Dropdown.find('option');
+
+    //                     // Loop through all options
+    //                     options.each(function () {
+
+    //                         if ($(this).val() === activity_code || $(this).val() === '') {
+    //                             // $(this).prop('disabled', false); // Enable & select
+    //                             $(this).prop('disabled', false).css('font-weight', 'bold'); // Enable & make text bold
+
+    //                         } else {
+    //                             $(this).prop('disabled', true); // Disable other options
+    //                         }
+    //                     });
+    //                 }
+    //             }else{
+    //                 console.log('else')
+    //             }
+    //         }
+    //     }
+    // }
+
+    // Function to auto selects the option in column 1
+    function checkItemCodeMatch(fabric_dtls) {
+        let itemsCount = parseInt($('#items_no').val());
+
+        for (let i = 0; i < itemsCount; i++) {
+            let activityExists = { 1: false, 2: false, 3: false }; // Track if activity_seq exists
+
+            for (let j = 0; j < fabric_dtls.length; j++) {
+                let fetched_item_code = fabric_dtls[j].Item_Code;
+                let item_code = $(`#item_code_${i}`).val();
+
+                if (item_code === fetched_item_code) {
+                    let activity_seq = fabric_dtls[j].Activity_Seq;
+                    let activity_code = String(fabric_dtls[j].Activity_Code);
+                    activityExists[activity_seq] = true; // Mark activity_seq as existing
+
+                    if (activity_seq === 1) {
+                        let activityDropdown = $(`#activity_name_${i}`);
+                        let options = activityDropdown.find('option');
+
+                        options.each(function () {
+                            if ($(this).val() === activity_code || $(this).val() === '') {
+                                $(this).prop('disabled', false).css('font-weight', 'bold');
+                            } else {
+                                $(this).prop('disabled', true);
+                            }
+                        });
+                    } else if (activity_seq === 2) {
+                        let activity1Dropdown = $(`#activity_name_1_${i}`);
+                        let options = activity1Dropdown.find('option');
+
+                        options.each(function () {
+                            if ($(this).val() === activity_code || $(this).val() === '') {
+                                $(this).prop('disabled', false).css('font-weight', 'bold');
+                            } else {
+                                $(this).prop('disabled', true);
+                            }
+                        });
+                    } else if (activity_seq === 3) {
+                        let activity2Dropdown = $(`#activity_name_2_${i}`);
+                        let options = activity2Dropdown.find('option');
+
+                        options.each(function () {
+                            if ($(this).val() === activity_code || $(this).val() === '') {
+                                $(this).prop('disabled', false).css('font-weight', 'bold');
+                            } else {
+                                $(this).prop('disabled', true);
+                            }
+                        });
+                    }
+                }
+            }
+            // Enable dropdowns only if the respective activity_seq exists
+            // $(`#activity_name_1_${i}`).prop('disabled', !activityExists[1]);
+            if (activityExists[1] && !activityExists[2]) {
+                let selectedValue1 = $(`#activity_name_${i}`).val(); // Get selected value from activity_name
+
+                $(`#activity_name_1_${i} option`).each(function () {
+                    if ($(this).val() === selectedValue1 && $(this).val() !== '') {
+                        $(this).prop('disabled', true);  // Disable the matching option
+                    } else {
+                        $(this).prop('disabled', false);
+                    }
+                });
+
+                $(`#activity_name_1_${i}`).prop('disabled', false);
+            }else if(activityExists[1]) {
+                $(`#activity_name_1_${i}`).prop('disabled', false);
+            } 
+            else {
+                $(`#activity_name_1_${i}`).prop('disabled', true);
+            }
+            $(`#activity_name_2_${i}`).prop('disabled', !activityExists[2]);
+        }
+    }
+
+    // Function to Get the Url Values 
+    function getQueryParams() {
+        let params = {};
+        let urlParams = new URLSearchParams(window.location.search);
+
+        urlParams.forEach((value, key) => {
+            try {
+                // Only decode if it's properly encoded
+                if (/%[0-9A-F]{2}/i.test(value)) {
+                    params[key] = decodeURIComponent(value);
+                } else {
+                    params[key] = value; // Use raw value if it's already decoded
+                }
+            } catch (e) {
+                console.error(`Error decoding ${key}: ${value}`, e);
+                params[key] = value; // Use raw value if decoding fails
+            }
+        });
+
+        return params;
+    }
+
+    function GetSavedRows(){
+        let params = getQueryParams();
+        let paramslength =  Object.keys(params).length
+
+        if(paramslength > 3){
+            let Urlactivity = params['Activity_Code']
+            let Urlitem = params['Item_Code']
+            let UrlCp = params['cp_type']
+            let UrlColor = params['color']
+            let urlFabricType = params['fabric_type']
+            let urlActivity_Seq = params['Activity_Seq']
+            let itemCount = parseInt($('#items_no').val())
+
+            for(let i = 0; i < itemCount; i++){
+
+                let requiredItemCode = $(`#item_code_${i}`).val()
+
+                if(Urlitem === requiredItemCode){
+
+                    let cp_type_dropdown = $(`#cp_type_${i}`); // Select the <select> element
+                    cp_type_dropdown.val(UrlCp).change(); // Set the value and trigger change event
+
+
+                    let color = $(`#color_${i} option`)
+                    color.each(function () {
+                        if ($(this).val() === UrlColor) {
+                            $(this).prop('selected', true); // Set the matching option as selected
+                            $(this).addClass('text-green-600 font-bold'); // Set the matching option as selected
+                        }
+                    });
+
+                    let FabricType = $(`#fab_type_${i} option`)
+                    FabricType.each(function () {
+                        if ($(this).val() === urlFabricType) {
+                            $(this).prop('selected', true); // Set the matching option as selected
+                        }
+                    });
+
+                    // let activity_code = $(`#activity_name_${i} option`)
+                    // activity_code.each(function () {
+                    //     if ($(this).val() === Urlactivity) {
+                    //         $(this).prop('selected', true); // Set the matching option as selected
+                    //     }
+                    // });
+
+                    if(urlActivity_Seq === '1'){
+
+                        let activity_code = $(`#activity_name_${i}`); // Select the <select> element
+                        activity_code.val(Urlactivity).change(); // Set the value and trigger change event
+
+                        setTimeout(function(){
+                            // $(`#activity_name_1_${i}`).prop("disabled", true);
+                            // $(`#activity_name_2_${i}`).prop("disabled", true);
+                        },200)
+
+                    }else if(urlActivity_Seq === '2'){
+                        let activity_code1 = $(`#activity_name_1_${i}`); // Select the <select> element
+                        activity_code1.val(Urlactivity).change(); // Set the value and trigger change event
+
+                        setTimeout(function(){
+                            // $(`#activity_name_1_${i}`).prop("disabled", false);
+                            // $(`#activity_name_2_${i}`).prop("disabled", true);
+                        },200)
+                    }else if(urlActivity_Seq === '3'){
+
+                        let activity_code2 = $(`#activity_name_2_${i}`); // Select the <select> element
+                        activity_code2.val(Urlactivity).change(); // Set the value and trigger change event
+
+                        setTimeout(function(){
+                            // $(`#activity_name_1_${i}`).prop("disabled", false);
+                            // $(`#activity_name_2_${i}`).prop("disabled", false);
+                        },200)
+
+                    }
+
+                    // let activity_code = $(`#activity_name_${i}`); // Select the <select> element
+                    // activity_code.val(Urlactivity).change(); // Set the value and trigger change event
+
+                }else{
+                    console.log('else')
+                }
+            }
+        }
+
+    }
+
+    // $(document).ready(function() {
+    //     let params = getQueryParams();
+    //     console.log('All Params:', params);
+    // });
+
+    // =========================== [ Function to send the data in the URL ] ============================
+    function fetchOptions(){
+        window.location = "" + "?buyer=" + $('#buyer').val() + '&style_no=' + $('#style_no').val() + '&order_no=' + $('#order_no').val();
+    }
+
+
+    // =========================== [ Function to Fetch the Item Code, Acitivity, Color etc in First Column ] =======================
+    function fetchData(){
+        const buyerName = $('#buyer').val()
+        const StyleNo = $("#style_no").val()
+        const OrderNo = $("#order_no").val()
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasItemCodeInURL = urlParams.has('Item_Code');
+
+        if (buyerName && StyleNo && OrderNo){
+            $.ajax({
+                url: '',
+                data: {
+                    "call": "get_data",
+                    "buyerName": buyerName,
+                    "StyleNo": StyleNo,
+                    "OrderNo": OrderNo,
+                },success: function(result){
+
+                    let response = result.data
+                    let fabric_dtls = result.fabric_dtls || []
+
+                    console.log('fabric_dtls : ', fabric_dtls)
+
+                    if(response.length > 0){
+                        var tr_thead = ''
+                        var tr_row = ''
+                        tr_thead = `<tr class="text-center text-black font-bold text-sm">
+                                        <th class="w-80">Fabric</th>
+                                        <th> Activity </th>
+                                        <th class="dtls-input"> Details </th>
+                                        <th> Status </th>
+                                        <th>Remarks</th>
+                                    </tr>`
+                        $("thead").html(tr_thead);
+
+                        let itemNo = 0
+                        let groupedActivities = {};
+
+                        // Mapping CP_Type values
+                        const cpTypeMapping = {
+                            "F": "Fresh",
+                            "R": "Resubmission",
+                            "M": "Modified by Buyer"
+                        };
+
+                        for(i = 0; i < response.length; i++){
+
+                            let itemCode = response[i].ITEM_CODE;
+                            let filteredActivities = fabric_dtls.filter(item => item.Item_Code === itemCode);
+
+                            let groupedActivities = {}; // Initialize inside the loop
+                            let fetchcptype = []; // Store CP_Types found in filteredActivities
+                            let fetchcolors = []; // ✅ New: collect unique colors for this item
+
+                            filteredActivities.forEach(item => {
+                                let cpType = cpTypeMapping[item.CP_Type] || item.CP_Type || "Unknown";
+                                let activityName = item.Activity_Name || "N/A";
+
+                                if (!groupedActivities[cpType]) {
+                                    groupedActivities[cpType] = [];
+                                }
+                                groupedActivities[cpType].push(activityName);
+
+                                // Store CP_Types
+                                if (!fetchcptype.includes(item.CP_Type)) {
+                                    fetchcptype.push(item.CP_Type);
+                                }
+
+                                if (item.Color && !fetchcolors.includes(item.Color)) {
+                                    fetchcolors.push(item.Color);
+                                }
+                            });
+
+                            let hasPantone = fetchcolors.includes('PANTONE');
+                            let hasAsPerSample = fetchcolors.includes('AS PER SAMPLE');
+
+                            console.log('fetchcptype : ',fetchcptype)
+
+                             // Check presence of F and R in cpTypes
+                            let isFPresent = fetchcptype.includes('F');
+                            let isRPresent = fetchcptype.includes('R');
+
+                            // Generate formatted activity list
+                            let SavedActivityDesign = "";
+                            Object.keys(groupedActivities).forEach(cpType => {
+                                SavedActivityDesign += `<strong class="text-blue-800">${cpType}:</strong><br>`;
+                                groupedActivities[cpType].forEach((activity, index) => {
+                                    SavedActivityDesign += `${index + 1}. ${activity}<br>`;
+                                });
+                            });
+
+                            // let cpTypes = fabric_dtls[i].CP_Type || []; // Get CP_Type array
+                            let cpTypes = (fabric_dtls && fabric_dtls[i] && fabric_dtls[i].CP_Type) ? fabric_dtls[i].CP_Type : [];
+                            let Activity = (fabric_dtls[i] && fabric_dtls[i].Activity) ? fabric_dtls[i].Activity : [];
+
+                            // let Activity = (fabric_dtls[i] ?.Activity) ? fabric_dtls[i].Activity : [];
+                            // let SavedActivityDesign = (fabric_dtls[i]?.Activity) ? fabric_dtls[i].Activity : "N/A"; // Default to N/A if no saved data
+                            // let SavedActivityDesign = (fabric_dtls[i] && fabric_dtls[i].Activity) ? fabric_dtls[i].Activity : [];
+                            // let SavedActivityDesign = fabric_dtls[i] 
+                            // let savedColor = fabric_dtls[i].Color || []
+                            // let savedColor = (fabric_dtls && fabric_dtls[i] && fabric_dtls[i].Color) ? fabric_dtls[i].Color : [];
+
+                            tr_row += `<tr data-row="${i}">
+                                            <td style="word-wrap: break-word; white-space: normal; background-color: #bfdbfe; height: 450px;">
+                                                <span class="font-medium text-center block ">
+                                                    ${response[i].ITEM_CODE}
+                                                    <input type="text" class="hidden" name="item_code_${i}" id="item_code_${i}" value='${response[i].ITEM_CODE}' />
+                                                </span>
+
+                                                <input type="text" class="hidden" name="binding_activities_${i}" id="binding_activities_${i}" />
+
+                                                <div class="p-2 space-y-1">
+
+                                                    <!-- C P Type -->
+                                                    <div class="flex items-center border border-gray-300 rounded-md py-1 px-2 shadow-sm bg-blue-200">
+                                                        <label for="cp_type_${i}" class="text-sm font-medium text-gray-900 w-24">Type</label>
+                                                        <select id="cp_type_${i}" name="cp_type_${i}"
+                                                            class="w-full text-sm px-3 py-1 bg-white border border-gray-300 rounded-md shadow-sm focus:ring focus:ring-indigo-300 focus:border-indigo-500 outline-none" 
+                                                            onchange="updatecolumns(${i})" ${ hasItemCodeInURL ? '' : 'required'}>
+                                                            <option value="">Select</option>
+                                                            <option value="F" ${isFPresent ? 'class="text-green-700 font-bold"' : ''}>FRESH</option>
+                                                            <option value="R" ${isFPresent ? '' : 'disabled'} ${isRPresent ? 'class="text-green-700 font-bold"' : ''}>RESUBMISSION</option>
+                                                            <option value="M" ${isRPresent ? '' : 'disabled'} ${fetchcptype.includes('M') ? 'class="text-green-700 font-bold"' : ''}>MODIFIED BY BUYER</option>
+                                                        </select>
+                                                    </div>
+
+                                                    <!-- Color -->
+                                                    <div class="flex items-center border border-gray-300 rounded-md py-1 px-2 shadow-sm bg-blue-200">
+                                                        <label for="" class="text-sm font-medium text-gray-900 w-24">Color</label>
+                                                        <select id="color_${i}" name="color_${i}"
+                                                            class="w-full text-sm px-3 py-1 bg-white border border-gray-300 rounded-md shadow-sm focus:ring focus:ring-indigo-300 focus:border-indigo-500 outline-none">
+                                                            <option value="">Select an option</option>
+                                                            <option value="PANTONE" ${hasPantone ? 'class="text-green-700 font-bold"' : ''}>PANTONE</option>
+                                                            <option value="AS PER SAMPLE" ${hasAsPerSample ? 'class="text-green-700 font-bold"' : ''}>AS PER SAMPLE</option>
+                                                        </select>
+                                                    </div>
+                                               
+                                                    <!-- Activity Name -->
+                                                    <div class="flex items-center border border-gray-300 rounded-md py-1 px-2 shadow-sm bg-blue-200">
+                                                        <label for="" class="text-sm font-medium text-gray-900 w-24">Activity Name</label>
+                                                        <select id="activity_name_${i}" name="activity_name_${i}"
+                                                            class="w-full text-sm px-3 py-1 bg-white border border-gray-300 rounded-md shadow-sm focus:ring focus:ring-indigo-300 focus:border-indigo-500 outline-none" onchange="updatecolumns(${i})">
+                                                            <option value="">Select an option</option>
+                                                            {% for row in fab_Activity %}
+                                                                <option value="{{ row.code_id }}">{{ row.activity_name }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+
+                                                    <!-- Activity Name 1 -->
+                                                    <div class="flex items-center border border-gray-300 rounded-md py-1 px-2 shadow-sm bg-blue-200">
+                                                        <label for="" class="text-sm font-medium text-gray-900 w-24">Activity Name 1</label>
+                                                        <select id="activity_name_1_${i}" name="activity_name_1_${i}"
+                                                            class="w-full text-sm px-3 py-1 bg-white border border-gray-300 rounded-md shadow-sm focus:ring focus:ring-indigo-300 focus:border-indigo-500 outline-none" onchange="updatecolumns(${i})">
+                                                            <option value="">Select an option</option>
+                                                            {% for row in fab_Activity %}
+                                                                <option value="{{ row.code_id }}">{{ row.activity_name }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+
+                                                    <!-- Activity Name 2 -->
+                                                    <div class="flex items-center border border-gray-300 rounded-md py-1 px-2 shadow-sm bg-blue-200">
+                                                        <label for="" class="text-sm font-medium text-gray-900 w-24">Activity Name 2</label>
+                                                        <select id="activity_name_2_${i}" name="activity_name_2_${i}"
+                                                            class="w-full text-sm px-3 py-1 bg-white border border-gray-300 rounded-md shadow-sm focus:ring focus:ring-indigo-300 focus:border-indigo-500 outline-none" onchange="updatecolumns(${i})">
+                                                            <option value="">Select an option</option>
+                                                            {% for row in fab_Activity %}
+                                                                <option value="{{ row.code_id }}">{{ row.activity_name }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+
+                                                    <!-- Color -->
+                                                    <div class="flex items-center border border-gray-300 rounded-md py-1 px-2 shadow-sm bg-blue-200">
+                                                        <label for="" class="text-sm font-medium text-gray-900 w-24">Fabric Type</label>
+                                                        <select id="fab_type_${i}" name="fab_type_${i}"
+                                                            class="w-full text-sm px-3 py-1 bg-white border border-gray-300 rounded-md shadow-sm focus:ring focus:ring-indigo-300 focus:border-indigo-500 outline-none">
+                                                            <option value="">Select an option</option>
+                                                            <option value="Shell">Shell</option>
+                                                            <option value="Lining">Lining</option>
+                                                        </select>
+                                                    </div>
+
+                                                    <!-- Saved Activity Design -->
+                                                    <div class="py-1 px-2 bg-blue-200 border border-gray-300 rounded-md shadow-sm">
+                                                        <label class="text-sm font-medium text-gray-900">Saved Activities</label>
+                                                        <ul id="saved_activity_${i}" class="text-sm text-black font-medium space-y-1 max-h-32 overflow-y-auto bg-white p-2 rounded-md shadow">
+                                                            ${SavedActivityDesign}
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>`
+                                 itemNo++   
+                        }
+                        $('#items_no').val(itemNo)
+                        $('tbody').html(tr_row)
+
+                        setTimeout(function(){
+                            // toggleactivitydropdown(0);
+                            checkItemCodeMatch(fabric_dtls);
+                        },300)
+                        // After injecting HTML, set the selected values dynamically
+                        // for (let i = 0; i < response.length; i++) {
+                        //     if (fabric_dtls && fabric_dtls[i] && fabric_dtls[i].Activity_Code) {
+                        //         let selectElement = document.getElementById(`activity_name_${i}`);
+                        //         if (selectElement) {
+                        //             selectElement.value = fabric_dtls[i].Activity_Code;
+                        //         }
+                        //     }
+                        // }
+                    }
+                },error: function(xhr, status, error) {
+                    console.error("AJAX request failed:", error);
+                }
+            })
+        }
+    }
+
+    function toggleactivitydropdown(index){
+
+        let params = getQueryParams();
+        let paramslength =  Object.keys(params).length
+        // let savedRecord = fabric_dtls && fabric_dtls.length
+
+        // if(paramslength <= 3 && savedRecord <= 0 || savedRecord === undefined){
+        if(paramslength <= 3){
+            
+            let activity = $(`#activity_name_${index}`).val(); // Get selected value
+            let activity2 = $(`#activity_name_1_${index}`).val();
+
+            if(activity && activity2){
+                let ThirdDropdown = $(`#activity_name_2_${index}`);
+                ThirdDropdown.prop("disabled", false);
+
+                ThirdDropdown.find("option").each(function () {
+                    if ($(this).val() === activity || $(this).val() === activity2) {
+                        $(this).prop('disabled', true); // Disable the matching option
+                    } else {
+                        $(this).prop('disabled', false); // Ensure others are enabled
+                    }
+                })
+
+            }else if(activity) {
+                let secondDropdown = $(`#activity_name_1_${index}`);
+                secondDropdown.prop("disabled", false); // Enable the second dropdown
+
+                if (!$(`#activity_name_2_${index}`).prop("disabled")) { // to check if not prop disabled then add the prop disabled
+                    // $(`#activity_name_2_${index}`).prop("disabled", true);
+                }
+
+                // Iterate through options
+                secondDropdown.find("option").each(function () {
+
+                    if ($(this).val() === activity) {
+                        $(this).prop('disabled', true); // Disable the matching option
+                    } else {
+                        $(this).prop('disabled', false); // Ensure others are enabled
+                    }
+                });
+
+            }else {
+                $(`#activity_name_1_${index}`).prop("disabled", true); // Disable the second dropdown
+                $(`#activity_name_2_${index}`).prop("disabled", true); // Disable the second dropdown
+            }
+        }
+    }
+
+    // =========================== [ Function to show the Rows on selecting the activity name and Cp Type ] ========================
+    function updatecolumns(index) {
+        const activity = $(`#activity_name_${index}`).val()
+        const activity1 = $(`#activity_name_1_${index}`).val()
+        const activity2 = $(`#activity_name_2_${index}`).val()
+        const item = $(`#item_code_${index}`).val()
+        const cp_type = $(`#cp_type_${index}`).val()
+        const color = $(`#color_${index}`).val()
+
+        let selectedActivity = activity2 || activity1 || activity; // Choose the first non-empty value
+
+
+        if (selectedActivity && item && cp_type){
+            $.ajax({
+                url: '',
+                data: {
+                    'column': 'get_columns',
+                    'activity': selectedActivity,
+                    'cp_type': cp_type,
+                    'item': item,
+                    'color': color,
+                },
+                success: function(result) {
+                    console.log('result : ', result)
+
+                    response = result.result
+                    let right_person =  $('#cmt_person').val().trim().toLowerCase();
+
+
+                    let row = $(`tr[data-row="${index}"]`); // Select the row using the provided index
+
+                    let existingRows = $(`tr.dynamic-row[data-parent="${index}"]`); // Select existing dynamic rows
+
+                    // **Check if there are existing dynamic rows and remove them**
+                    if (existingRows.length > 0) {
+                        existingRows.remove();
+                    }
+
+                    if(response.length === 0 ){
+
+                        $(`#cp_type_${index}`).prop('required', false);
+                        $(`#color_${index}`).prop('required', false);
+                        $(`#fab_type_${index}`).prop('required', false);
+                    }
+
+                    let firstCell = row.find("td:first"); // Select the first `<td>` of the row
+                    firstCell.attr('rowspan', response.length + 1); // Increase rowspan to match new rows
+
+                    let dynamicRows = "";
+
+                    for (let i = 0; i < response.length; i++) {
+
+                        let detailsFields = response[i].Details; // Get all items from the Details array
+                        let remarksFields = response[i].Remarks; // Get all items from the Remarks array
+                        let savedData = result.saved_data[i];
+                        let off_days = result.off_days
+
+                        // Combine all inputs inside a single <td>
+                        let detailInputs = detailsFields.map((detail, detailIndex) => {
+                            return detail.Field_Type === 'Dropdown'
+                                ? (() => {
+                                    let dropdownOptions = detailsFields[0]?.Field_Value?.split(',') || []; // Convert CSV string to array
+
+                                    return `<input type="date" name="complete_on_${index}_${i}" id="complete_on_${index}_${i}" class="hidden px-1 bg-transparent w-full focus:outline-none focus:border-none" 
+                                        ${savedData !== undefined ? savedData.Completion_Date !== null ? `value="${savedData.Completion_Date}" readonly` : "" : "" } />
+                                    <select name="details_${index}_${i}" id="details_${index}_${i}" class="w-full text-sm py-0.5 bg-transparent border-none focus:border-none focus:outline-none" 
+                                        onchange="DropdownSelectionDate('${index}','${i}'); toggleEmbType('${index}','${i}')" 
+                                        ${result.result[i].Details[detailIndex].Mandatory ? 'rohit' : ''}
+                                        ${response[i].Field_id === 14 && response[i].Field_Title  === 'EMB TYPE' ? 'disabled' : '' }>
+                                        <option value="" ${savedData ? savedData.DropdownValue === "" ? "selected" : "" : ""}>Select an option</option>
+                                        ${dropdownOptions.map(option => 
+                                            `<option value="${option.trim()}" ${savedData?.DropdownValue == option.trim() ? "selected" : ""}>${option.trim()}</option>`
+                                        ).join('')}
+                                    </select>`;
+                                })()
+                                : `${result.result[i].Details[detailIndex].Field_Type === "file"
+                                    ? `<input type="${detail.Field_Type}" name="file_${index}_${i}" id="file_${index}_${i}" class="px-1 bg-transparent w-full focus:outline-none focus:border-none" ${result.result[i].Details[detailIndex].Mandatory ? 'required' : ''} />` 
+                                    : `<input type="${detail.Field_Type}" name="complete_on_${index}_${i}" id="complete_on_${index}_${i}" 
+                                            ${savedData !== undefined ? savedData.Completion_Date !== null ? `value="${savedData.Completion_Date}" readonly` : "" : "" }
+                                            class="px-1 bg-transparent w-full focus:outline-none focus:border-none"  
+                                            onchange="Skipholidays('${index}','${i}'); fobRcvDate('${index}','${i}')"
+                                            ${result.result[i].Details[detailIndex].Mandatory ? 'required' : ''} 
+                                            max="${new Date().toISOString().split('T')[0]}"
+                                            ${result.result[i].Field_id === 3 || result.result[i].Field_id === 9 ? 'readonly' : ""}
+                                             />`}`
+                                            ;
+                        }).join('<br>'); // Add line breaks between inputs
+
+                        let detailCells = `<td class="${result.result[i].Field_id === 3 || result.result[i].Field_id === 9 ? "!bg-gray-700 !text-white" : ""}">${detailInputs}</td>`; // Wrap all inputs inside a single <td>
+
+                        // Generate inputs for Remarks
+                        let remarkCells = remarksFields.map((remark, remarkIndex) => {
+                            return `<td>
+                                ${remark.Field_Type1 === 'Textarea' 
+                                ? `<textarea name="remark_${index}_${i}" id="remark_${index}_${i}" cols="22" rows="1" class="rounded-sm bg-transparent w-full focus:border-none focus:outline-none">${savedData && savedData.Remark ? savedData.Remark : ""}</textarea>` 
+                                : `<input type="${remark.Field_Type1}" value="${remark.Field_value1}" class="px-1 bg-transparent w-full focus:outline-none focus:border-none" />`
+                                }
+                            </td>`;
+                        }).join('');
+
+
+                        let isLastRow = i === response.length - 1 ? "separation" : "";
+                        // let concernPerson = result.result[i].Details[0].Responsible === 'FABRIC' ? "!bg-indigo-200" : "" ;
+                        let concernPerson = result.result[i].Details[0].Responsible.split(',').map(person => person.trim()).includes('FABRIC') ? "!bg-indigo-200" : ""
+                        let targetrcvrow = result.result[i].Field_id === 3 ? "!bg-gray-700 !text-white" : "" ;
+
+                        dynamicRows += `
+                            <tr class="dynamic-row ${isLastRow} ${concernPerson} ${response[i].Concern.split(',').map(person => person.trim().toLowerCase()).includes(right_person.trim().toLowerCase()) ? '' : 'disable-row'}"  data-parent="${index}">
+                                <td>
+                                    <input type="text" name="process_${index}_${i}" id="process_${index}_${i}" class="hidden" value="${response[i].Field_id}" />
+                                    ${response[i].Field_Title}
+                                </td>
+                                ${detailCells}
+                                <td>
+                                    <select id="status_${index}_${i}" name="status_${index}_${i}" class="w-full px-3 py-0.5 border rounded-md text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 
+                                            ${savedData && savedData.Status === false ? 'border-red-500' : 'border-gray-300'}">
+                                        <option value="">Select an option </option>
+                                        <option value="0" ${savedData && savedData.Status === false ? 'selected' : ''}>Not Applicable</option>
+                                    </select>
+                                </td>
+                                ${remarkCells}
+                            </tr>`;
+                    }
+
+                    // Append rows after the selected row
+                    row.after(dynamicRows);
+
+                    if(response.length > 0 ){
+                        $(`#binding_activities_${index}`).val(result.result.length)
+                        $(`#cp_type_${index}`).prop('required',true)
+                        $(`#color_${index}`).prop('required',true)
+                        $(`#fab_type_${index}`).prop('required',true)
+
+                        setTimeout(() => {
+                            EnableofDate(index)
+                        }, 300);
+                    }
+                },
+                error: function(xhr, data, error) {
+                    console.log('An error occurred while processing the request : ', error);
+                }
+            });
+    
+        }else{
+            // alert('Select Both CP Type and Activity Name')
+        }
+    }
+
+    // function to Auto fill the Dates on selecting the dropdown 
+    // function DropdownSelectionDate(index, seq) {
+    //     let process = $(`#process_${index}_${seq}`).val();
+    //     let activity = $(`#activity_name_${index}`).val();
+    //     let selectedDropdown = $(`#details_${index}_${seq}`).val();
+
+    //     let binding_activities = parseInt($(`#binding_activities_${index}`).val());
+    //     console.log('binding_activities', binding_activities);
+
+    //     if (selectedDropdown && process && activity) {
+    //         let current = new Date();
+    //         let date = current.toISOString().split('T')[0];
+    //         $(`#complete_on_${index}_${seq}`).val(date);
+
+    //         // ✅ Target only the specific remark field matching this dropdown
+    //         let remarkField = $(`#remark_${index}_${seq}`);
+
+    //         // ✅ Apply required only if the selected dropdown is "N" and process is 12 or 13
+    //         if (selectedDropdown === 'N' && (process === '12' || process === '13')) {
+    //             remarkField.attr('required', true);
+    //             console.log('Required applied to:', remarkField.attr('id'), remarkField.val());
+    //         } else {
+    //             remarkField.removeAttr('required');
+    //             console.log('Required removed from:', remarkField.attr('id'));
+    //         }
+    //     }
+    // }
+
+    // function to Auto fill the Dates on selecting the dropdown 
+    function DropdownSelectionDate(index,seq){
+
+        let selectedDropdown = $(`#details_${index}_${seq}`).val()
+        let process = $(`#process_${index}_${seq}`).val()
+        let activity = $(`#activity_name_${index}`).val()
+        let activity1 = $(`#activity_name_1_${index}`).val()
+        let activity2 = $(`#activity_name_2_${index}`).val()
+
+        let selectedActivity = activity2 || activity1 || activity; // Choose the first non-empty value
+
+        if(selectedDropdown && process && selectedActivity){
+            let current = new Date()
+            let date = current.toISOString().split('T')[0]
+            $(`#complete_on_${index}_${seq}`).val(date)
+
+            if(selectedDropdown === 'N'){
+                $(`#remark_${index}_${seq}`).attr('required',true)
+            }else{
+                $(`#remark_${index}_${seq}`).removeAttr('required')
+            }
+        }
+    }
+
+    function fobRcvDate(index, seq) {
+
+        let process = $(`#process_${index}_${seq}`).val();
+        let activity = $(`#activity_name_${index}`).val();
+        let activity1 = $(`#activity_name_1_${index}`).val()
+        let activity2 = $(`#activity_name_2_${index}`).val()
+        let selectedDate = $(`#complete_on_${index}_${seq}`).val(); // Get the selected date
+
+        let selectedActivity = activity2 || activity1 || activity; // Choose the first non-empty value
+
+        if (process === '7' && selectedDate) {
+            let number = parseInt($(`#binding_activities_${index}`).val());
+            let baseDate = new Date(selectedDate); // Use the selected date as the base
+
+            let daysToAdd = 0;
+
+            // Determine the number of days to add based on activity type
+            if (selectedActivity === '1') {
+                daysToAdd = 14;
+            } else if (selectedActivity === '3') {
+                daysToAdd = 45;
+            } else if (selectedActivity === '4') {
+                daysToAdd = 21;
+            } else if (selectedActivity === '2') {
+                daysToAdd = 7;
+            }
+
+            for (let i = 0; i < number; i++) {
+                let processValue = $(`#process_${index}_${i}`).val();
+
+                if (processValue === '9') {  // Check if processValue is 9
+                    let futureDate = new Date(baseDate);
+                    futureDate.setDate(futureDate.getDate() + daysToAdd);
+
+                    // Adjust if the new date falls on a Sunday
+                    if (futureDate.getDay() === 0) {
+                        futureDate.setDate(futureDate.getDate() + 1);
+                    }
+
+                    let formattedDate = futureDate.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+                    $(`#complete_on_${index}_${i}`).val(formattedDate).removeAttr('max'); // Dynamically update the correct input field
+                }
+            }
+        }
+    }
+
+    // function to skip the date if the submission date is on sunday or Holiday
+    function Skipholidays(index,seq){
+
+        let dateselected = $(`#complete_on_${index}_${seq}`).val()
+        let process = $(`#process_${index}_${seq}`).val()
+        let activity = $(`#activity_name_${index}`).val()
+        let activity1 = $(`#activity_name_1_${index}`).val()
+        let activity2 = $(`#activity_name_2_${index}`).val()
+
+        let selectedActivity = activity2 || activity1 || activity; // Choose the first non-empty value
+
+        if (dateselected && ((selectedActivity === '1' && process === '2') || (selectedActivity === '2' && process === '2'))) {
+
+            let number = parseInt($(`#binding_activities_${index}`).val())
+            
+            for(let i = 0; i < number; i++){
+                let process = $(`#process_${index}_${i}`).val()
+
+                if (process === '3') {
+                    let current = new Date(dateselected);
+                    // current.setDate(current.getDate() + 7); // Add 7 days
+                    current.setDate(current.getDate() + 5); // Add 5 days
+
+                    // If the new date falls on a Sunday (0 = Sunday), move to Monday
+                    if (current.getDay() === 0) {
+                        current.setDate(current.getDate() + 1);
+                    }
+
+                    let futureDate = current.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+                    $(`#complete_on_${index}_${i}`).val(futureDate).removeAttr('max'); // Set the adjusted date
+                }
+            }
+        }
+        else if (dateselected && ((selectedActivity === '3' && process === '2') || (selectedActivity === '4' && process === '2'))){
+
+            let number = parseInt($(`#binding_activities_${index}`).val())
+            // let number = 8
+            for(let i=0; i < number; i++){
+                let process = $(`#process_${index}_${i}`).val()
+
+                if (process === '3') {
+                    let current = new Date(dateselected);
+                    // current.setDate(current.getDate() + 15); // Add 15 days
+                    current.setDate(current.getDate() + 10); // Add 10 days
+
+                    // If the new date falls on a Sunday (0 = Sunday), move to Monday
+                    if (current.getDay() === 0) {
+                        current.setDate(current.getDate() + 1);
+                    }
+
+                    let futureDate = current.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+                    $(`#complete_on_${index}_${i}`).val(futureDate).removeAttr('max'); // Set the adjusted date
+                }
+            }
+        }
+    }
+
+    // function EnableofDate(index) {
+    //     let binding_activities = parseInt($(`#binding_activities_${index}`).val());
+    //     // console.log('binding_activities', binding_activities);
+
+    //     let dateObj = new Date();
+    //     let currentHour = dateObj.getHours();
+    //     let currentMinutes = dateObj.getMinutes();
+
+    //     let year = dateObj.getFullYear();
+    //     let month = String(dateObj.getMonth() + 1).padStart(2, '0'); // Ensure 2-digit format
+    //     let date = dateObj.getDate(); // Get current date
+
+    //     let cutoffHour = 17;  // 5 PM
+    //     let cutoffMinutes = 30;  // 30 minutes
+
+    //     // console.log(`Current Time: ${currentHour}:${currentMinutes}`);
+
+    //     // ✅ Correct time comparison
+    //     if (currentHour > cutoffHour || (currentHour === cutoffHour && currentMinutes >= cutoffMinutes)) {
+    //         // console.log("IF BLOCK: Time is after 17:30 (5:30 PM)");
+    //         date = date - 1; // Move to previous date if time is after 5:30 PM
+    //     } else {
+    //         // console.log("ELSE BLOCK: Time is before 17:30 (5:30 PM)");
+    //         date = date - 2; // Move to two days before if time is before 5:30 PM
+    //     }
+
+    //     let formattedDate = `${year}-${month}-${String(date).padStart(2, '0')}`;
+    //     // console.log('Formatted Date:', formattedDate);
+
+    //     for (let i = 0; i < binding_activities; i++) {
+    //         let inputField = $(`#complete_on_${index}_${i}`);
+    //         let savedDate = inputField.val(); // Get the saved date
+
+    //         if (savedDate) {
+    //             // Convert saved date to YYYY-MM-DD format
+    //             let savedDateObj = new Date(savedDate);
+    //             let savedFormattedDate = savedDateObj.toISOString().split('T')[0];
+
+    //             // Only apply 'min' if the saved date is not earlier than the computed min date
+    //             if (savedFormattedDate >= formattedDate) {
+    //                 inputField.attr('min', formattedDate);
+    //             } else {
+    //                 // console.log(`Skipping 'min' for saved date: ${savedFormattedDate}`);
+    //             }
+    //         } else {
+    //             // If there's no saved date, apply the min restriction
+    //             inputField.attr('min', formattedDate);
+    //         }
+    //     }
+    // }
+
+
+    function EnableofDate(index) {
+        let binding_activities = parseInt($(`#binding_activities_${index}`).val());
+
+        let dateObj = new Date();
+        let currentHour = dateObj.getHours();
+        let currentMinutes = dateObj.getMinutes();
+
+        let cutoffHour = 17;
+        let cutoffMinutes = 30;
+
+        if (currentHour > cutoffHour || (currentHour === cutoffHour && currentMinutes >= cutoffMinutes)) {
+            // dateObj.setDate(dateObj.getDate() - 29);
+            dateObj.setDate(dateObj.getDate() - 59);
+        } else {
+            // dateObj.setDate(dateObj.getDate() - 30);
+            dateObj.setDate(dateObj.getDate() - 60);
+        }
+
+        let year = dateObj.getFullYear();
+        let month = String(dateObj.getMonth() + 1).padStart(2, '0');
+        let day = String(dateObj.getDate()).padStart(2, '0');
+        let formattedDate = `${year}-${month}-${day}`;
+
+        for (let i = 0; i < binding_activities; i++) {
+            let inputField = $(`#complete_on_${index}_${i}`);
+            let savedDate = inputField.val();
+
+            if (savedDate) {
+                let savedDateObj = new Date(savedDate);
+                let savedFormattedDate = savedDateObj.toISOString().split('T')[0];
+
+                if (savedFormattedDate >= formattedDate) {
+                    inputField.attr('min', formattedDate);
+                }
+            } else {
+                inputField.attr('min', formattedDate);
+            }
+        }
+    }
+
+    function toggleEmbType(index, seq){
+
+        let dropdownvalue = $(`#details_${index}_${seq}`).val() // Getting the selected dropdown Value
+        let process = $(`#process_${index}_${seq}`).val() // Getting the process id 
+
+        // Getting the activity code to run the condition only for the embrodery as there are three activities 
+        let activity_name = $(`#activity_name_${index}`).val()
+        let activity1 = $(`#activity_name_1_${index}`).val() 
+        let activity2 = $(`#activity_name_2_${index}`).val()
+
+        let selectedActivity = activity2 || activity1 || activity_name; // Choose the first non-empty value
+
+        if (selectedActivity === '2' &&  process === '8' && dropdownvalue){
+
+            let binding_activities = parseInt($(`#binding_activities_${index}`).val())
+
+            for (let i = 0; i < binding_activities ; i++ ){
+                let iteratingProcess = $(`#process_${index}_${i}`).val()
+                if (iteratingProcess === '14'){
+                    if(dropdownvalue === 'MULTI HEAD'){
+                        $(`#details_${index}_${i}`).prop('disabled',true)
+                    }else{
+                        $(`#details_${index}_${i}`).prop('disabled',false)
+                    }
+                }
+            }
+        }
+    }
+
+    // Prevent form submission on Enter key
+    $('.main').on('keydown', function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault(); // Stop form submission
+        }
+    });
+
+    // form save conditional function 
+    $('#form-save-btn').on('click',function(){
+        var style_no = $("#style_no").val()
+        var buyer = $("#buyer").val()
+        var order = $("#order_no").val()
+
+        if (style_no && buyer && order){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+</script>
+{% endblock extraJs %}

@@ -1,0 +1,65 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Suistainable | fabric {% endblock Title %}
+{% block pageName %} Suistainable{% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<!-- TextField Starts -->
+<input id="su_fabric_code" type="text" name="su_fabric_code" value="{{request.GET.su_fabric_code}}" placeholder="Type here" class="hidden"/>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="su_fabric_name" class="form-labels">Su Fabric Name :</label>
+  <input id="su_fabric_name" type="text" name="su_fabric_name" value="{{selected_data.su_fabric_name}}"  placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="active" class="form-labels">Active :</label>
+  <select name="active" id="active" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+  </select>
+</div>
+<!-- TextField Ends -->
+
+{% endblock bodyContent %}
+{% endif %}
+
+
+{% block thead %}
+<tr>
+  <th>Su_Fabric Code</th>
+  <th>Su_Fabric Name</th>
+  <th>True</th>
+  <th>Created at</th>
+  <!-- <th>Modified at</th> -->
+  <!-- <th>Apps Buyer Code</th> -->
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in su_fabric_data %}
+<tr  class="hover {% if request.GET.su_fabric_code == row.su_fabric_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+  <td><a href="/master/sustainablefabric/?su_fabric_code={{ row.su_fabric_code }}" class="link link-primary">{{ row.su_fabric_code }}</a></td>
+  <td>{{ row.su_fabric_name }}</td>
+  <td>{{ row.active}}</td>
+  <td>{{ row.created_at|date:"d-M-y" }}</td>
+  <!-- <td>{{row.modified_at}}</td> -->
+</tr> 
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+          var su_fabric_name = $("#su_fabric_name").val()
+          var active =$("#active").val()
+
+          if (su_fabric_name && active){
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+    })
+</script>
+{% endblock extraJs %}

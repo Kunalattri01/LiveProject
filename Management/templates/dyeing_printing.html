@@ -1,0 +1,368 @@
+{% extends './base/base-form-table.html' %}
+{% load custom_filters %}
+{% block Title %} Management | Dyeing Report {% endblock Title %}
+{% block pageName %} Dyeing / Printing Booking Status {% endblock pageName %}
+
+{% block titleRight %}
+<div class="flex flex-wrap sm:text-sm">
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">PO Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if from_date == request.GET.from_date %}{{ request.GET.from_date}}{% else %}{{from_date|date:'Y-m-d'}}{% endif %}" required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">PO Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if to_date == request.GET.to_date %}{{ request.GET.to_date}}{% else %}{{to_date|date:'Y-m-d'}}{% endif %}" required>
+    </div>
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="process">Process :</label>
+        <select name="process" id="process" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4">
+            <option value="">Select an option</option>
+            {% for row in dropdown_process %}
+                <option value="{{ row.PROCESS }}" {% if request.GET.process == row.PROCESS %} selected {% endif %}>{{ row.PROCESS }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+{% block tbody %}
+<h1>Interactive Graph</h1>
+<div class="flex flex-wrap p-0" id="ploty-graph">
+    <div id="chart" class="w-full md:w-3/5 sm:w-full"></div>
+    <div id="piechart" class="w-full md:w-2/5 sm:w-full sm:h-full"></div>
+    <script type="application/json" id="vendor-names">{{ vendor|safe }}</script>
+    <script type="application/json" id="process-names">{{ Process|safe }}</script>
+    <script type="application/json" id="booked-qty">{{ Booked_qty|safe }}</script>
+    <script type="application/json" id="total-amt">{{ total_amt|safe }}</script>
+</div>
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    // ====================== [ Graphs ] ====================================
+
+    const vendorName = JSON.parse(document.getElementById('vendor-names').textContent);
+    const processName = JSON.parse(document.getElementById('process-names').textContent);
+    const bookedQty = JSON.parse(document.getElementById('booked-qty').textContent);
+    const totalAmt = JSON.parse(document.getElementById('total-amt').textContent);
+
+    // Function to convert numbers to Indian numeric format (lakh/crore)
+    function formatToIndianNumbering(val) {
+        let x = val.toString().split('.');
+        let lastThree = x[0].slice(-3);
+        let otherNumbers = x[0].slice(0, -3);
+        if (otherNumbers !== '') {
+            lastThree = ',' + lastThree;
+        }
+        let result = otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + lastThree;
+        if (x.length > 1) {
+            result += '.' + x[1];
+        }
+        return result;
+    }
+    
+    var combinedCategories = vendorName.map((vendor, index) => vendor + ' | ' + processName[index]);
+
+    // ====================================== [ Pie Chart ] ===================================
+    var options = {
+        series: bookedQty,                                                                                                                   
+        labels: combinedCategories,
+        colors: [
+            '#1fed2d', '#66B2FF', '#99FF99', '#FFCC99', '#FFD700', '#FF6347', '#66CDAA',
+            '#C2A3FF', '#FFB6C1', '#8FBC8F', '#E6E6FA', '#87CEEB', '#FFA07A', '#FFE4B5',
+            '#DAA520', '#BA55D3', '#40E0D0', '#FFDEAD', '#D8BFD8', '#B0C4DE', '#FFA500'
+        ],
+        chart: {
+            type: 'pie',
+            width: "100%",  // Set width to 100% for responsiveness
+            height: 350,  // Adjusted height for desktop view
+            toolbar: {
+                show: true,
+                tools: {
+                    download: true  // Enable download button
+                }
+            }
+        },
+        plotOptions: {
+            pie: {
+                offsetY: 10,  // Pull out all segments slightly
+                customScale: 1.02,  // Slightly scale down for desktop
+                dataLabels: {
+                    offset: -10,  // Center the labels on the pie
+                }
+            }
+        },
+        dataLabels: {
+            enabled: true,
+            style: {
+                fontSize: '14px',  // Default font size
+            }
+        },
+        tooltip: {
+            y: {
+                formatter: function (val) {
+                    // Format INR values using Indian numbering format in tooltip
+                    return formatToIndianNumbering(val) + " m";
+                }
+            }
+        },
+        responsive: [
+            {
+                breakpoint: 1024,  // For tablets and small desktops
+                options: {
+                    chart: {
+                        height: 350,  // Adjust height for tablets
+                    },
+                    plotOptions: {
+                        pie: {
+                            customScale: 1  // Normalize the scale for smaller screens
+                        }
+                    },
+                    dataLabels: {
+                        style: {
+                            fontSize: '12px',  // Adjust label size for readability
+                        }
+                    }
+                }
+            },
+            {
+                breakpoint: 768,  // For tablets
+                options: {
+                    chart: {
+                        height: 300,  // Use a smaller height on tablets
+                    },
+                    plotOptions: {
+                        pie: {
+                            customScale: 0.9  // Scale down the pie slightly for tablets
+                        }
+                    },
+                    legend: {
+                        position: 'bottom'  // Move legend to the bottom for smaller screens
+                    },
+                    dataLabels: {
+                        style: {
+                            fontSize: '10px'  // Adjust label size for smaller screens
+                        }
+                    }
+                }
+            },
+            {
+                breakpoint: 480,  // For mobile devices
+                options: {
+                    chart: {
+                        height: 400,  // Increased height for mobile devices
+                    },
+                    plotOptions: {
+                        pie: {
+                            customScale: 0.95  // Scale down less for mobile
+                        }
+                    },
+                    legend: {
+                        position: 'bottom',  // Move legend to the bottom on mobile
+                    },
+                    dataLabels: {
+                        style: {
+                            fontSize: '10px'  // Slightly larger label size for mobile screens
+                        }
+                    }
+                }
+            },
+            {
+                breakpoint: 1366,  // For iPad Pro devices
+                options: {
+                    chart: {
+                        height: 400,  // Increased height for iPad Pro devices
+                    },
+                    plotOptions: {
+                        pie: {
+                            customScale: 0.95  // Scale down less for iPad Pro
+                        }
+                    },
+                    legend: {
+                        position: 'bottom',  // Move legend to the bottom on iPad Pro
+                    },
+                    dataLabels: {
+                        style: {
+                            fontSize: '10px'  // Slightly larger label size for iPad Pro screens
+                        }
+                    }
+                }
+            }
+        ]
+    };
+
+    var chart = new ApexCharts(document.querySelector("#piechart"), options);
+    chart.render();
+
+    // ============================================ [ Bar Graph ] =============================
+
+    // Calculate the total sum of INR values and Quantity Sum
+
+    // var TotalAmount = totalAmt.reduce((acc, value) => acc + value, 0);
+    // var TotalQuantity = bookedQty.reduce((acc, value) => acc + value, 0);
+
+    // TotalAmount = Number(TotalAmount.toFixed(2));
+    // TotalQuantity = Math.round(TotalQuantity);
+
+    // Combine vendorName and processName for the x-axis categories
+    // var combinedCategories = vendorName.map((vendor, index) => vendor + ' | ' + processName[index]);
+
+    // Format the totals for display
+
+    // var formattedTotalAmount = formatToIndianNumbering(TotalAmount);
+    // var formattedTotalQuantity = formatToIndianNumbering(TotalQuantity);
+
+    var options = {
+        series: [{
+            name: 'Total Amount',
+            data: totalAmt
+        }, {
+            name: 'Booked Quantity(MTRS)',
+            data: bookedQty
+        }],
+        chart: {
+            type: 'bar',
+            height: "450px",  // Set a fixed height for better visibility on PC
+            width: "100%",   // Ensure width is 100% to be responsive
+            offsetX: -10, 
+            toolbar: {
+                show: true   // Enable toolbar if needed
+            }
+        },
+        // title: {
+        //     text: 'Total INR: ₹ ' + formattedTotalAmount + ' | Total Quantity: ' + formattedTotalQuantity,
+        //     align: 'center',
+        //     style: {
+        //         fontSize: '14px',
+        //         fontWeight: 'bold',
+        //         color: '#036ffc'
+        //     }
+        // },
+        plotOptions: {
+            bar: {
+                horizontal: false,
+                columnWidth: '55%',  // Slightly increase column width for better visibility
+                endingShape: 'rounded',
+            }
+        },
+        dataLabels: {
+            enabled: false,
+            formatter: function (val, { seriesIndex }) {
+                // Format INR Values in Indian numeric format
+                return seriesIndex === 0 ? "₹ " + formatToIndianNumbering(val) : formatToIndianNumbering(val);
+            }
+        },
+        stroke: {
+            show: true,
+            width: 2,
+            colors: ['transparent']
+        },
+        xaxis: {
+            categories: combinedCategories,
+            labels: {
+                style: {
+                    fontSize: '10px',  // Default font size for larger screens
+                }
+            }
+        },
+        yaxis: {
+            logarithmic: true,
+            min: 1,
+            max: 100000000,
+            title: {
+                text: 'Quantity and INR'
+            },
+            labels: {
+                formatter: function (val) {
+                    if (val >= 1000000) {
+                        return (val / 1000000).toFixed(2) + 'M';
+                    } else if (val >= 1000) {
+                        return (val / 1000).toFixed(1) + 'K';
+                    } else {
+                        return val.toFixed(2);
+                    }
+                },
+                style: {
+                    fontSize: '12px',  // Font size for y-axis labels
+                    fontWeight: 'bold',
+                    colors: ['#333']
+                }
+            }
+        },
+        fill: {
+            opacity: 1
+        },
+        tooltip: {
+            y: {
+                formatter: function (val, { seriesIndex }) {
+                    return seriesIndex === 0 ? "₹ " + formatToIndianNumbering(val) : formatToIndianNumbering(val);
+                }
+            }
+        },
+        responsive: [
+            {
+                breakpoint: 1366,  // For iPad Pro
+                options: {
+                    chart: {
+                        height: 400  // Maintain height for iPad Pro
+                    },
+                    xaxis: {
+                        labels: {
+                            style: {
+                                fontSize: '12px'  // Slightly increase font size for better readability
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                breakpoint: 1024,  // For tablets
+                options: {
+                    chart: {
+                        height: 350  // Maintain height for tablets
+                    },
+                    xaxis: {
+                        labels: {
+                            style: {
+                                fontSize: '10px'
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                breakpoint: 768,  // For mobile
+                options: {
+                    chart: {
+                        height: 300  // Use a smaller height on mobile
+                    },
+                    xaxis: {
+                        labels: {
+                            style: {
+                                fontSize: '5px'
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    };
+
+    var chart = new ApexCharts(document.querySelector("#chart"), options);
+    chart.render();
+
+    // function to send the the selected option into url 
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&process='+$('#process').val()
+        })
+    })
+
+</script>
+{% endblock extraJs %}

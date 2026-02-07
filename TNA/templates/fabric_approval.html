@@ -1,0 +1,119 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} TNA | Fabric Approval {% endblock Title %}
+{% block pageName %} Fabric Approval {% endblock pageName %}
+
+{% block bodyContent %}
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="buyer" class="form-labels">Buyer Name :</label>
+    <select id="buyer" name="buyer" class="form-input select-2" onchange="fetchOptions()">
+    <option value="">Select an option</option>
+    {% for row in dropdown_buyer %}
+        <option value="{{ row.BUYER_CODE }}" {% if request.GET.buyer == row.BUYER_CODE %}selected {% endif %}>{{ row.BUYER_NAME }} [ {{row.BUYER_CODE}} ]</option>
+    {% endfor %}
+    </select>
+</div>
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="style_no" class="form-labels">Style No :</label>
+    <select id="style_no" name="style_no" class="form-input select-2" onchange="fetchOptions()">
+    <option value="">Select an option</option>
+    {% for row in dropdown_styleNo %}
+        <option value="{{ row.STYLE_NO }}" {% if request.GET.style_no == row.STYLE_NO %} selected {% endif %}>{{ row.STYLE_NO }}</option>
+    {% endfor %}
+    </select>
+</div>
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="order_no" class="form-labels">Order No :</label>
+    <select id="order_no" name="order_no" class="form-input select-2" onchange="fetchOptions()">
+    <option value="">Select an option</option>
+    {% for row in dropdown_OrderNo %}
+        <option value="{{ row.ORDER_NO }}" {% if request.GET.order_no == row.ORDER_NO %} selected {% endif %}>{{ row.ORDER_NO }}</option>
+    {% endfor %}
+    </select>
+</div>
+<div class="flex items-end mb-1 justify-center ml-1">
+    <label class="btn btn-info btn-xs px-8 py-0 my-0 text-white text-sm" onclick="fetchData()">show</label>
+</div>
+
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+
+    function fetchOptions(){
+        window.location = "" + "?buyer=" + $('#buyer').val() + '&style_no=' + $('#style_no').val() + '&order_no=' + $('#order_no').val();
+    }
+
+    // function fetchOptiofsdns(){
+    //     const buyerName = $('#buyer').val()
+    //     const StyleNo = $("#style_no").val()
+    //     $.ajax({
+    //         url: '',
+    //         data: {
+    //             "call": "get_data",
+    //             "buyerName":buyerName,
+    //             "StyleNo":StyleNo,
+    //         },success: function(response){
+    //             console.log(response)
+    //         }
+    //     })
+    // }
+    function fetchData(){
+        const buyerName = $('#buyer').val()
+        const StyleNo = $("#style_no").val()
+        const OrderNo = $("#order_no").val()
+        if (buyerName && StyleNo && OrderNo){
+            $.ajax({
+                url: '',
+                data: {
+                    "call": "get_data",
+                    "buyerName":buyerName,
+                    "StyleNo":StyleNo,
+                    "OrderNo":OrderNo,
+                },success: function(response){
+                    console.log(response)
+                    console.log(response.length)
+                    if(response.length>0){
+                        var tr_thead = ''
+                        var tr_row = ''
+                        tr_thead = `<tr>
+                                        <th>Fabric</th>
+                                        <th>Fab Activity Name</th>
+                                        <th>Approved Status</th>
+                                        <th>Aprroval Date</th>
+                                        <th>Remarks</th>
+                                    </tr>`
+                        $("thead").html(tr_thead);
+                        for(i=0;i<response.length;i++){
+                            tr_row += `<tr>
+                                            <td><input type="text" class="input input-bordered input-xs w-full hidden" name="fabric_itemcode[${i}]" id="fabric_itemcode[${i}]" value="${response[i].ITEM_CODE}" />${response[i].ITEM_CODE}</td>
+                                            <td>
+                                                <select id="order_no[${i}]" name="order_no[${i}]" class="form-input w-auto text-xs p-1">
+                                                    <option value="">Select an option</option>
+                                                    {% for row in fab_Activity %}
+                                                        <option value="{{ row.activity_code }}" >{{ row.activity_name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <select name="active[${i}]" id="active[${i}]" class="form-input w-auto text-xs p-1">
+                                                    <option value="">Select an option</option>
+                                                    <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>Yes</option>
+                                                    <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>No</option> 
+                                                </select>
+                                            </td>
+                                            <td><input type="date" class="input input-bordered input-xs w-full" name="approval_date[${i}]" id="approval_date[${i}]" /></td>
+                                            <td><input type="text" class="input input-bordered input-xs w-full" name="remark[${i}]" id="remark[${i}]" /></td>
+                                        </tr>`
+                        }
+                        $('tbody').html(tr_row)
+                    }
+                },error: function(xhr, status, error) {
+                    console.error("AJAX request failed:", error);
+                }
+            })
+        }
+    }
+
+</script>
+{% endblock extraJs %}
+

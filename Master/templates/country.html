@@ -1,0 +1,61 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Country {% endblock Title %}
+{% block pageName %} Country {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<input type="text" class="hidden" name="auto_country_code" id="auto_country_code" value="{{request.GET.auto_country_code}}">
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="country_code" class="form-labels">Country Code :</label>
+    <input id="country_code" type="text" value="{{selected_data.country_code}}" name="country_code"  placeholder="Type here" class="form-input" />
+</div>
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="country_name" class="form-labels">Country :</label>
+    <input id="country_name" type="text" value="{{selected_data.country_name}}" name="country_name"  placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="app_country_code" class="form-labels">Apps Country Code :</label>
+  <select name="app_country_code" id="app_country_code" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="RI">RI</option>
+    <option value="PRMIR">PRMIR</option> 
+    <option value="MNG">MNG</option>
+    <option value="SPF">SPF</option>
+    <option value="NLR">NLR</option>
+    <option value="DNS">DNS</option>
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="active" class="form-labels">Active :</label>
+  <select name="active" id="active" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+  </select>
+</div>
+{% endblock %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <th>Country Code ID</th>
+  <th>Country Code</th>
+  <th>Country Name</th>
+  <th>Apps Country Code</th>
+  <th>active</th>
+</tr>
+{% endblock thead %}
+{% block tbody %}
+{% for row in country_data %}
+<tr class="hover {% if request.GET.auto_country_code == row.auto_country_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+  <td><a href="/master/country/?auto_country_code={{ row.auto_country_code }}" class="link link-primary">{{ row.auto_country_code }}</a></td>
+  <td>{{ row.country_code}}</td>
+  <td>{{ row.country_name }}</td>
+  <td>{{ row.apps_country_code}}</td>
+  <td>{{ row.active }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}

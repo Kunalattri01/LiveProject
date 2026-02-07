@@ -1,0 +1,207 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Shipping | Sales Entry {% endblock Title %}
+{% block pageName %} Sales Entry {% endblock pageName %}
+
+{% block bodyContent %}
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="buyer_code" class="form-labels">Buyer Name :</label>
+    <select id="buyer_code" name="buyer_code" class="form-input select-2" required>
+    <option value="">Select an option</option>
+    {% for row in dropdown_buyers %}
+        <option value="{{ row.buyer_code }}">{{ row.buyer_name }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="invoice_no" class="form-labels">Invoice No * :</label>
+    <input id="invoice_no" type="text" name="invoice_no"  placeholder="Type here" class="form-input" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="style_no" class="form-labels">Style No * :</label>
+    <input id="style_no" type="text" name="style_no"  placeholder="Type here" class="form-input" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="invoice_date" class="form-labels">Invoice Date :</label>
+    <input id="invoice_date" type="date" name="invoice_date" placeholder="Type here" class="form-input w-full" onchange="lastrecord()" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="invoice_qty" class="form-labels">Invoice Qty :</label>
+    <input id="invoice_qty" type="number" name="invoice_qty"  placeholder="Type here" class="form-input w-full" min="0" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="fob_amt" class="form-labels">FOB Amount :</label>
+    <input id="fob_amt" type="number" name="fob_amt"  placeholder="Type here" class="form-input w-full" min="0" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="inr_amt" class="form-labels">INR Amount :</label>
+    <input id="inr_amt" type="number" name="inr_amt"  placeholder="Type here" class="form-input w-full" min="0" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="currency" class="form-labels">Currency :</label>
+    <select id="currency" name="currency" class="form-input select-2" required>
+    <option value="">Select an option</option>
+    {% for row in dropdown_currency %}
+        <option value="{{row.auto_currency_code}}">{{row.currency_code}}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="ship_date" class="form-labels">Ship Date :</label>
+    <input id="ship_date" type="date" name="ship_date" placeholder="Type here" class="form-input w-full" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="packinglist_no" class="form-labels">Packing List No * :</label>
+    <input id="packinglist_no" type="text" name="packinglist_no"  placeholder="Type here" class="form-input" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="cartons" class="form-labels">No of Cartons :</label>
+    <input id="cartons" type="number" name="cartons"  placeholder="Type here" class="form-input w-full" min="0" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="remarks" class="form-labels">Remarks :</label>
+    <input id="remarks" type="text" name="remarks"  placeholder="Type here" class="form-input w-full" />
+</div>
+
+{% endblock bodyContent %}
+
+
+{% block extraJs %}
+<script>
+    function formatToIndianNumbering(val) {
+        let x = val.toFixed(2).toString().split('.'); // Ensure two decimal places
+        let lastThree = x[0].slice(-3);
+        let otherNumbers = x[0].slice(0, -3);
+        if (otherNumbers !== '') {
+            lastThree = ',' + lastThree;
+        }
+        let result = otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + lastThree;
+        result += '.' + x[1]; // Add the decimal part
+        return result;
+    }
+
+
+    function lastrecord(){
+        $.ajax({
+            url:'',
+            data: {
+                'call': 'get_records',
+                'invoice_date': $('#invoice_date').val()
+            },success: function(response){
+                console.log(response)
+                if(response){
+                    $('#example').DataTable({
+                        data: response,       // Use the new data
+                        destroy: true,
+                        columns: [
+                            { 
+                                "data": "ship_date",
+                                render: function(data, type, row, meta) {
+                                    if (data) {
+                                        const date = new Date(data); // Convert the date string to a Date object
+                                        const day = String(date.getDate()).padStart(2, '0'); // Get day with leading zero
+                                        const month = date.toLocaleString('en', { month: 'short' }); // Get abbreviated month
+                                        const year = String(date.getFullYear()).slice(-2); // Get last two digits of the year
+                                        return `${day}-${month}-${year}`; // Format as DD-MMM-YY
+                                    }
+                                    return ''; // Return an empty string if data is null or undefined
+                                }
+                            },
+                            { "data": "buyer_name"},
+                            { "data": "style_no"},
+                            { "data": "invoice_no"},
+                            { 
+                                "data": "invoice_date",
+                                render: function(data, type, row, meta) {
+                                    if (data) {
+                                        const date = new Date(data); // Convert the date string to a Date object
+                                        const day = String(date.getDate()).padStart(2, '0'); // Get day with leading zero
+                                        const month = date.toLocaleString('en', { month: 'short' }); // Get abbreviated month
+                                        const year = String(date.getFullYear()).slice(-2); // Get last two digits of the year
+                                        return `${day}-${month}-${year}`; // Format as DD-MMM-YY
+                                    }
+                                    return ''; // Return an empty string if data is null or undefined
+                                }
+                            },
+                            { 
+                                "data": "invoice_qty",
+                                render: function(data, type, row){
+                                    return new Intl.NumberFormat('en-us').format(data);
+                                } 
+                            },
+                            { 
+                                "data": "cartons",
+                                render: function(data, type, row){
+                                    return new Intl.NumberFormat('en-us').format(data)
+                                } 
+                            },
+                            { 
+                                "data": "fob_amt",
+                                render: function(data) {
+                                    return formatToIndianNumbering(data);
+                                }
+                            },
+                            { "data": "currency_code"},
+                            { 
+                                "data": "inr_amt",
+                                render: function(data) {
+                                    return formatToIndianNumbering(data);
+                                }
+                            },
+                            { "data": "packinglist_no"},
+                            { "data": "remarks"},
+                        ]
+                    })
+                    var tr_thead = ''
+                    tr_thead = `<tr>
+                                    <th>Ship Date</th>
+                                    <th>Buyer</th>
+                                    <th>Style Number</th>
+                                    <th>Invoice Number</th>
+                                    <th>Invoice Date</th>
+                                    <th>Invoice Qty</th>
+                                    <th>Cartons</th>
+                                    <th>FOB Amount</th>
+                                    <th>Currency</th>
+                                    <th>INR Amount</th>
+                                    <th>PackingList No</th>
+                                    <th>Remarks</th>
+                                </tr>
+                                <tr>
+                                    ${'<th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>'.repeat(12)}
+                                </tr>`
+                                $('#example thead').html(tr_thead);
+                }
+            }
+        })
+    }
+
+    $('#form-save-btn').on('click',function(){
+          var buyer = $("#buyer_code").val()
+          var invoice_no = $("#invoice_no").val()
+          var style_no =$("#style_no").val()
+          var invoice_date =$("#invoice_date").val()
+          var invoice_qty =$("#invoice_qty").val()
+          var fob_amt =$("#fob_amt").val()
+          var inr_amt =$("#inr_amt").val()
+          var currency =$("#currency").val()
+
+          if (buyer && invoice_no && style_no && invoice_date && invoice_qty && fob_amt && inr_amt && currency) {
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+    })
+
+</script>
+{% endblock extraJs %}

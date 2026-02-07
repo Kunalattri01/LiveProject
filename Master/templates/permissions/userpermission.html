@@ -1,0 +1,114 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} UserPermission {% endblock Title %}
+{% block pageName %} User_Permission  {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<input type="text" class="hidden" value="0" name="counter" id="counter">
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="emp_code" class="form-labels">Employee Name :</label>
+    <select name="emp_code" id="emp_code" class="form-input select-2">
+    <option value="">---</option>
+    {% for row in employee_data %}
+      <option value="{{row.empcode}}">{{row.empname}} - [{{row.empcode}}]</option>
+    {% endfor %}
+      <!-- Add more options as needed -->
+    </select>
+</div>
+
+<!-- <div class="p-1 w-1/2 md:w-1/6">
+    <label for="module" class="form-labels">Module :</label>
+    <select name="module" id="module" class="form-input select-2">
+    <option value="">---</option>
+      {% for row in module %}
+        <option value="{{row.menucode}}">{{row.menuname}}</option>
+      {% endfor %}
+    </select>
+</div> -->
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="module" class="form-labels">Module :</label>
+    <select name="module" id="module" class="form-input select-2">
+    <option value="">---</option>
+      {% for row in module %}
+        <option value="{{row.parent__menu_code}}">{{row.parent__menu_name}} {% if row.parent__parent__menu_name %} [ {{row.parent__parent__menu_name}} ] {% endif %}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="flex flex-wrap items-end p-1 justify-center">
+  <label for="" class="btn btn-xs btn-info text-white px-6" onclick="getData()">Show</label>
+</div>
+
+{% endblock %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <th>Module</th>
+  <th>Menu Name</th>
+  <th>Rights</th>
+  <th>All</th>
+</tr>
+{% endblock thead %}
+<tr>
+  <th></th>
+  <th></th>
+  <th></th>
+  <th></th>
+  <th></th>
+  <th></th>
+  <th></th>
+</tr>
+
+{% block tbody %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+  function getData(){
+    $.ajax({
+    url : '',
+    data :{
+      "call": "get_data",
+      "userid": $("#emp_code").val(),
+      "module": $("#module").val(),
+    },success: function(response){
+      console.log(response)
+      var tr_row = ''
+      for (let i = 0; i<response.length; i++){
+        var row = response[i]
+        var rights = ''
+        for (let a = 0; a < row['permission'].length; a++){
+          rights += `<div class="p-1 w-1/5">
+                      <input type="text" class="hidden" value='${row['permission'][a]['perm_code']}' name="perm[${i}][${a}]" />
+                      <input type="checkbox" class='checkbox checkbox-xs' value="0"  name="perm_check[${i}][${a}]" ${row['permission'][a]['IsPerm'] ? 'checked' : ''}/> ${row['permission'][a]['perm_name']}
+            </div>`
+            counter = counter +1
+        }
+        tr_row += `<tr>
+                    <td>${row['parent_menuname']}<input type="text" value="${row['parent_menucode']}" name="parent_menucode[${i}]" hidden /></td>
+                    <td>${row['menu_name']}<input type="text" value="${row['menu_code']}" name="menu_code[${i}]" hidden /></td>
+                    <td><div class="flex">${rights}</div></td>
+                    <td><input type="checkbox" class='checkbox checkbox-primary checkbox-xs' /></td>
+                  </tr>` 
+        $('#counter').val(i)
+      }
+      $('tbody').html(tr_row)
+    }
+  })
+  }
+
+  $('#form-save-btn').on('click',function(){
+    var Employee = $("#emp_code").val()
+    var Module = $("#module").val()
+
+    if (Employee && Module){
+      $('input[type="submit"]').trigger('click')
+    }else{
+      alert('Kindly fill data properly.')
+    }
+  })
+
+</script>
+{% endblock extraJs%}

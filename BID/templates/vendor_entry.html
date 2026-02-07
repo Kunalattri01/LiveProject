@@ -1,0 +1,209 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Responsive Bid Form</title>
+    <!-- Tailwind CSS CDN link -->
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    
+</head>
+
+<body class="flex flex-col items-center min-h-screen bg-gray-200 py-4">
+    {% load custom_filters %}
+    <!-- message alerts  -->
+    <div id="message-container" class="fixed top-5 right-5 z-50 w-11/12 max-w-sm">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message px-4 py-2 mb-2 text-white rounded shadow-lg transition-opacity duration-1000 ease-in-out
+                    {% if 'success' in message.tags %} bg-green-500 
+                    {% elif 'warning' in message.tags %} bg-yellow-500 
+                    {% else %} bg-red-500 {% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+    
+    <!-- form content  -->
+    <div class="w-full px-3">
+        <div class="bg-white rounded py-1 px-4 mb-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-md">
+                <div class="flex items-center">
+                    <label class="font-semibold mr-2">Delivery Date:</label>
+                    <span>{{ head_data.0.Expected_Delv_Date|date:'d-M-y' }}</span>
+                </div>
+                <div class="flex items-center">
+                    <label class="font-semibold mr-2">Opening Date:</label>
+                    <span>{{ head_data.0.Entry_On|date:'d-M-y' }}</span>
+                </div>
+                <div class="flex items-center sm:justify-end">
+                    <label class="font-semibold mr-2">Closing Date:</label>
+                    <span>{{ head_data.0.Bid_Sub_Deadline|date:"d-M-y h:i A" }}</span>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row justify-center sm:justify-between items-center pt-4 text-lg font-semibold">
+                <p class="text-green-700">{{ chances_used.0.Chances_Count }} /3 Attempts Used</p>
+                <p class="text-red-600" id="time_count">The bid pricing deadline has passed. </p>
+            </div>
+        </div>
+        
+        <div class="bg-blue-500 font-semibold rounded hover:bg-blue-600 text-white p-1 text-center text-sm">
+            <p>BID Quotation Rate Details</p>
+        </div>
+        
+        <form method="post" autocomplete="off" class="w-full overflow-x-auto">
+            {% csrf_token %}
+            <div class="p-2 bg-white">
+                <input type="text" class="hidden" name="bid_rows" id="bid_rows" value="{{ bid_data|length }}">
+                <input type="text" class="hidden" name="Chances_Count" id="Chances_Count" value="{{ chances_used.0.Chances_Count }}">
+                <div class="overflow-x-auto">
+                    <table class="w-full border border-gray-300 text-xs min-w-[900px]">
+                        <thead class="bg-gray-200 text-gray-700 uppercase">
+                            <tr>
+                                <th class="border border-gray-400 px-2 py-1">Image</th>
+                                <th class="border border-gray-400 px-2 py-1">Item Category</th>
+                                <th class="border border-gray-400 px-2 py-1">Item Sub Category</th>
+                                <th class="border border-gray-400 px-2 py-1">Item</th>
+                                <th class="border border-gray-400 px-2 py-1">Brand</th>
+                                <th class="border border-gray-400 px-2 py-1">Quality</th>
+                                <th class="border border-gray-400 px-2 py-1">Quantity</th>
+                                <th class="border border-gray-400 px-2 py-1">Color</th>
+                                <th class="border border-gray-400 px-2 py-1">Size</th>
+                                <th class="border border-gray-400 px-2 py-1">Rank</th>
+                                <th class="border border-gray-400 px-2 py-1">V. Rate</th>
+                                <th class="border border-gray-400 px-2 py-1">V. Remark</th>
+                                <th class="border border-gray-400 px-2 py-1">Asking Price</th>
+                                <th class="border border-gray-400 px-2 py-1">Vendor Price</th>
+                                <th class="border border-gray-400 px-2 py-1">V. Revised Price</th>
+                                <th class="border border-gray-400 px-2 py-1">Vendor Remark</th>
+                                <th class="border border-gray-400 px-2 py-1">Ishman Remark</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in bid_data %}
+                            <tr class="bg-white even:bg-gray-100 text-gray-700">
+                                <td class="p-1 border">
+                                    {% if row.Image %}
+                                        <a href="/media/BID/Trims/{{ row.Image|slice:'7:' }}" target="_blank" 
+                                                class="text-violet-700 underline font-medium">
+                                                <img src="/media/BID/Trims/{{ row.Image|slice:'7:' }}" alt="Error Occurred" class="w-12 h-12">
+                                        </a>
+                                    {% endif %}
+                                </td>
+                                <td class="p-1 border">{{ row.Cat_Name }}</td>
+                                <td class="p-1 border">
+                                    {% if row.Sub_Cat_Name %}
+                                        {{ row.Sub_Cat_Name }}
+                                    {% endif %}
+                                </td>
+                                <td class="p-1 border">{{ row.Item }}</td>
+                                <td class="p-1 border">{{ row.Brand }}</td>
+                                <td class="p-1 border">{{ row.Quality }}</td>
+                                <td class="p-1 border">{{ row.Qty|indian_format }}</td>
+                                <td class="p-1 border">{{ row.Color }}</td>
+                                <td class="p-1 border">{{ row.Size }}</td>
+                                <td class="p-1 border {% if row.Rank > 0 and row.Rank != 1 %} bg-yellow-400 {% elif row.Rank == 1  %} bg-green-400 {% endif %} ">{{ row.Rank }}</td>
+                                <td class="p-1 border">{{ row.Vendor_Rate|format_number }}</td>
+                                <td class="p-1 border">{% if row.Vendor_Remark %} {{ row.Vendor_Remark }} {% endif %}</td>
+                                <td class="p-1 border">
+                                    {% if row.Quoted_Rate %}
+                                        {{ row.Quoted_Rate|format_number }}
+                                    {% endif %}
+                                </td>
+                                <td class="p-1 border bg-yellow-100">
+                                    <input type="number" min="0" name="vendor_price_{{ forloop.counter }}" 
+                                        class="border border-gray-300 px-2 w-full rounded" placeholder="Rate Without Tax" step="0.01">
+                                </td>
+                                <td class="p-1 border bg-yellow-100">
+                                    <input type="number" min="0" name="revised_price_{{ forloop.counter }}" 
+                                        class="border border-gray-300 px-2 w-full rounded" placeholder="Revised Rate"  step="0.01">
+                                </td>
+                                <td class="p-1 border bg-yellow-100">
+                                    <input type="text" name="row_id_{{ forloop.counter }}" id="row_id_{{ forloop.counter }}" class="hidden" value="{{ row.Row_Id }}">
+                                    <input type="text" name="vendor_remark_{{ forloop.counter }}" 
+                                        class="border border-gray-300 px-2 w-full rounded" placeholder="Remarks">
+                                </td> 
+                                <td class="p-1 border">{{ row.Ishman_Remark }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pt-2 flex flex-col sm:flex-row items-center justify-between space-y-2 sm:space-y-0">
+                    <div class="text-center sm:text-left">
+                        <p class="text-xs sm:text-sm">
+                            # IMPORTANT : Kindly Reload Manually to Check the latest Ranking 
+                            (<span class="text-red-500">
+                                Auto Reload in <span id="reload_countdown">30</span> seconds...
+                            </span>)
+                        </p>
+                    </div>
+                
+                    <button type="submit" class="py-1 px-3 bg-blue-500 hover:bg-blue-600 text-white rounded text-xs sm:text-sm">
+                        Submit
+                    </button>
+                </div>                
+            </div>
+        </form>
+    </div>
+</body>
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const deadlineStr = JSON.parse('{{ deadline|safe }}');  // Get deadline from Django
+        const deadline = new Date(deadlineStr);  
+
+        function updateCountdown() {
+            const now = new Date();
+            const timeDiff = deadline - now;
+
+            if (timeDiff <= 0) {
+                document.getElementById("time_count").innerHTML = "Deadline Reached!";
+                clearInterval(timer);  // Stop timer
+                return;
+            }
+
+            const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((timeDiff % (1000 * 60)) / 1000);
+
+            document.getElementById("time_count").innerHTML = 
+                `${days}day ${hours}hrs ${minutes}min ${seconds}sec`;
+        }
+
+        // Declare timer before calling updateCountdown
+        let timer = setInterval(updateCountdown, 1000);
+        updateCountdown();  // Run immediately
+    });
+
+
+    // Wait for the DOM to load
+    document.addEventListener("DOMContentLoaded", function () {
+        setTimeout(() => {
+            let messages = document.querySelectorAll(".message");
+            messages.forEach((msg) => {
+                msg.classList.add("opacity-0"); // Fade out message
+                setTimeout(() => msg.remove(), 1000); // Remove from DOM after fade-out
+            });
+        }, 3000); // 3-second delay
+    });
+
+
+    let countdown = 30; // Start countdown from 30 seconds
+    let countdownElement = document.getElementById("reload_countdown");
+
+    let timer = setInterval(function() {
+        countdownElement.textContent = countdown; // Update countdown display
+        countdown--;
+
+        if (countdown < 0) {
+            clearInterval(timer); // Stop the timer
+            location.reload(); // Reload the page
+        }
+    }, 1000); // Update every second
+</script>
+</html>

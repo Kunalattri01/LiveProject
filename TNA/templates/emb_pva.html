@@ -1,0 +1,510 @@
+{% extends './base/base-form-table.html' %}
+{% load custom_filters %}
+{% block Title %} Fabric | EMB Plan Vs Actual {% endblock Title %}
+{% block pageName %} EMB Plan Vs Actual {% endblock pageName %}
+
+{% block titleRight %}
+
+<style>
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #93c5fd;
+      display: flex;
+      padding: 0rem 0.75rem 0.25rem 0.25rem; /* top right bottom left */
+      /* align-items: center; Align the items vertically in the middle */
+      height: auto; /* Keep height consistent */
+      overflow-y: auto; /* Prevent vertical overflow */
+    }
+    .dt-orderable-none {
+      padding: 0;
+    }
+    .select2-container--default {
+      /* width: 100%; */
+      max-width: 100%; /* Prevent select2 from expanding too wide */
+    }
+    .select2-container--default .select2-dropdown {
+      z-index: 0; /* Adjust as necessary to be higher than other components */
+    }
+
+    /* Make the Select2 selection look like a regular dropdown */
+    .select2-container--default .select2-selection--single {
+      border: 1px solid #b6b6b6; /* Default border */
+      border-radius: 0.375rem; /* Rounded corners */
+      height: 24px; /* Height similar to default select */
+      width: auto;
+      background-color: white; /* Background color */
+      padding: 0.25rem;
+      display: flex; /* Use flex for alignment */
+      align-items: center; /* Center items vertically */
+      font-family: cursive;
+    }
+
+    /* Make the placeholder and selected text look similar */
+    .select2-container--default
+      .select2-selection--single
+      .select2-selection__rendered {
+      color: #555; /* Text color */
+      line-height: 36px; /* Align text vertically */
+    }
+    .select2-results__option {
+        font-size: small; /* You can adjust the size as needed */
+    }
+    .select2-container {
+        width: 100% !important; /* Ensure it remains within the parent */
+        max-width: 200px !important; /* Set a reasonable max width */
+        min-width: 200px !important;
+    }
+
+    .select2-container--default .select2-selection--single {
+        width: 100% !important;
+        text-overflow: ellipsis;
+        white-space: nowrap; /* Prevent text from wrapping */
+        overflow: hidden;
+    }
+
+    th{
+        font-weight: 500 !important;
+    }
+
+    td{
+        font-family: 'Courier New', Courier, monospace !important;
+        font-weight: 700 !important;
+        padding: 2px 10px !important;
+    }
+
+    input[type="search"]{
+        outline : 2px solid rgb(193, 193, 193);
+    }
+
+    input[type="search"]:focus{
+        outline : 2px solid black;
+    }
+
+    #example_length select {
+        outline: 1px solid gray; /* Add a gray outline */
+        border-radius: 4px; /* Rounded corners */
+        transition: outline-color 0.3s ease; /* Smooth transition for focus state */
+    }
+
+    #example_length select:focus {
+        outline-color: 2px solid gray; /* Change the outline color on focus */
+    }
+
+    .icon-disable{
+        pointer-events: none;
+        opacity: 0.5;
+    }
+</style>
+
+<div class="flex flex-wrap leading-3 space-x-2">
+
+    <input type="text" class="hidden" name="cmt_right" id="cmt_right" value="{{ rights }}">
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <div class="flex items-center space-x-2 w-64">
+        <label for="buyer" class="text-md">Buyer:</label>
+        <select name="buyer" id="buyer" class="select-2 w-full border rounded text-xs sm:text-sm input-xs">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+                <option value="{{ row.apps_buyer_code }}" {% if request.GET.buyer == row.apps_buyer_code %} selected {% endif %}> {{ row.buyer_name }} [{{ row.apps_buyer_code }}] </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+{% block thead %}
+<tr>
+    <th>S No</th>
+    <th>Action</th>
+    <th>Buyer</th>
+    <th>Style</th>
+    <th>Order</th>
+    <th>Fabric Qlty</th>
+    <th>Order Qty</th>
+    <th>Order RCV Date</th>
+    <th>Delivery Date</th>
+    <th>Plan Delivery Date</th>
+    <th>Plan Start Date</th>
+    <th>Plan End Date</th>
+    <th>Required Qty</th>
+    <th>Plan Qty</th>
+    <th>Actual Qty</th>
+    <th>PPC Comment</th>
+    <th>Fabric Comment</th>
+    <th>Merchant Comment</th>
+    <th>Allocate Unit</th>
+</tr>
+
+<tr>
+    {% for row in search_indices %}
+        <th>
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+
+{% block tbody %}
+    {% for row in report_data %}
+        <tr {% if row.Tna_Id %} style="background-color: rgb(185, 248, 185);" {% else %} 
+                style="background-color: #f8f88a;" {% endif %}>
+
+                <td>{{ forloop.counter }}</td>
+                <td> <!--  style="background-color:rgb(238, 210, 215);" -->
+                    {% if not row.Tna_Id %}
+                        <a href="/tna/emb_fabric_tna/?buyer={{ row.BUYER_CODE }}&style={{row.STYLE_NO}}&Order={{row.ORDER_NO}}" target="_blank"
+                            class="inline-flex items-center px-3 py-0.5 text-sm font-semibold text-blue-900 bg-sky-100 rounded hover:bg-sky-200 transition duration-150 ease-in-out shadow-sm border border-gray-300"
+                            title="Add new embroidered fabric TNA">
+                                ➕ Add
+                        </a>
+                    {% endif %}
+                </td>
+                <td>{{ row.Buyer_Name }}</td>
+                <td style="background-color: lightcyan;">
+
+                    <a href="#" onclick="openInNewWindow('/master/print_fabric/?buyer={{ row.BUYER_CODE }}&style={{row.STYLE_NO}}&Order={{row.ORDER_NO}}&is_process=E'); return false;">
+                        <span class="underline">{{ row.STYLE_NO }}</span>
+                    </a>
+                </td>
+                <td>{{ row.ORDER_NO }}</td>
+                <td>{{ row.FAB_QLTY }}</td>
+                <td>{{ row.Order_Qty|format_number }}</td>
+                <td>{{ row.Order_Rcv_Date|date:'d-M-y' }}</td>
+                <td>{{ row.DELIVERY_DATE|date:'d-M-y' }}</td>
+                <td>{{ row.Plan_Delivery_Date|date:'d-M-y' }}</td>
+                <td>{{ row.Plan_Start_Date|date:'d-M-y' }}</td>
+                <td>{{ row.Plan_End_Date|date:'d-M-y' }}</td>
+                <td>{{ row.REQ_QUANTITY|format_number }}</td>
+                <td>{{ row.Plan_Qty|format_number }}</td>
+                <td>{{ row.Actual_Qty|format_number }}</td>
+                <td >
+                    {% if not row.Comment %}
+                        <i class="ppc-icon fa-regular fa-comment cursor-pointer" 
+                            onclick="OpenCommentModal('{{row.BUYER_CODE}}', '{{row.Buyer_Name}}', '{{row.STYLE_NO}}', '{{row.ORDER_NO}}', 'E', 'P')"></i>
+                    {% else %}
+                        <span class="ppc-icon" onclick="OpenCommentModal('{{row.BUYER_CODE}}', '{{row.Buyer_Name}}', '{{row.STYLE_NO}}', '{{row.ORDER_NO}}', 'E', 'P')">
+                            {{ row.Comment }}
+                        </span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if not row.Comment %}
+                        <i class="fabric-icon fa-regular fa-comment cursor-pointer" 
+                            onclick="OpenCommentModal('{{row.BUYER_CODE}}', '{{row.Buyer_Name}}', '{{row.STYLE_NO}}', '{{row.ORDER_NO}}', 'E', 'F')"></i>
+                    {% else %}
+                        <span class="fabric-icon" onclick="OpenCommentModal('{{row.BUYER_CODE}}', '{{row.Buyer_Name}}', '{{row.STYLE_NO}}', '{{row.ORDER_NO}}', 'E', 'F')">
+                            {{row.Comment}}
+                        </span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if not row.Comment %}
+                        <i class="merchant-icon fa-regular fa-comment cursor-pointer" 
+                            onclick="OpenCommentModal('{{row.BUYER_CODE}}', '{{row.Buyer_Name}}', '{{row.STYLE_NO}}', '{{row.ORDER_NO}}', 'E', 'M')"></i>
+                    {% else %}
+                        <span class="merchant-icon" onclick="OpenCommentModal('{{row.BUYER_CODE}}', '{{row.Buyer_Name}}', '{{row.STYLE_NO}}', '{{row.ORDER_NO}}', 'E', 'M')">
+                            {{row.Comment}}
+                        </span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if row.Allocate_Unit %}
+                        {{ row.Allocate_Unit }}
+                    {% endif %}
+                </td>
+        </tr>
+    {% endfor %}
+
+    <tfoot class="bg-gray-200">
+        <tr class="text-right text-sm">
+            <td class="font-bold bg-gray-200">Current Rows Total</td>
+            <td colspan="11" class="bg-gray-200"></td>
+            <td id="REQ_QTY" class="font-bold bg-gray-200 text-red-600">0</td>
+            <td></td>
+            <td id="ACTUAL_QTY" class="font-bold bg-gray-200 text-blue-600">0</td>
+            <td colspan="4" class="bg-gray-200"></td>
+        </tr>
+    </tfoot>
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    // Datatable Initialization with Few Special Codns
+    $(document).ready(function () {
+        
+        var hasData = $('#example tbody tr').length > 0; // Check if table has data
+        let isLargeScreen = window.innerWidth >= 1500;
+
+        // Initialize DataTable with FixedColumns and Buttons
+        var table = $('#example').DataTable({
+            ordering: true, // Enables sorting for all columns
+            scrollX: true, // Enables horizontal scrolling
+            scrollY: hasData ? "400px" : "", // Conditionally set scrollY if there is data
+            // dom: '<"top"lB>rt<"bottom"ip>',
+            dom: '<"top flex justify-between items-center p-2"<"left-section"l><"right-section flex gap-2"B>>rt<"bottom"ip>',
+            buttons: [
+                {
+                    extend: 'excel',
+                    text: 'Excel',
+                    footer: true,  // Includes <tfoot> totals
+                    autoFilter: false, // Optional: Enables filter in Excel
+                    exportOptions: {
+                        columns: ':visible', // Export only visible columns
+                        modifier: {
+                            page: 'all' // Export all data, not just current page
+                        },
+                        format: {
+                            header: function (data, columnIdx) {
+                                // Get only the first header row's cell text (ignores search inputs)
+                                return $('#example thead tr:eq(0) th').eq(columnIdx).text().trim();
+                            }
+                        }
+                    }
+                }
+            ],
+            "lengthMenu": [[15, 25, 50, -1], [15, 25, 50, "All"]],
+            // fixedColumns: isLargeScreen ? { leftColumns: 7 } : false,
+            footerCallback: function(row, data, start, end, display) {
+                var api = this.api();
+
+                function safeParseFloat(val) {
+                    if (typeof val === 'string') {
+                        val = val.replace(/,/g, '');
+                    }
+                    return parseFloat(val) || 0;
+                }
+
+                var filteredREQ_QTY = 0;
+                var filteredACTUAL_QTY = 0;
+                
+                console.log('Filtered rows count:', api.rows({ filter: 'applied' }).count());
+                
+                // Accumulate totals over filtered rows
+                api.rows({ filter: 'applied' }).every(function() {
+                    var rowData = this.data();
+                    filteredREQ_QTY += safeParseFloat(rowData[12]);
+                    filteredACTUAL_QTY += safeParseFloat(rowData[14]);
+                });
+
+                // Update footer totals once after accumulation
+                $('#REQ_QTY').html(filteredREQ_QTY.toLocaleString('en-IN'));
+                $('#ACTUAL_QTY').html(filteredACTUAL_QTY.toLocaleString('en-IN'));
+
+
+
+                var filteredRows = api.rows({ filter: 'applied' }).count();
+                if (filteredRows > 0) {
+                    $('tfoot').show();  // Show the footer if there are filtered rows
+                } else {
+                    $('tfoot').hide();  // Hide the footer if no rows are visible
+                }
+            },
+            initComplete: function () {
+                // Apply the search for each column
+                this.api().columns().every(function () {
+                    var that = this;
+
+                    // Select the search input in the second header row
+                    $('input', this.header()).on('keyup change clear', function () {
+                        if (that.search() !== this.value) {
+                            that.search(this.value).draw();
+                        }
+                    });
+                });
+            },
+            drawCallback: function () {
+                let cmt_rights_str = $('#cmt_right').val();
+
+                // Convert the string into an actual array
+                let cmt_rights_arr = JSON.parse(cmt_rights_str.replace(/'/g, '"')); // Fix single quotes to double quotes for JSON parsing
+
+                // Loop through all rows and apply the logic
+                $('#example tbody .merchant-icon').each(function () {
+                    if (!cmt_rights_arr.includes('Perm0243')) {
+                        $(this).removeClass('cursor-pointer').addClass('icon-disable');
+                    }
+                });
+
+                $('#example tbody .ppc-icon').each(function () {
+                    if (!cmt_rights_arr.includes('Perm0244')) {
+                        $(this).removeClass('cursor-pointer').addClass('icon-disable');
+                    }
+                });
+
+                $('#example tbody .fabric-icon').each(function () {
+                    if (!cmt_rights_arr.includes('Perm0245')) {
+                        $(this).removeClass('cursor-pointer').addClass('icon-disable');
+                    }
+                });
+            },
+        });
+
+        $('#go-btn').click(function () {
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&buyer='+$('#buyer').val()
+        });
+    });
+
+    // ------------------------ [ Open Comments Modal ] -----------------------
+    function OpenCommentModal(BuyerCode, BuyerName, Style, Order, Is_Process, Desg){
+
+        document.getElementById('modal').classList.remove('hidden');
+
+        $('#buyer_name').val(BuyerName)
+        $('#buyer_code').val(BuyerCode)
+        $('#style').val(Style)
+        $('#order').val(Order)
+        $('#comment_dept').val(Desg)
+        $('#process_type').val(Is_Process)
+
+        // Fetch the saved comments for this combination of BuyerCode, Style, Order, and Process
+        $.ajax({
+            url: '', // Django view URL that returns comments
+            data: {
+                'call': 'get_comments',
+                'buyer_code': BuyerCode,
+                'style': Style,
+                'order': Order,
+                'process_type': Is_Process // Or you can use 'process_type' from the form if you need this value
+            },
+            success: function(response) {
+
+                // Assuming 'response' contains the list of comments
+                var comments = response.comments; // Extract the comments from the response
+                var commentsTableBody = $('#commentsTableBody'); // Get the tbody element
+
+                commentsTableBody.empty(); // Clear existing rows
+
+                if (response.length === 0) {
+                    commentsTableBody.append('<tr><td colspan="5" class="text-center text-sm text-gray-500">No comments available.</td></tr>');
+                } else {
+                    // Loop through each comment and append to the table
+                    response.forEach(function(comment) {
+                        commentsTableBody.append(`
+                            <tr class="border-b">
+                                <td class="px-4 py-1 text-sm text-gray-700 border-r whitespace-nowrap">
+                                    ${comment.Entry_Date}
+                                </td>
+                                <td class="px-4 py-1 text-sm text-gray-700 border-r">${comment.Comment}</td>
+                                <td class="px-4 py-1 text-sm text-gray-700 border-r">${comment.EmpName}</td>
+                            </tr>
+                        `);
+                    });
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log('Error fetching comments:', error);
+            }
+        });
+    }
+    
+    // Close modal on button click
+    document.getElementById('closeModal').addEventListener('click', function() {
+        document.getElementById('modal').classList.add('hidden');
+    });
+
+    // ------------------------ [ Save Comments ] -----------------------
+    $('#SaveCmt').on('click',function(){
+
+        let Comment = $("#comment").val()
+
+        if ( Comment && Comment.length > 0 ){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Please fill the comment before saving.')
+        }
+    })
+
+    // Open The Plan Vs Actual Window
+    function openInNewWindow(url) {
+        window.open(url, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+    }
+
+</script>
+{% endblock extraJs %}
+
+
+{% block extraHtml %}
+<!-- Modal Structure -->
+<div id="modal" class="fixed inset-0 z-50 hidden bg-gray-500 bg-opacity-75 flex items-center justify-center">
+    <div class="bg-white p-5 rounded-lg shadow-lg w-2/6 max-w-full">
+        <h2 class="text-xl font-semibold text-gray-800 mb-3">Add a Comment</h2>
+        
+        <!-- Modal Content (form) -->
+        <form action="#" method="POST">
+            <!-- Buyer Selection -->
+            <div class="mb-2 grid grid-cols-1 sm:grid-cols-2 gap-4 hidden">
+                <div>
+                    <label for="buyer_name" class="block text-gray-700 font-medium">Buyer</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="buyer_name" id="buyer_name">
+                    <input type="text" class="hidden mt-1 w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="buyer_code" id="buyer_code">
+                </div>
+                <div>
+                    <label for="style" class="block text-gray-700 font-medium">Style No</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="style" id="style">
+                </div>
+            </div>
+
+            <!-- Order and Process Type Selection -->
+            <div class="mb-2 grid grid-cols-1 sm:grid-cols-2 gap-4 hidden">
+                <!-- Order Selection -->
+                <div>
+                    <label for="order" class="block text-gray-700 font-medium">Order No</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="order" id="order">
+                </div>
+
+                <!-- Process Type Selection -->
+                <div>
+                    <label for="process_type" class="block text-gray-700 font-medium">Process Type</label>
+                    <input type="text" class="mt-1 block w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="process_type" id="process_type">
+                    <input type="text" class="mt-1 hidden w-full px-2 py-1 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500" name="comment_dept" id="comment_dept">
+                </div>
+            </div>
+
+            <!-- Table to Display Existing Comments -->
+            <div class="mb-4 overflow-x-auto max-h-60">
+                <table class="min-w-full table-auto">
+                    <thead class="bg-gray-100 border-b">
+                        <tr>
+                            <th class="px-4 py-1 text-left text-sm text-gray-600">Date</th>
+                            <th class="px-4 py-1 text-left text-sm text-gray-600">Comment</th>
+                            <th class="px-4 py-1 text-left text-sm text-gray-600">Comment By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="commentsTableBody" class="overflow-x-scroll">
+                        <!-- showing the commments using the function  -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Comment TextArea -->
+            <div class="mb-4">
+                <label for="comment" class="block text-gray-700 font-medium">Comment</label>
+                <textarea id="comment" name="comment" rows="4" class="mt-2 block w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="Enter your comment here..."></textarea>
+            </div>
+
+            <!-- Modal Action Buttons -->
+            <div class="flex justify-between">
+                <label id="closeModal" class="bg-gray-500 text-white px-4 py-1 rounded hover:bg-gray-600 cursor-pointer">Cancel</label>
+                <label id="SaveCmt" class="bg-blue-500 text-white px-4 py-1 rounded hover:bg-blue-600">Save Comment</label>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock extraHtml %}

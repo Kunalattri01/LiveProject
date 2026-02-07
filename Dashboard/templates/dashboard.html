@@ -1,0 +1,146 @@
+{% extends './base/base-form-table.html' %}
+{% load custom_filters %}
+{% block Title %} Home | Dashboard {% endblock Title %}
+
+{% block extraHtml %}
+<div class="marque-container flex w-full bg-blue-400 overflow-hidden py-1">
+    <!-- Static message -->
+    <div class="static-message flex-shrink-0 px-4 text-white text-lg font-bold">
+        Ishman Family Wishes A Very Happy Birthday to,
+    </div>
+
+    <!-- Personalized message with marquee effect -->
+    <div class="personalized-message flex-grow overflow-hidden relative">
+        <div class="marquee-wrapper absolute w-full whitespace-nowrap animate-marquee text-lg">
+            {% if data %}
+                {% for row in data %}
+                    <span class="marquee-item inline-block mr-8">
+                        <span class="text-white font-bold">{{ row.name }}!</span>
+                        <span class="text-yellow-500 font-bold">{{ row.DEPT }}</span>
+                        <span class="font-bold">{{ row.DESIGNATION }}</span>
+                    </span>
+                {% endfor %}
+            {% else %}
+                <span class="text-white">No birthdays today!</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-lg px-3 pb-3 xl:w-[340px] md:w-[320px] w-3/4">
+    <!-- Calendar Ring Top Pins -->
+    <div class="relative flex justify-between px-5">
+        <!-- Left ring -->
+        <div class="relative">
+          <div class="w-5 h-5 bg-black rounded-full border-4 border-gray-300 z-10"></div>
+          <div class="absolute top-[5px] left-[50%] -translate-x-1/2 w-1.5 h-6 bg-gray-300 rounded-b-md z-0"></div>
+        </div>
+      
+        <!-- Right ring -->
+        <div class="relative">
+          <div class="w-5 h-5 bg-black rounded-full border-4 border-gray-300 z-10"></div>
+          <div class="absolute top-[5px] left-[50%] -translate-x-1/2 w-1.5 h-6 bg-gray-300 rounded-b-md z-0"></div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="flex justify-between items-center text-white bg-orange-600 px-4 py-2 rounded-t-lg">
+
+        <!-- Left arrow (Previous Month) -->
+        <a href="?month={{ prev_month }}&year={{ prev_year }}" class="text-white p-1 hover:bg-gray-300 rounded-lg">
+          <svg class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M12.707 14.707a1 1 0 01-1.414 0L6.586 10l4.707-4.707a1 1 0 011.414 1.414L9.414 10l3.293 3.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+          </svg>
+        </a>
+
+        <h2 class="text-lg font-bold">{{ month_name }} - {{ year }}</h2>
+        
+        <!-- Right arrow (Next Month) -->
+        <a href="?month={{ next_month }}&year={{ next_year }}" class="text-white p-1 hover:bg-gray-300 rounded-lg">
+          <svg class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M7.293 5.293a1 1 0 011.414 0L13.414 10l-4.707 4.707a1 1 0 01-1.414-1.414L10.586 10 7.293 6.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+          </svg>
+        </a>
+    </div>
+
+    <!-- Weekday Headers -->
+    <div class="grid grid-cols-7 text-center text-sm font-semibold text-white bg-teal-600 rounded-b-lg">
+      <div class="py-2">Mon</div>
+      <div class="py-2">Tue</div>
+      <div class="py-2">Wed</div>
+      <div class="py-2">Thu</div>
+      <div class="py-2">Fri</div>
+      <div class="py-2">Sat</div>
+      <div class="py-2">Sun</div>
+    </div>
+    <!-- Days -->
+    <div class="grid grid-cols-7 gap-1 text-center text-black mt-1 text-sm">
+        {% for day in calendar_data %}
+
+            <a href="{{base_url}}management/meeting_calendar/?month={{ day.date.month }}&year={{ day.date.year }}" target="_blank">
+                <div class="relative p-1 sm:p-2 rounded-lg border border-gray-300
+                    {% if not day.Meeting_Count %} hover:bg-gray-100 {% endif %}
+                    {% if day.date == current_date %}bg-yellow-300 text-black {% endif %}
+                    {% if day.day_name == 'Sunday' and day.is_current_month %} text-red-500 font-bold hover:text-red-600 {% endif %}
+                    {% if day.Meeting_Count %} bg-teal-500 text-white rounded-md hover:bg-teal-600 {% endif %}
+                    {% if not day.is_current_month %} hover:bg-gray-200 text-gray-400 {% endif %}">
+                    
+                    <!-- Day number and count -->
+
+                        {{ day.date.day }}
+
+                    {% if request.session.empname in day.Participants %}
+                        <span class="absolute top-0.5 right-0.5 w-3 h-3 bg-blue-600 text-white text-xs flex items-center justify-center rounded-full font-semibold shadow-md">
+                            1
+                        </span>
+                    {% endif %}
+
+                    {% if day.Meeting_Count %}
+                        <span class="absolute top-0.5 left-0.5 w-3 h-3 bg-red-600 text-white text-xs flex items-center justify-center rounded-full font-semibold shadow-md">
+                            {{ day.Meeting_Count }}
+                        </span>
+                    {% endif %}
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+    <div class="flex items-center gap-4 mt-4 px-4">
+        <!-- You are in the meeting -->
+        <div class="flex items-center gap-2">
+            <span class="w-3 h-3 bg-blue-600 rounded-full inline-block shadow-md"></span>
+            <span class="text-sm text-gray-700">You are in the meeting</span>
+        </div>
+        
+        <!-- That day has meetings -->
+        <div class="flex items-center gap-2">
+            <span class="w-3 h-3 bg-red-600 rounded-full inline-block shadow-md"></span>
+            <span class="text-sm text-gray-700">Meeting scheduled on this day</span>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes marquee {
+        from {
+            transform: translateX(100%);
+        }
+        to {
+            transform: translateX(-100%);
+        }
+    }
+
+    .animate-marquee {
+        animation: marquee 20s linear infinite;
+    }
+</style>
+
+<script>
+    window.addEventListener('DOMContentLoaded', function () {
+        if (window.location.search) {
+            // Remove query parameters
+            const cleanUrl = window.location.origin + window.location.pathname;
+            window.history.replaceState({}, document.title, cleanUrl);
+        }
+    });
+</script>
+{% endblock extraHtml %}

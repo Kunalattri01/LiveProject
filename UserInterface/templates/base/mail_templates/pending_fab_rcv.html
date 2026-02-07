@@ -1,0 +1,88 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Fabric Receiving Summary</title>
+    <style>
+        table { 
+                width: 100%; 
+                border-collapse: collapse;
+            }
+        th, td { 
+                border: 1px solid #333;
+                padding: 3px;
+                text-align: center;
+            }
+        th { 
+                background-color: #f2f2f2;
+            }
+    </style>
+</head>
+<body>
+    <h3>{{title}} - {{ today }}</h3>
+
+    {% for buyer_code, items in buyers.items %}
+        <h4>{{ items.0.each_buyer_name }} {{ items.0.Process }} | {{ recipient }} </h4>
+        <table>
+            <thead>
+                <tr>
+                    {% for row in thead %}
+                        <th>{{row}}</th>
+                        
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        {% for key, value in item.items %}
+                            {% if key != "each_buyer_name" and key != "Buyer_Code" and key != "Process" %}
+                                <td>
+                                    {# Conditional formatting for "Till_Date" first #}
+                                    {% if key == "Till_Date" %}
+                                        <span {% if item.Till_Date == today %} style="color: green" {% else %} style="color: red" {% endif %}>
+                                            {{ value|date:"d-M-y" }}
+                                        </span>
+
+                                    {# Check if value is a date #}
+                                    {% elif value|stringformat:"s" == value|stringformat:"s"|date:"d-M-y" %}
+                                        {{ value|date:"d-M-y" }}
+
+                                    {# Format numbers #}
+                                    {% elif value|floatformat %}
+                                        {{ value|format_number|default:0 }}
+
+                                    {# Fallback plain display #}
+                                    {% else %}
+                                        {{ value }}
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+
+
+
+                {% comment %}
+                    {% for item in items %}
+                        <tr>
+                            <td>{{ item.IS_PROCESS }}</td>
+                            <td>{{ item.STYLE_NO }}</td>
+                            <td>{{ item.ORDER_NO }}</td>
+                            <td>{{ item.ITEM_CODE }}</td>
+                            <td {% if item.Till_Date == today %} style="color: green" {% else %} style="color: red" {% endif %}>{{ item.Till_Date }}</td>
+                            <td>{{ item.PLAN_QTY|format_number|default:0 }}</td>
+                            <td>{{ item.RCV_QTY|format_number|default:0 }}</td>
+                            <td>{{ item.Bal_Qty|format_number|default:0 }}</td>
+                        </tr>
+                    {% endfor %}
+                {% endcomment %}
+            </tbody>
+        </table>
+    {% endfor %}
+
+    <p>This is an automated mail. Please do not reply.</p>
+</body>
+</html>

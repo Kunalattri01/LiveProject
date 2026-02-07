@@ -1,0 +1,459 @@
+{% extends './base/base-form-table-new.html' %}
+{% block Title %} Fabric | Bulk Allocation {% endblock Title %}
+{% block pageName %} Bulk Allocation {% endblock pageName %}
+
+{% block bodyContent %}
+<style>
+    .field-sizing-content {
+        field-sizing: content;
+    }
+</style>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-gray-700 mx-2 w-full">
+    <input type="text" id="row_count" name="row_count" class="hidden">
+
+    <!-- Row 1 -->
+    <div class="flex border-b border-gray-700 py-0.5">
+        <span class="font-bold w-1/3 bg-sky-200 text-sm px-1">PO Type :</span>
+        <!-- <input type="text" id="ppm_code" name="ppm_code" placeholder="PPM Code here..." class="border border-gray-600 py-0.5 px-1 text-sm w-full" value="" readonly=""> -->
+        <select name="po_type" id="po_type" class="form-input select-2" onchange="fetch_vendor()" required>
+            <option value="">Select an option</option>
+            <!-- <option value="G">Bulk Raw</option> -->
+            <!-- <option value="G">RAW PO</option> -->
+            <option value="BULK_G">BULK RAW PO</option>
+            <option value="BULK_P">BULK PROCESS PO</option>
+            <!-- <option value="P">PROCESS PO</option> -->
+        </select>
+    </div>
+
+    <div class="flex border-b border-gray-700 py-0.5">
+        <span class="font-bold w-1/3 bg-sky-200 text-sm px-1">Vendor Name :</span>
+        <select name="vendor_code" id="vendor_code" class="form-input select-2" onchange="fetch_Po()" required>
+            <option value="">Select an option</option>
+        </select>
+    </div>
+
+    <div class="flex border-b border-gray-700 py-0.5">
+        <span class="font-bold w-1/3 bg-sky-200 text-sm px-1">PO No :</span>
+        <!-- <input type="date" id="file_handover_date" name="file_handover_date" class="border border-gray-600 py-0.5 px-1 text-sm w-full" value="" readonly=""> -->
+        <select name="po_no" id="po_no" class="form-input select-2" onchange="fetch_item()" required>
+            <option value="">Select an option</option>
+        </select>
+    </div>
+
+    <!-- Row 2 -->
+    <div class="flex border-b border-gray-700 py-0.5">
+        <span class="font-bold w-1/3 bg-sky-200 text-sm px-1">Item Code :</span>
+        <div class="w-80">
+            <select name="item_code" id="item_code" class="form-input select-2" onchange="fetch_rcv_qty()" required>
+                <option value="">Select an option</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="flex border-b border-gray-700 py-0.5">
+        <span class="font-bold w-1/3 bg-sky-200 text-sm px-1">PO Date :</span>
+        <input type="date" id="po_date" name="po_date" placeholder="Net Rcv Qty..." class="border border-gray-600 py-0.5 px-1 text-sm w-full" value="" readonly="">
+    </div>
+
+    <div class="flex border-b border-gray-700 py-0.5">
+        <span class="font-bold w-1/3 bg-sky-200 text-sm px-1">PO Qty :</span>
+        <input type="text" id="po_qty" name="po_qty" placeholder="Net Rcv Qty..." class="border border-gray-600 py-0.5 px-1 text-sm w-full" value="" readonly="">
+    </div>
+
+    <div class="flex border-b border-gray-700 py-0.5">
+        <span class="font-bold w-1/3 bg-sky-200 text-sm px-1">Net Rcv Qty :</span>
+        <input type="text" id="rcv_qty" name="rcv_qty" placeholder="Net Rcv Qty..." class="border border-gray-600 py-0.5 px-1 text-sm w-full" value="" readonly="">
+    </div>
+
+    <div class="flex border-b border-gray-700 py-0.5">
+        <span class="font-bold w-1/3 bg-sky-200 text-sm px-1">Total Allocated :</span>
+        <input type="text" id="total_allocated" name="total_allocated" placeholder="Net Rcv Qty..." class="border border-gray-600 py-0.5 px-1 text-sm w-full" value="" readonly="">
+    </div>
+
+    <!-- Row 3 -->
+    <div class="flex border-b border-gray-700 py-0.5">
+        <span class="font-bold w-1/3 bg-sky-200 text-sm px-1">Bal Qty :</span>
+        <input type="text" id="bal_qty" name="bal_qty" placeholder="Bal Qty..." class="border border-gray-600 py-0.5 px-1 text-sm w-full" value="" readonly="">
+    </div>
+
+    <div class="p-1">
+        <label class="bg-blue-500 text-white px-3 py-0.5 rounded-md cursor-pointer hover:bg-blue-600" onclick="table_dtls()"> Show </label>
+    </div>
+
+</div>
+{% endblock bodyContent %}
+
+
+{% block extraJs %}
+<script>
+
+    // --------------------- [ fetch Vendor's Dropdown ] ---------------------
+    const fetch_vendor = () => {
+        let po_type = $('#po_type').val()
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_vendor',
+                'po_type': po_type
+            }, success: (response) => {
+
+                dropdown_options = response.dropdown_vendor
+
+                let dropdown = $('#vendor_code')
+                dropdown.empty()
+                dropdown.append('<option> Select an option </option>')
+
+                if (dropdown_options && dropdown_options.length > 0) {
+                    dropdown_options.forEach(element => {
+                        dropdown.append(`<option value='${element['VENDOR_CODE']}'> ${element['VENDOR_NAME']} </option> `)
+                    });
+                }
+
+            }, error: (xhr, data, error) => {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+
+    // --------------------- [ fetch Vendor's PO Details ] ---------------------
+    const fetch_Po = () => {
+        let vendor_code = $('#vendor_code').val()
+        let po_type = $('#po_type').val()
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_po',
+                'vendor_code': vendor_code,
+                'po_type': po_type,
+            }, success: (response) => {
+
+                dropdown_options = response.dropdown_po
+
+                let dropdown = $('#po_no')
+                dropdown.empty()
+                dropdown.append('<option> Select an option </option>')
+
+                if (dropdown_options && dropdown_options.length > 0) {
+                    dropdown_options.forEach(element => {
+                        dropdown.append(`<option value='${element['PO_NO']}'> ${element['PO_NO']} </option> `)
+                    });
+                }
+
+            }, error: (xhr, data, error) => {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+
+    // --------------------- [ fetch Items of a Selected Po ] ---------------------
+    const fetch_item = () => {
+        let vendor_code = $('#vendor_code').val()
+        let po_no = $('#po_no').val()
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_po_item',
+                'po_no': po_no
+            }, success: (response) => {
+
+                dropdown_options = response.dropdown_item
+
+                let dropdown = $('#item_code')
+                dropdown.empty()
+                dropdown.append('<option> Select an option </option>')
+
+                if (dropdown_options && dropdown_options.length > 0) {
+                    dropdown_options.forEach(element => {
+                        dropdown.append(`<option value='${element['ITEM_CODE']}'> ${element['ITEM_CODE']} </option> `)
+                    });
+                }
+
+                $('#po_date').val(dropdown_options[0].PO_DATE)
+
+            }, error: (xhr, data, error) => {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+    
+    // --------------------- [ fetch Items of a Selected Po ] ---------------------
+    const fetch_rcv_qty = () => {
+        let po_type = $('#po_type').val()
+        let po_no = $('#po_no').val()
+        let item_code = $('#item_code').val()
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_Rcv_qty',
+                'po_type': po_type,
+                'po_no': po_no,
+                'item_code': item_code,
+            }, success: (response) => {
+                console.log(response)
+                
+                const po_qty = response.po_qty
+                
+                $('#po_qty').val(po_qty[0].PO_QTY)
+                $('#rcv_qty').val(response.final_qty)
+                $('#total_allocated').val(response.allocate_qty)
+                $('#bal_qty').val(response.bal_qty)
+
+                if (response.bal_qty < 1) {
+                    alert('Their is no balance Quantity for the Selected PO_No & Item to Allocate')
+                }
+
+            }, error: (xhr, data, error) => {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+
+
+    // --------------------- [ to show table ] -----------------------------
+    const table_dtls = () => {
+        let item_code = $('#item_code').val();
+        let po_no = $('#po_no').val();
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'table_data',
+                'item_code': item_code,
+                'po_no': po_no,
+            },
+            success: (response) => {
+                console.log('response:', response);
+
+                let Grid_data = response.grid_data
+
+                let tr_thead = `
+                    <tr>
+                        <th>S NO</th>
+                        <th>ITEM CODE</th>
+                        <th>BUYER</th>
+                        <th>STYLE NO</th>
+                        <th>ORDER NO</th>
+                        <th>REQ QTY</th>
+                        <th>Last allocated</th>
+                        <th>Bal to allocate</th>
+                        <th>ALLOCATED QTY</th>
+                    </tr>
+                    <tr>
+                        ${'<th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>'.repeat(9)}
+                    </tr>`;
+
+                let tr_row = '';
+
+                $('#row_count').val(Grid_data.length)
+
+                for (let i = 0; i < Grid_data.length; i++) {
+                    const row = Grid_data[i];
+
+                    tr_row += `
+                        <tr class="group hover:bg-gray-200">
+                            <td>${i + 1}</td>
+                            <td class="break-all whitespace-normal">
+                                ${row.ITEM_CODE || ''}
+                            </td>
+                            <td>
+                                <input type="text" name="buyer_code_${i}" id="buyer_code_${i}" class='hidden' value="${row.BUYER_CODE || ''}" readonly>
+                                ${row.BUYER_NAME || ''}
+                            </td>
+                            <td>
+                                <input type="text" name="style_no_${i}" id="style_no_${i}" class='w-full bg-transparent outline-none px-1' value="${row.STYLE_NO || ''}" readonly>
+                            </td>
+                            <td>
+                                <input type="text" name="order_no_${i}" id="order_no_${i}" class='w-full bg-transparent outline-none px-1' value="${row.ORDER_NO || ''}" readonly>
+                            </td>
+                            <td class="bg-pink-100 group-hover:bg-pink-200 transition-colors">
+                                <input type="text" name="req_qty_${i}" id="req_qty_${i}" class='w-full bg-transparent outline-none px-1 font-semibold' value="${row.REQ_QUANTITY || ''}" readonly>
+                            </td>
+                            <td class="bg-yellow-100 group-hover:bg-yellow-200 transition-colors">
+                                <input type="number" name="last_allocate_${i}" id="last_allocate_${i}"
+                                    class='w-full bg-transparent outline-none px-1 font-semibold' value="${row.ALLOCATE_QTY}" readonly>
+                            </td>
+                            <td class="bg-green-100 group-hover:bg-green-200 transition-colors">
+                                <input type="number" name="bal_allocate_${i}" id="bal_allocate_${i}"
+                                    class='w-full bg-transparent outline-none px-1 font-semibold' value="${row.BALANCE_ALLOCATE}" readonly>
+                            </td>
+                            <td>
+                                <input type="number" name="allocate_qty_${i}" id="allocate_qty_${i}" min='0' oninput="limit_allocate(${i})"
+                                    class='w-full border border-black rounded px-2' step="0.01" placeholder="Allocation Qty here...">
+                            </td>
+                        </tr>`;
+                }
+                let bal_qty_val = $('#bal_qty').val();
+                tr_row += `<tr class="!bg-gray-300 sticky bottom-0">
+                                <td colspan="5"></td>
+                                <td colspan="2" class="font-bold text-sm text-right !px-3">Balance to be allocate : </td>
+                                <td class="font-bold !px-2">
+                                    ${bal_qty_val} ( Curr. Bal : <input type="number" name="remain_allocate" id="remain_allocate" placeholder="Allocation Sum here..."
+                                            class='bg-transparent outline-none px-1 field-sizing-content' value="0" readonly>)
+                                </td>
+                                <td>
+                                    <input type="number" name="allocate_sum" id="allocate_sum" placeholder="Allocation Sum here..."
+                                            class='w-full border border-black rounded px-2' readonly>
+                                </td>
+                            </tr>`
+
+                $('#example thead').html(tr_thead);
+                $('#example tbody').html(tr_row);
+
+                enableColumnSearch('example');
+            },
+            error: (xhr, data, error) => {
+                console.error('Unable to fetch data:', error);
+            }
+        });
+    };
+
+
+    // ----------------------- [ Max allocation limit ] ------------------------------
+    let has_error = false; // global scope
+
+    function limit_allocate(index) {
+        let rowCount = parseInt($('#row_count').val()) || 0;
+        let bal_qty = parseFloat($('#bal_qty').val()) || 0;
+
+        let current_allocate_sum = 0;
+        has_error = false; // reset before validation
+
+        for (let i = 0; i < rowCount; i++) {
+            let input = $(`#allocate_qty_${i}`);
+            let allocate_val = parseFloat(input.val()) || 0;
+            let bal_allocate = parseFloat($(`#bal_allocate_${i}`).val()) || 0;
+
+            // Check if this style-wise allocation exceeds allowed
+            if (allocate_val > bal_allocate) {
+                input.addClass('outline outline-red-300');
+                has_error = true;
+                alert(`Allocation at row ${i + 1} exceeds the allowed quantity (${bal_allocate})`);
+            } else {
+                input.removeClass('outline outline-red-300');
+            }
+
+            current_allocate_sum += allocate_val;
+        }
+
+        // Update total allocated qty
+        $('#allocate_sum').val(current_allocate_sum.toFixed(2));
+
+        $('#remain_allocate').val(bal_qty - current_allocate_sum)
+
+        // Check if total allocation exceeds total balance
+        if (current_allocate_sum > bal_qty) {
+            $('#allocate_sum').addClass('text-red-500 font-bold');
+            has_error = true; // also set error here
+            alert(`Total allocated quantity (${current_allocate_sum}) exceeds the balance quantity (${bal_qty})`);
+        } else {
+            $('#allocate_sum').removeClass('text-red-500 font-bold');
+        }
+    }
+
+
+
+    // ----------------------- [  ] -------------------------------
+    $('#form-save-btn').on('click', function () {
+        var po_no = $("#po_no").val();
+        var item_code = $("#item_code").val();
+        var po_date = $("#po_date").val();
+
+        // IMPORTANT: make sure to run allocation check before checking has_error
+        limit_allocate(); // you may want to call this before saving
+
+        if (po_no && item_code && po_date && !has_error) {
+            $('input[type="submit"]').trigger('click');
+        } 
+        // else {
+        //     alert('Kindly fill all input fields properly or fix allocation errors.');
+        // }
+    });
+
+
+
+
+    // ------------------------ [ helper functions to enable column search ] -----------------------
+    document.addEventListener('DOMContentLoaded', function () {
+      enableColumnSearch('example')
+      document.getElementById('inner_table_div').classList.remove('max-h-[62vh]')
+      document.getElementById('inner_table_div').classList.add('max-h-[68vh]')
+    })
+
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        let cell = cells[i];
+                        let cellText = '';
+
+                        if (cell.querySelector('input')) {
+                            cellText = cell.querySelector('input').value.toLowerCase();
+                        } else {
+                            cellText = (cell.textContent || '').toLowerCase();
+                        }
+
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+
+    // ----------------- [ Tab To Horizontal Switch ] --------------------------
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Tab") {
+            const activeElement = document.activeElement;
+
+            // Match inputs like allocate_qty_0, allocate_qty_1, etc.
+            if (activeElement && activeElement.name && activeElement.name.startsWith("allocate_qty_")) {
+                event.preventDefault(); // prevent default tabbing
+
+                // Extract the index from name (e.g., allocate_qty_3 => 3)
+                const match = activeElement.name.match(/allocate_qty_(\d+)/);
+
+                if (match) {
+                    const currentIndex = parseInt(match[1]);
+                    const nextIndex = currentIndex + 1;
+
+                    const nextInput = document.querySelector(`input[name="allocate_qty_${nextIndex}"]`);
+
+                    if (nextInput) {
+                        nextInput.focus();
+                    }
+                }
+            }
+        }
+    });
+
+</script>
+{% endblock extraJs %}

@@ -1,0 +1,451 @@
+{% extends './base/base-form-table.html' %}
+{% load custom_filters %}
+{% block Title %} Fabric | Style Wise Fabric Status {% endblock Title %}
+{% block pageName %} Style Wise Fabric Status {% endblock pageName %}
+
+{% block titleRight %}
+
+<style>
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #93c5fd;
+      display: flex;
+      padding: 0rem 0.75rem 0.25rem 0.25rem; /* top right bottom left */
+      /* align-items: center; Align the items vertically in the middle */
+      height: auto; /* Keep height consistent */
+      overflow-y: auto; /* Prevent vertical overflow */
+    }
+    .dt-orderable-none {
+      padding: 0;
+    }
+    .select2-container--default {
+      /* width: 100%; */
+      max-width: 100%; /* Prevent select2 from expanding too wide */
+    }
+    .select2-container--default .select2-dropdown {
+      z-index: 0; /* Adjust as necessary to be higher than other components */
+    }
+
+    /* Make the Select2 selection look like a regular dropdown */
+    .select2-container--default .select2-selection--single {
+      border: 1px solid #b6b6b6; /* Default border */
+      border-radius: 0.375rem; /* Rounded corners */
+      height: 24px; /* Height similar to default select */
+      width: auto;
+      background-color: white; /* Background color */
+      padding: 0.25rem;
+      display: flex; /* Use flex for alignment */
+      align-items: center; /* Center items vertically */
+      font-family: cursive;
+    }
+
+    /* Make the placeholder and selected text look similar */
+    .select2-container--default
+      .select2-selection--single
+      .select2-selection__rendered {
+      color: #555; /* Text color */
+      line-height: 36px; /* Align text vertically */
+    }
+    .select2-results__option {
+        font-size: small; /* You can adjust the size as needed */
+    }
+    .select2-container {
+        width: 100% !important; /* Ensure it remains within the parent */
+        max-width: 200px !important; /* Set a reasonable max width */
+        min-width: 200px !important;
+    }
+
+    .select2-container--default .select2-selection--single {
+        width: 100% !important;
+        text-overflow: ellipsis;
+        white-space: nowrap; /* Prevent text from wrapping */
+        overflow: hidden;
+    }
+
+    th{
+        font-weight: 500 !important;
+    }
+    td{
+        font-family: 'Courier New', Courier, monospace !important;
+        font-weight: 700 !important;
+        padding: 2px 10px !important;
+    }
+
+
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+    <div class="p-1 sm:w-auto w-full">
+        <input type="checkbox" name="shipped_status" id="shipped_status" {% if request.GET.shipped_status == 'S' %} checked {% endif %}>
+        <label for="shipped_status" class="font-semibold"> Is Shipped :</label>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date" class="font-semibold">From Order Date :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered"
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}"
+            required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date" class="font-semibold">To Order Date :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered"
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}"
+            required>
+    </div>
+    
+    <div class="p-1 sm:w-auto w-3/4 flex gap-x-2">
+        <label for="buyer_code" class="font-semibold">Buyer: </label>
+        <select name="buyer_code" id="buyer_code" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4 select-2">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+                <option value="{{ row.BUYER_CODE }}" {% if request.GET.buyer_code == row.BUYER_CODE %} selected {% endif %}>{{ row.BUYER_NAME }} [ {{row.BUYER_CODE}} ]</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-3/4 flex">
+        <label for="item_code" class="font-semibold">Fabric Quality : </label>
+        <select name="item_code" id="item_code" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4 select-2">
+            <option value="">Select an option</option>
+            <option value="">Select an option</option>
+            {% for row in dropdown_ItemCode %}
+            <option value="{{ row.ITEM_SUBGROUP }}" {% if request.GET.item_code == row.ITEM_SUBGROUP %} selected {% endif %}>
+                {{row.ITEM_SUBGROUP }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+
+{% block thead %}
+<tr class="!font-bold">
+    <th>S NO.</th>
+    <th>Merchant</th>
+    <th>Style No</th>
+    <th>Order No</th>
+    <th>APPS ENTRY DATE</th>
+    <th>Fabric Group</th>
+    <th>Item Code</th>
+    <th>Order Color</th>
+    <th>Average</th>
+    <th>Cutt_excess</th>
+    <th>No of Pcs</th>
+    <th>Req QTY (mtr)</th>
+    <th>PO QTY (mtr)</th>
+    <th>RCV QTY (mtr)</th>
+    <th>PROD ISSUE QTY (mtr)</th>
+    <th>RCV %</th>
+    <th>Balance Issue Qty (mtr)</th>
+    <th>ITEM PO NO</th>
+    <th>ALL PO NO</th>
+    <th>Style Remarks</th>
+</tr>
+<tr class="p-0">
+    {% for i in search_indices %}
+    <th>
+        <input type="text" placeholder="Search"
+            class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+    </th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in report_data %}
+<tr class="hover:!bg-yellow-300">
+    <td>{{forloop.counter}}</td>
+    <td>{{row.MERCHANT}}</td>
+    <td>{{row.STYLE_NO}}</td>
+    <td>{{row.ORDER_NO}}</td>
+    <td>{{row.SAVE_DATE|date:'d-M-y'}}</td>
+    <td>{{row.FAB_GROUP}}</td>
+    <td>{{row.ITEM_CODE}}</td>
+    <td>{{row.ORDER_COLOR}}</td>
+    <td data-export="{{ row.AVERAGE }}" >{{row.AVERAGE|floatformat:2 }}</td>
+    <td>{{row.CUT_EXCESS }}</td>
+    <td data-export="{{ row.NO_OF_PCS }}" >{{row.NO_OF_PCS|indian_format|default:0}}</td>
+    <td data-export="{{ row.REQ_QTY }}" >{{row.REQ_QTY|format_number}}</td>
+    <td data-export="{{ row.PO_QTY }}" >{{row.PO_QTY|format_number}}</td>
+    <td data-export="{{ row.RECEIVE_QTY }}" >{{row.RECEIVE_QTY|format_number}}</td>
+    <td data-export="{{ row.PROD_ISSUE_QTY }}"  class="underline text-green-700 font-semibold cursor-pointer" onclick="prod_issue_Dtl('{{row.ORDER_NO}}', '{{row.ITEM_CODE}}')">{{row.PROD_ISSUE_QTY|format_number}}</td>
+    <td data-export="{{ row.Rcv_Perc }}" >{{row.Rcv_Perc|format_number}} %</td>
+    <td data-export="{{ row.Balance_Qty }}" >{{row.Balance_Qty|format_number}}</td>
+    <td>
+        {% if row.PO_NO %}
+            {{ row.PO_NO }}
+        {% else %}
+
+        {% endif %}    
+    </td>
+    <td>
+        {% if row.ALL_PO_NO %}
+            {{ row.ALL_PO_NO }}
+        {% else %}
+
+        {% endif %}    
+    </td>
+    <td>
+        {% if row.REMARKS1 %}
+            {{row.REMARKS1}}
+        {% else %}
+
+        {% endif %}
+    </td>
+</tr>
+{% endfor %}
+<tfoot class="bg-gray-200">
+    <tr class="text-right text-sm">
+        <td colspan="8" class="font-bold">Current Rows Total</td>
+        <td id="PieceCount">0</td>
+        <td id="REQ_QTY" class="font-bold text-red-600">0</td>
+        <td id="PO_QTY" class="font-bold text-blue-600">0</td>
+        <td id="RCV_QTY" class="font-bold text-green-600">0</td>
+        <td id="ISSSUE_QTY" class="font-bold text-yellow-600">0</td>
+        <td id="PROD_ISSUE" class="font-bold text-yellow-600">0</td>
+        <td colspan="6"></td>
+    </tr>
+</tfoot>
+{% endblock tbody %}
+
+
+{% block extraJs %}
+<script>
+
+    function prod_issue_Dtl (order_no, item_code) {
+        $.ajax({
+            url: '',
+            data : {
+                'call' : 'get_issue',
+                'order_no' : order_no,
+                'item_code' : item_code,
+            }, success : function(response) {
+                console.log('response : ', response)
+
+                document.getElementById('drp_report_mdl').classList.remove('hidden');
+                let tr_row = ''
+                if(response && response.length > 0) {
+                    response.forEach((element, idx) => {
+                        tr_row += `<tr>
+                                        <td class="border border-black">${idx + 1}</td>
+                                        <td class="border border-black">${element.ISSUE_DATE}</td>
+                                        <td class="border border-black">${element.FAB_ISSUE_NO}</td>
+                                        <td class="border border-black">${element.VENDOR_NAME}</td>
+                                        <td class="border border-black">${element.ISSUE_QTY}</td>
+                                    </tr>`
+                    });
+
+                } else {
+                    tr_row += `<tr class="text-center">
+                                    <td colspan="5">No Record</td>
+                                </tr>`
+                }
+                    $('#drp_tbody').html(tr_row)
+
+
+            }, error : function (xhr, data, error) { 
+                console.log('alert unable to fetch the data : ', error)
+             }
+        })
+    }
+
+    function CloseReportModal() {
+        // Hide the modal
+        document.getElementById('drp_report_mdl').classList.add('hidden');
+    }
+
+
+    // function to send the the selected option into url 
+    $(document).ready(function () {
+        $('#go-btn').click(function () {
+            const from_date = $('#from_date').val();
+            const to_date = $('#to_date').val();
+            const buyer_code = $('#buyer_code').val();
+            const item_code = $('#item_code').val();
+            const shipped_status = $('#shipped_status').prop('checked') ? 'S' : 'I';
+
+            window.location = `?from_date=${from_date}&to_date=${to_date}&buyer_code=${buyer_code}&item_code=${item_code}&shipped_status=${shipped_status}`;
+        });
+    });
+
+
+    // ==================================[ DataTable Initialization ] =====================================
+
+    new DataTable('#example', {
+        ordering: true,  // Enables sorting for all columns
+        scrollX: true, // Enables horizontal scrolling
+        dom: '<"top"lB>rt<"bottom"ip>',
+        scrollY: '405px',
+        // columnDefs: [
+        //     {
+        //         targets: [10, 11, 12, 13], // indexes of NO_OF_PCS, REQ_QTY, etc.
+        //         render: function (data, type, row, meta) {
+        //             const td = $('td', row[meta.row]);
+        //             const exportVal = td.eq(meta.col).attr('data-export');
+        //             if (type === 'export') {
+        //                 return exportVal || data;
+        //             }
+        //             return data;
+        //         }
+        //     }
+        // ],
+        buttons: [
+            {
+                extend: 'excel',
+                text: 'Excel',
+                footer: true,
+                autoFilter: false,
+                exportOptions: {
+                    columns: ':visible',
+                    modifier: {
+                        page: 'all'
+                    },
+                    format: {
+                        header: function (data, columnIdx) {
+                            return $('#example thead tr:eq(0) th').eq(columnIdx).text().trim();
+                        },
+                        body: function (data, row, column, node) {
+                            // Use data-export value if available, otherwise use the visible cell text
+                            const exportVal = $(node).data('export');
+                            if (exportVal !== undefined && exportVal !== null && exportVal !== '') {
+                                // Ensure it's exported as a number (with 2 decimal places)
+                                const num = parseFloat(exportVal.toString().replace(/,/g, ''));
+                                return isNaN(num) ? '0.00' : num.toFixed(2);
+                            }
+
+                            // Fallback to raw text if no data-export
+                            return data;
+                        }
+                    }
+                }
+            }
+        ],
+        lengthMenu: [15, 25, 100, { label: "All", value: -1 }],
+        footerCallback: function(row, data, start, end, display) {
+            var api = this.api();
+
+            // Initialize totals for displayed and filtered data
+            var displayedPieceCount = 0;
+            var displayedREQ_QTY = 0;
+            var displayedPO_QTY = 0;
+            var displayedRCV_QTY = 0;
+            var displayedISSSUE_QTY = 0;
+            var displayedPROD_ISSUE = 0;
+
+            var filteredPieceCount = 0;
+            var filteredREQ_QTY = 0;
+            var filteredPO_QTY = 0;
+            var filteredRCV_QTY = 0;
+            var filteredISSSUE_QTY = 0;
+            var filteredPROD_ISSUE = 0;
+
+            // Calculate totals for currently displayed rows (pagination-based)
+            api.rows({ page: 'current' }).every(function() {
+                var rowData = this.data();
+                displayedPieceCount += parseFloat(rowData[8].replace(/,/g, '')) || 0;  // Example column index for PieceCount
+                displayedREQ_QTY += parseFloat(rowData[9].replace(/,/g, '')) || 0;    // Example column index for REQ_QTY
+                displayedPO_QTY += parseFloat(rowData[10].replace(/,/g, '')) || 0;     // Example column index for PO_QTY
+                displayedRCV_QTY += parseFloat(rowData[11].replace(/,/g, '')) || 0;    // Example column index for RCV_QTY
+                displayedISSSUE_QTY += parseFloat(rowData[12].replace(/,/g, '')) || 0; // Example column index for ISSSUE_QTY
+                displayedPROD_ISSUE += parseFloat(rowData[13].replace(/,/g, '')) || 0; // Example column index for ISSSUE_QTY
+            });
+
+            // Calculate totals for filtered rows
+            api.rows({ filter: 'applied' }).every(function() {
+                var rowData = this.data();
+                filteredPieceCount += parseFloat(rowData[8].replace(/,/g, '')) || 0;
+                filteredREQ_QTY += parseFloat(rowData[9].replace(/,/g, '')) || 0;
+                filteredPO_QTY += parseFloat(rowData[10].replace(/,/g, '')) || 0;
+                filteredRCV_QTY += parseFloat(rowData[11].replace(/,/g, '')) || 0;
+                filteredISSSUE_QTY += parseFloat(rowData[12].replace(/,/g, '')) || 0;
+                filteredPROD_ISSUE += parseFloat(rowData[12].replace(/,/g, '')) || 0;
+            });
+
+            // Update footer cells with formatted totals for displayed rows
+            $('#PieceCount').html(displayedPieceCount.toLocaleString('en-IN'));
+            $('#REQ_QTY').html(displayedREQ_QTY.toLocaleString('en-IN'));
+            $('#PO_QTY').html(displayedPO_QTY.toLocaleString('en-IN'));
+            $('#RCV_QTY').html(displayedRCV_QTY.toLocaleString('en-IN'));
+            $('#ISSSUE_QTY').html(displayedISSSUE_QTY.toLocaleString('en-IN'));
+            $('#PROD_ISSUE').html(displayedPROD_ISSUE.toLocaleString('en-IN'));
+
+            // Update footer cells with formatted totals for filtered rows (optional, if you want separate display)
+            // $('#PieceCount').html(filteredPieceCount.toLocaleString('en-IN'));
+            // $('#REQ_QTY').html(filteredREQ_QTY.toLocaleString('en-IN'));
+            // $('#PO_QTY').html(filteredPO_QTY.toLocaleString('en-IN'));
+            // $('#RCV_QTY').html(filteredRCV_QTY.toLocaleString('en-IN'));
+            // $('#ISSSUE_QTY').html(filteredISSSUE_QTY.toLocaleString('en-IN'));
+
+            // Show or hide the footer based on filtered data
+            var filteredRows = api.rows({ filter: 'applied' }).count();
+            if (filteredRows > 0) {
+                $('tfoot').show();  // Show the footer if there are filtered rows
+            } else {
+                $('tfoot').hide();  // Hide the footer if no rows are visible
+            }
+        },
+
+        initComplete: function() {
+            // Apply the search for each column
+            this.api().columns().every(function() {
+                var that = this;
+
+                // Select the search input in the second header row
+                $('input', this.header()).on('keyup change clear', function() {
+                    if (that.search() !== this.value) {
+                        that
+                            .search(this.value)
+                            .draw();
+                    }
+                });
+            });
+        }
+    });
+
+</script>
+{% endblock extraJs %}
+
+{% block extraHtml %}
+
+    <!-- Modal Background -->
+  <div id="drp_report_mdl" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+      <!-- Modal Container -->
+      <div class="bg-white rounded-lg shadow-lg w-1/2 p-3">
+          <!-- Modal Header -->
+          <div class="flex justify-between items-center border-b pb-2">
+              <h2 class="text-lg font-semibold">Production Issue Detail</h2>
+              <label onclick="CloseReportModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                  ✖
+              </label>
+          </div>
+
+          <!-- Modal Body with Scrollable Table -->
+          <div class="mt-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+              <table class="w-full border-collapse border border-black">
+                  <!-- Sticky Header -->
+                  <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10 text-sm">
+                      <tr>
+                          <th class="border border-black px-3 py-0.5">#</th>
+                          <th class="border border-black px-3 py-0.5">ISSUE DATE</th>
+                          <th class="border border-black px-3 py-0.5">ISSUE NO</th>
+                          <th class="border border-black px-3 py-0.5">UNIT</th>
+                          <th class="border border-black px-3 py-0.5">ISSUE QTY</th>
+                      </tr>
+                  </thead>
+                  <tbody id="drp_tbody" class="text-gray-700 min-h-[50px]">
+                      <!-- Dynamic Comments will be inserted here -->
+                  </tbody>
+              </table>
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="mt-2 flex justify-end">
+              <label onclick="CloseReportModal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                  Close
+              </label>
+          </div>
+      </div>
+  </div>
+{% endblock extraHtml %}

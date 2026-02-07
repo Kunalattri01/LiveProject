@@ -1,0 +1,131 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Master | BID Item {% endblock Title %}
+{% block pageName %} BID Item {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" id="bid_item_id" name="bid_item_id" class="form-input hidden" value="{{ selected_data.0.Item_Code }}">
+<input type="text" id="saved_sub_category" name="saved_sub_category" class="form-input hidden" value="{{ selected_data.0.Item_SubCategory }}">
+
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="bid_item" class="form-labels">Bid Item <span class="text-red-700">*</span> : </label>
+    <input type="text" id="bid_item" name="bid_item" class="form-input" placeholder="Bid Item here..." value="{{ selected_data.0.Item_Name }}"  required>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="category_code" class="form-labels">Category :</label>
+    <select name="category_code" id="category_code" class="form-input select-2" onchange="subcategories()" required>
+      <option value="">Select an option</option>
+      {% for row in categories %}
+        <option value="{{ row.Cat_Code }}" {% if row.Cat_Code == selected_data.0.Item_Category %} selected {% endif %} >{{ row.Cat_Name }}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="sub_category" class="form-labels">Sub Category :</label>
+    <select name="sub_category" id="sub_category" class="form-input select-2" required>
+      <option value="">Select an option</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.0.Active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.0.Active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+    <th>Item Code</th>
+    <th>Item Name</th>
+    <th>Item Category</th>
+    <th>Item Sub Category </th>
+    <th>Active</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ..."></th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in data %}
+<tr class="hover {% if request.GET.item_code == row.Item_Code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td><a href="/master/bid_item/?item_code={{ row.Item_Code }}" class="link link-primary">{{ row.Item_Code }}</a></td>
+    <td>{{ row.Item_Name }}</td>
+    <td>{{ row.Cat_Name }}</td>
+    <td>{{ row.Sub_Cat_Name }}</td>
+    <td>{{ row.Active }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    function subcategories(){
+        let selectedCategory = $('#category_code').val()
+        let savedSubCategory = $('#saved_sub_category').val(); // Get saved value
+
+        if(selectedCategory){
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_subCategories',
+                    'Category': selectedCategory,
+
+                },success: function(response){
+                    console.log('response',response)
+
+                    let sub_categoryDropdown = $('#sub_category')
+                    sub_categoryDropdown.empty()
+                    sub_categoryDropdown.append('<option value = ""> Select an Option </option>')
+
+                    if(response.length > 0){
+                        response.forEach(function(item) {
+                            let selected = (item.Sub_Cat_Code == savedSubCategory) ? 'selected' : ''; // Auto-select logic
+                            sub_categoryDropdown.append(`<option value="${item.Sub_Cat_Code}" ${selected}>${item.Sub_Cat_Name}</option>`);
+                        });
+                    }
+
+                },error: function(xhr,data,error){
+                    console.log('alert unable to get data : ',error)
+                }
+            })
+        }
+    }
+
+    $(window).ready(function(){
+        let bid_item_id = $('#bid_item_id').val()
+
+        console.log('bid_item_id',bid_item_id)
+
+        if(bid_item_id){
+            setTimeout(function(){
+                subcategories()
+            },500)
+        }
+    })
+
+    $('#form-save-btn').on('click',function(){
+
+        var bid_item = $("#bid_item").val();
+        var category = $("#category_code").val();
+        var sub_category =$("#sub_category").val();
+        var active =$("#active").val();
+
+        if (bid_item && category && sub_category && active){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+</script>
+{% endblock extraJs %}
+

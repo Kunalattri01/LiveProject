@@ -1,0 +1,74 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Master | Category {% endblock Title %}
+{% block pageName %} BID Category {% endblock pageName %}
+
+{% block bodyContent %}
+
+<input type="text" id="category_id" name="category_id" class="form-input hidden" value="{{ selected_data.0.Cat_Code }}">
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="bid_type" class="form-labels">BID Type :</label>
+    <select name="bid_type" id="bid_type" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      {% for row in dropdown_bidtype %}
+        <option value="{{ row.Id }}" {% if request.GET.bid_type == row.Id|stringformat:'s'  %} selected {% endif %}>{{ row.Bid_Type }}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="category_name" class="form-labels">Category <span class="text-red-700">*</span> : </label>
+    <input type="text" id="category_name" name="category_name" class="form-input" placeholder="Category here..." value="{{ selected_data.0.Cat_Name }}"  required>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.0.Active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.0.Active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+    <th>Category Code</th>
+    <th>Bid Type</th>
+    <th>Category Name</th>
+    <th>Active</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ..."></th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in data %}
+<tr class="hover {% if request.GET.category_id == row.Cat_Code|stringformat:'s'  %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td><a href="/master/bid_category/?category_id={{ row.Cat_Code }}&bid_type={{ row.Bid_Type_Code }}" class="link link-primary">{{ row.Cat_Code }}</a></td>
+    <td>{{ row.BID_Type }}</td>
+    <td>{{ row.Cat_Name }}</td>
+    <td>{{ row.Active }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+
+        var category_name = $("#category_name").val();
+        var active = $("#active").val();
+        var bid_type = $("#bid_type").val();
+
+        if (category_name && active && bid_type){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+</script>
+{% endblock extraJs %}

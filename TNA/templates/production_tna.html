@@ -1,0 +1,1311 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> TNA | Production TNA</title>
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <!-- <script src="https://cdn.tailwindcss.com"></script> -->
+    <!-- <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"> -->
+    <style>
+      #Page_buttons, #tableDiv{
+        display: none;
+      }
+
+      .select-field {
+        width: 150px; /* Set a fixed width for all select fields */
+      }
+
+      .sidebar-text {
+        font-size: 12px; /* Increase font size for sidebar text */
+      }     
+
+      @media print {
+        
+          /* Hide browser title */
+          title {
+              display: none;
+          }
+            }
+    </style>
+</head>
+<body class="">
+  {% include './base/base-form-table.html' %}
+    <div> <!--  min-h-screen flex -->
+        <div class="flex-1 px-2 text-xs">
+
+          <div class="flex border-b border-gray-400 py-0.5 px-1 items-center pb-1">
+            <span class="font-bold mr-3" style="font-size: 10px;">Unit:</span>
+            <select id="unit" name="unit" onchange="unitName()" class="border border-gray-400 p-0.5 text-xs w-20">
+                <option value="">Select</option>
+                {% for row in unitName %}
+                  <option value="{{ row.PLANNING_UNIT }}" {% if request.GET.unit == row.PLANNING_UNIT %} selected {% endif %}>{{ row.UNIT_NAME }}</option>
+                {% endfor %}
+            </select>
+          </div>
+          
+          <form method="POST" id="send_data">
+            {% csrf_token %}
+            <div class="overflow-x-auto">
+
+                <input type="text" id="is_update" name="is_update" class="hidden">
+                <textarea type="text" id="process_seq_json" name="process_seq_json" class="hidden"></textarea>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border border-gray-400 text-xs">
+                    <!-- Row 1 -->
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                        <span class="font-bold w-1/3" style="font-size: 10px;">Buyer Name:</span>
+                        <select id="buyer" name="buyer" onchange="fetchOptions()" class="border border-gray-400 p-0.5 text-xs w-full">
+                            <option value="">Select an option</option>
+                            {% for row in dropdown_buyers %}
+                              <option value="{{ row.BUYER_NAME }}" {% if request.GET.buyer == row.BUYER_NAME %}selected {% endif %}>{{row.BUYER_NAME}}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                        <span class="font-bold w-1/3" style="font-size: 10px;">Style No:</span>
+                        <select id="style_no" name="style_no" onchange="fetchOptions()" class="border border-gray-400 text-xs z-10 w-full select-2">
+                            <option value="">Select an option</option>
+                            {% for row in dropdown_styleNo %}
+                            <option value="{{ row.STYLE_NO }}" {% if request.GET.style_no == row.STYLE_NO %} selected {% endif %}>
+                              {{ row.STYLE_NO }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                        <span class="font-bold w-1/3" style="font-size: 10px;">Order No:</span>
+                        <select id="order_no" name="order_no" onchange="fetchOptions();InputData();" class="border border-gray-400 z-10 text-xs w-full select-2">
+                            <option value="">Select an option</option>
+                            {% for row in dropdown_OrderNo %}
+                            <option value="{{ row.ORDER_NO }}" {% if request.GET.order_no == row.ORDER_NO %} selected {% endif %}>
+                              {{ row.ORDER_NO }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Row 2 -->
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                        <span class="font-bold w-1/3" style="font-size: 10px;">Order Date:</span>
+                        <input type="date" id="order_date" name="order_date" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" readonly>
+                    </div>
+
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                        <span class="font-bold w-1/3" style="font-size: 10px;">Order Qty:</span>
+                        <input type="number" id="order_qty" name="order_qty" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" readonly>
+                    </div> 
+
+                    <div class="flex border-b border-gray-400 py-0.5 px-1">
+                        <span class="font-bold w-1/3" style="font-size: 10px;">Del Date:</span>
+                        <input type="date" id="delivery_date" name="delivery_date" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" readonly>
+                    </div>
+
+                    <!-- Row 3 -->
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                      <span class="font-bold w-1/3" style="font-size: 10px;">Order EX%:</span>
+                      <input type="number" id="extra_percentage" name="extra_percentage" step="0.01" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" readonly>
+                    </div>
+
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                      <span class="font-bold w-1/3" style="font-size: 10px;">Order EX Qty:</span>
+                      <input type="number" id="extra_qty" name="extra_qty" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" readonly>
+                    </div>
+
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                      <span class="font-bold w-1/3" style="font-size: 10px;">File Handover Date:</span>
+                      <input type="date" id="handover_date" name="handover_date" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" value="" readonly>
+                    </div>
+
+                    <!-- Row 4 -->
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                        <span class="font-bold w-1/3" style="font-size: 10px;">Fabric TNA:</span>
+                        <input type="date" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" value="" readonly>
+                    </div>
+
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                        <span class="font-bold w-1/3" style="font-size: 10px;">Vendor Group:</span>
+                        <select id="vendor_group" name="vendor_group" class="border border-gray-400 p-0.5 text-xs w-full">
+                            <option value="INH-WORK" selected>INH-WORK</option>
+                            <option value="OH-WORK">OH-WORK</option>
+                        </select>
+                    </div>
+
+                    <div class="flex border-b border-gray-400 py-0.5 px-1">
+                        <span class="font-bold w-1/3" style="font-size: 10px;">Vendor:</span>
+                        <input type="text" id="vendor" name="vendor" step="0.01" class="hidden border border-gray-400 py-0.5 px-0.5 text-xs w-full" value="" readonly>
+                        <input type="text" id="vendor_shown" name="vendor_shown" step="0.01" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" value="" readonly>
+                    </div>
+
+                    <!-- Row 5 -->
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                      <span class="font-bold w-1/3" style="font-size: 10px;">Unit Name:</span>
+                      <input type="text" id="unit_shown" name="unit_shown" step="0.01" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" value="" readonly>
+                      <input type="text" id="unit_name" name="unit_name" step="0.01" class="hidden border border-gray-400 py-0.5 px-0.5 text-xs w-full" value="" readonly>
+                    </div>
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                      <span class="font-bold w-1/3" style="font-size: 10px;">MAX Plan Qty:</span>
+                      <input type="number" id="max_plan_qty" name="max_plan_qty" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" value="" readonly>
+                    </div>
+                    <div class="flex border-b border-r border-gray-400 py-0.5 px-1">
+                      <span class="font-bold w-1/3" style="font-size: 10px;">Plan Qty:</span>
+                      <input type="number" id="plan_qty" name="plan_qty" class="border border-gray-400 py-0.5 px-0.5 text-xs w-full" value="" readonly>
+                    </div>
+                </div>
+            </div>
+          
+            <div class="bg-white py-3 rounded-lg shadow-lg w-full">
+              <!-- Container for "Process:" with the smaller font size, on the same line as the selects -->
+              <div class="flex items-center justify-between">
+                <div class="flex">
+                  <h1 class="text-xs font-bold mr-2 hidden" id="process">Process:</h1>
+            
+                  <!-- Add + button at the start of the row -->
+                  <button id="add-button" type="button" class="bg-blue-500 text-white px-2 py-0.5 rounded hover:bg-blue-600 mr-2 hidden" >
+                    +
+                  </button>
+
+                  {% for row in processName %}
+                    <select id="select-{{ row.Seq_No }}" class="select-field mr-2 px-2 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 hidden disabled:opacity-100 disabled:cursor-not-allowed disabled:appearance-none">
+                      <option value="">Select an option</option>
+                      {% for item in processName %}
+                        <option value="{{ item.Process_Type_Name }}-{{ forloop.parentloop.counter }}"> {{ item.Process_Type_Name|capfirst }} (PCS) </option>
+                      {% endfor %}
+                    </select>
+                  {% endfor %}
+              
+                  <!-- Remove - button on the right of the last visible select -->
+                  <button id="remove-button" type="button" class="bg-red-500 text-white px-2 py-0.5 rounded hover:bg-red-600 ml-2 hidden">
+                    -
+                  </button>
+                </div>
+              <div>
+                <!-- <button id="show-button" type="button" class="bg-blue-500 text-white font-bold px-2 py-0.5 rounded disabled:bg-gray-300 disabled:text-gray-500 mr-2" disabled>
+                  Show
+                </button> -->
+              <button id="print-btn" type="button" class="bg-purple-500 text-white font-bold px-2 py-0.5 rounded  disabled:bg-gray-300 disabled:text-gray-500 mr-2" onclick="printPage()" disabled>
+                Print
+              </button>
+              {% if 'W' in base_rights %}
+                <button type="submit" id="save-btn" class="bg-green-600 text-white font-bold px-2 py-0.5 rounded disabled:bg-gray-300 disabled:text-gray-500 mr-2" disabled>
+                  Save
+                </button>
+              {% endif %}
+              </div>
+              </div>
+            </div>
+           
+            <!-- Inline Styles for Consistent Widths -->
+            <div class="printable-section overflow-x-auto">
+                <div class="max-h-[65vh] overflow-y-auto">
+                  <table class="w-full border-collapse border border-gray-400 text-xs" id="process-table">
+                    <!-- Main Header -->
+                    <thead class="bg-gray-200 sticky top-0 z-10">
+                      <tr>
+                        <th rowspan="2" class="border border-gray-400 px-1 py-0.5 text-center plan-day hidden">Day</th>
+                        <th rowspan="2" class="border border-gray-400 px-1 py-0.5 text-center plan-date hidden">Date</th>
+                        {% for row in processName %}
+                          <th colspan="2" class="border border-gray-400 px-1 py-0.5 text-center {{ row.Process_Type_Name }} hidden">
+                            {{ row.Process_Type_Name | capfirst }}
+                            ( <span id="cumm_{{forloop.counter}}">
+                                0
+                            </span>  )
+                          </th>
+                        {% endfor %}
+                      </tr>
+
+                      <tr>
+                        {% for row in processName %}
+                          <th class="border border-gray-400 px-1 py-0.5 text-center {{ row.Process_Type_Name }} hidden">Plan Qty (Day)</th>
+                          <th class="border border-gray-400 px-1 py-0.5 text-center {{ row.Process_Type_Name }} hidden">Plan Qty (Cum)</th>
+                        {% endfor %}
+                      </tr>
+                    </thead>
+                    
+                    <tbody></tbody> 
+                  </table>
+                </div>
+            </div>
+          </form> 
+        </div>
+    </div>
+    
+  <script>
+
+    const base_rights = "{{ base_rights }}";
+    const hasEditRights = base_rights.includes('M')
+    // const isUpdateMode = $('#is_update').val() ? true : false
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const url = new URL(window.location.href);
+      const params = new URLSearchParams(url.search);
+
+      const unit = params.get('unit');
+
+      if (unit) {
+        unitName()
+      }
+    });
+
+    // ---------- [ Print the data ] ---------------------
+    function printPage() {
+
+      var tableContents = document.getElementById('process-table').outerHTML;
+      const styleNo = document.querySelector("#style_no") ? document.querySelector("#style_no").value : "N/A";
+      const orderNo = document.querySelector("#order_no") ? document.querySelector("#order_no").value : "N/A";
+      const buyer = document.querySelector("#buyer") ? document.querySelector("#buyer").value : "N/A";
+
+      // Create a hidden iframe
+      var iframe = document.createElement('iframe');
+      iframe.style.position = 'absolute';
+      iframe.style.width = '0px';
+      iframe.style.height = '0px';
+      iframe.style.border = 'none';
+      document.body.appendChild(iframe);
+
+      // Write the table content into the iframe
+      var iframeDoc = iframe.contentWindow.document;
+      iframeDoc.open();
+
+      // Inject Tailwind CSS and table content into the iframe
+      iframeDoc.write(`
+          <html>
+              <head>
+                <title></title>
+                  <style>
+                    /* Basic table styling */
+                    #process-table {
+                      width: 100%;
+                      border-collapse: collapse;
+                      border: 1px solid #d1d5db; /* border-gray-400 */
+                      font-size: 0.75rem; /* text-xs */
+                      margin-top: 10px;
+                    }
+                    
+                    /* Header row styling */
+                    #process-table thead {
+                      background-color: #e5e7eb; /* bg-gray-200 */
+                    }
+                    
+                    #process-table th,  #process-table tr, #process-table td  {
+                      border: 1px solid #d1d5db; /* border-gray-400 */
+                      padding: 0.125rem 0.25rem; /* px-1 py-0.5 */
+                      text-align: center;
+                      }
+                      
+                      /* Hidden elements */
+                      #process-table .hidden {
+                      display: none;
+                    }
+                    
+                    /* Cutting column styling */
+                    #process-table .cutting {
+                      background-color: #f3f4f6; /* Slightly different background color for cutting */
+                      }
+
+                    /* Fabrication column styling */
+                    #process-table .fabrication {
+                      background-color: #f9fafb; /* Slightly different background color for fabrication */
+                      }
+                      
+                      /* Finishing column styling */
+                      #process-table .finishing {
+                        background-color: #fefefe; /* Slightly different background color for finishing */
+                    }
+                    
+                    /* Embroidery column styling */
+                    #process-table .embroidery {
+                      background-color: #f7fafc; /* Slightly different background color for embroidery */
+                      }
+
+                    /* Sub-header row styling */
+                    #process-table th[colspan="2"] {
+                      text-align: center;
+                      padding: 0.25rem; /* Added padding for subheader */
+                      }
+                      
+                      #heading {
+                        display: flex;
+                        justify-content: space-between;
+                      }
+
+                      h3 {
+                      text-align: center;
+                      }
+                        </style>
+                        </head>
+                        <body>
+                          <h3>Production TNA</h3>
+                          <div id="heading">
+                            <div><strong>Buyer:</strong> ${buyer}</div>
+                            <div><strong>Style No:</strong> ${styleNo}</div>
+                            <div><strong>Order No:</strong> ${orderNo}</div>
+                          </div>
+                          ${tableContents}
+                  </body>
+          </html>
+      `);
+      iframeDoc.close();
+
+      iframeDoc.querySelectorAll('.hidden').forEach(el => el.remove());
+
+      // Iterate over each row in the table
+      // Iterate over each row in the table
+      iframeDoc.querySelectorAll("#process-table tbody tr").forEach(row => {
+        let hasValidValue = false; // Flag to check if at least one valid input exists
+
+        // Select only number inputs with class 'plan'
+        row.querySelectorAll('input[type="number"].plan').forEach(input => {
+          const value = parseFloat(input.value) || 0; // Convert input value to number (default to 0 if empty)
+          if (value > 0) {
+            hasValidValue = true; // Mark row as valid if an input > 0 is found
+          }
+        });
+
+        // Replace all input fields (regardless of type or class) with their values
+        row.querySelectorAll('input').forEach(input => {
+          const span = document.createElement("span");
+          span.classList.add("input-value");
+          span.textContent = input.value;
+          input.parentNode.replaceChild(span, input);
+        });
+
+        // Remove the row if it has no valid number input with class 'plan'
+        if (!hasValidValue) {
+          row.remove();
+        }
+      });
+
+      // Print the contents of the iframe
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+
+      // Remove the iframe after printing
+      document.body.removeChild(iframe);
+    }
+
+// =============================== [ Show related buyer & reset the table & all input fields ] ============================================
+    function unitName() {
+      var unit = $('#unit').val();
+
+      $.ajax({
+        url: '',
+        data: {
+            'call': 'get_buyer',
+            'unit': unit,
+        },
+        success: function(response) {
+
+            $('#buyer').empty().append('<option value="">Select an option</option>');
+            $('#style_no').empty().append('<option value="">Select an option</option>');
+            $('#order_no').empty().append('<option value="">Select an option</option>');
+            $('th:not(.hidden), td:not(.hidden)').addClass('hidden');
+            $('input:not([type="hidden"])').val('');
+            $('#row_count').val('');
+            $('#process_count').val('');
+            $('#print-btn').prop('disabled', true)
+            $('#save-btn').prop('disabled', true)
+
+            document.getElementById("process").classList.add("hidden");
+            document.getElementById("add-button").classList.add("hidden");
+            document.getElementById("remove-button").classList.add("hidden");
+        
+            $('.select-field:not(.hidden)').addClass('hidden');
+            $('.select-field:disabled').prop('disabled', false); // Enable all disabled .select-field elements
+            $('.select-field option:disabled').prop('disabled', false); // Enable all disabled options within .select-field elements
+        
+            // Set all .select-field elements to 'Select an option' by default
+            $('.select-field').each(function() {
+              $(this).val(''); // Assumes the 'Select an option' option has a value of '' (empty string)
+              $(this).attr('class',
+                'select-field mr-2 px-2 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 hidden disabled:opacity-100 disabled:cursor-not-allowed disabled:appearance-none'
+              );
+            });
+
+            response.forEach(function(item) {
+                $('#buyer').append(
+                    `<option value="${item.BUYER_CODE}">${item.BUYER_NAME}</option>`
+                );
+            });
+
+            const url = new URL(window.location.href);
+            const params = new URLSearchParams(url.search);
+
+            const buyer = params.get('buyer');
+
+            if(buyer) {
+              $('#buyer').val(buyer).trigger('change')
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error("AJAX request failed:", error);
+        }
+      });
+    }
+
+
+// =============================== [ Fetched Dropdown Options ] ====================================
+
+  let previousBuyer = null; // To track the previously selected buyer
+  let processQty = [];
+
+  function fetchOptions() {
+
+      $('#order_date, #delivery_date, #extra_percentage, #order_qty, #extra_qty').val('');
+
+      var unit = $('#unit').val();
+      var SelectedBuyer = $('#buyer').val();
+      var SelectedStyle = $('#style_no').val() || ''; // Get the currently selected style, or default to an empty string
+      var SelectedOrder = $('#order_no').val() || '';
+
+      if (SelectedBuyer !== previousBuyer) {
+        $('#style_no').empty().append('<option value="">Select an option</option>');
+        SelectedStyle = '';
+
+        $('#order_no').empty().append('<option value="">Select an option</option>');
+        SelectedOrder = '';
+      }
+
+      if (SelectedBuyer || SelectedStyle) {
+        $.ajax({
+            url: '', // Your API URL
+            data: {
+                'call': 'get_dropdown',
+                'buyer': SelectedBuyer,
+                'style': SelectedStyle, 
+                'order': SelectedOrder,
+                'unit': unit,
+            },
+            success: function(response) {
+
+              if (response.dropdown_OrderNo && response.ppc_allocate) {
+                  // Destructure the response
+                  const { dropdown_OrderNo = [], ppc_allocate = [], planQty = [], process_qty } = response;
+
+                  // Retain the currently selected value
+                  const currentOrderNo = $('#order_no').val();
+
+                  // Populate Style No Dropdown only if it was reset
+                  if (SelectedBuyer !== previousBuyer) {
+                    dropdown_OrderNo.forEach(function(item) {
+                        $('#style_no').append(
+                            `<option value="${item.STYLE_NO}" ${item.STYLE_NO == SelectedStyle ? 'selected' : ''}>${item.STYLE_NO}</option>`
+                        );
+                    });
+                  }
+
+                  // Update Order No Dropdown
+                  $('#order_no').empty().append('<option value="">Select an option</option>');
+                  dropdown_OrderNo.forEach(function(item) {
+                      if (item.ORDER_NO) {
+                        $('#order_no').append(
+                            `<option value="${item.ORDER_NO}" ${item.ORDER_NO == currentOrderNo ? 'selected' : ''}>${item.ORDER_NO}</option>`
+                        );
+                      }
+                  });
+                  
+                const url = new URL(window.location.href);
+                const params = new URLSearchParams(url.search);
+
+                const order = params.get('order');
+                const val1 = $('#order_no').val()
+
+                if (order && !val1) {
+                  $('#order_no').val(order).trigger('change')
+                }
+
+
+                  if (SelectedOrder) {
+
+                      ppc_allocate.forEach(function(item) {
+                          $('#order_date').val(item[0].ORDER_DATE);
+                          $('#delivery_date').val(item[0].PLAN_DELIVERY_DATE);
+                          $('#handover_date').val(item[0].FILE_HANDOVER_DATE);
+                          $('#unit_name').val(item[0].PLANNING_UNIT);
+                          $('#unit_shown').val(item[0].UNIT_NAME);
+                          $('#vendor').val(item[0].PLANNING_UNIT);
+                          $('#vendor_shown').val(item[0].UNIT_NAME);
+                      });
+
+                      planQty.forEach(function(item) {
+                          $('#max_plan_qty').val(item[0].QTY)
+                          $('#plan_qty').val(item[0].QTY)
+                      });
+
+                      processQty = process_qty;                  
+                  }
+                  
+              } 
+              else if (Array.isArray(response) && response.length > 0) {
+                // If it's a list of style numbers (for selectedBuyer only)
+                response.forEach(function(item) {
+                    $('#style_no').append(
+                        `<option value="${item.STYLE_NO}">${item.STYLE_NO}</option>`
+                    );
+                });
+
+                const url = new URL(window.location.href);
+                const params = new URLSearchParams(url.search);
+
+                const style = params.get('style');
+                const val = $('#style_no').val()
+
+                if (style && !val) {
+                  $('#style_no').val(style).trigger('change')
+                }
+
+
+              }
+
+              // Update the previous buyer tracker
+              previousBuyer = SelectedBuyer;
+          },
+            error: function(xhr, status, error) {
+                console.error("AJAX request failed:", error);
+            }
+        });
+      }
+  }
+
+
+// ========================================== [ Fetch the InputField Record ] =================================
+  function InputData(){
+    $.ajax({
+        url: '',
+        data: {
+            'call': 'get_inputData',
+            'orderNo': $('#order_no').val(),
+            'buyerName': $('#buyer').val(),
+            'StyleNo': $('#style_no').val()
+        },
+        success: function(result){
+
+            response = result.InputData
+            Is_Saved = result.is_saved
+
+            if (Is_Saved && Is_Saved.length > 0 ) {
+              $('#is_update').val('Updating')
+            }else {
+              $('#is_update').val('')
+            }
+
+            if(response && response.length > 0){
+                var data = response[0]
+                // $('#order_date').val(data.ORDER_DATE.split("T")[0])
+                $('#order_qty').val(data.ORDER_QUANTITY)
+                // $('#delivery_date').val(data.DELIVERY_DATE.split("T")[0])
+                $('#extra_percentage').val(parseFloat(data.EXCESS_PER).toFixed(2))
+                $('#extra_qty').val(data.ADJUSTED_QTY)
+                
+                showTables()
+
+                // $('#row_count').val('');
+                // $('#process_count').val('');
+
+                // changed from here KUNAL
+                $('.select-field').each(function(index) {
+                    $(this)
+                        .removeClass()
+                        .addClass('select-field mr-2 px-2 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 hidden disabled:opacity-100 disabled:cursor-not-allowed disabled:appearance-none')  // restore base classes
+                        .prop('disabled', false)
+                        .val('');
+
+                    // Enable all options inside the dropdown
+                    $(this).find('option').prop('disabled', false);
+                });
+
+                // Show only the first dropdown
+                $('.select-field').first().removeClass('hidden');
+
+                // Hide all plan-day, plan-date, and process-specific columns
+                [...document.getElementsByClassName("plan-day"),
+                ...document.getElementsByClassName("plan-date")]
+                .forEach(ele => ele.classList.add("hidden"));
+
+                processData.forEach(process => {
+                    document.querySelectorAll(`.${process.Process_Type_Name}`).forEach(ele => {
+                        ele.classList.add("hidden");
+                    });
+                });
+
+                // Reset selects[] and processLen
+                selects = [];
+                processLen = 0;
+
+                // Disable Save/Print buttons
+                $('#print-btn').prop('disabled', true);
+                $('#save-btn').prop('disabled', true);
+
+              }
+        },error: function(xhr, status, error){
+            console.error("AJAX request failed:", error);
+        }
+    })
+  } 
+
+
+  const processData = JSON.parse('{{ processData|safe|escapejs }}' || '[]') || [];
+
+function showTables() {
+    const handoverDateInput = document.getElementById("handover_date");
+    const deliveryDateInput = document.getElementById("delivery_date");
+    const tbody = document.getElementById("process-table").querySelector("tbody");
+    const selectFields = document.querySelectorAll('.select-field');
+
+    // Embed holiday data into a JavaScript variable
+    const holidays = JSON.parse('{{ holiday|safe|escapejs }}');
+
+    const isUpdateMode = $('#is_update').val() ? true : false
+
+    console.log('isUpdateMode : ', isUpdateMode)
+
+    // Convert holiday dates to a Set for faster lookup
+    const holidayDates = new Set(holidays.map(holiday => holiday.Holiday_Date));
+
+    function formatDate(date) {
+    const day = String(date.getDate()).padStart(2, '0');  // Ensure 2-digit day
+    const month = String(date.getMonth() + 1).padStart(2, '0');  // Month is zero-based
+    const year = date.getFullYear();
+  
+    return `${day}-${month}-${year}`;
+    }
+
+    function formatDay(date) {
+      const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+      // Get the day name
+      const todayDayName = dayNames[date.getDay()];
+      return `${todayDayName}`;
+    }
+
+
+    // Helper function to generate rows
+    function generateRows(handoverDate, deliveryDate) {
+
+    tbody.innerHTML = ""; // Clear existing rows
+
+    const currentDateObj = new Date();  // Get today's date
+
+    // Normalize the deliveryDate to remove the time component
+    const endDate = new Date(deliveryDate.toDateString());
+
+    // Initialize currentDate to the exact handoverDate
+    let currentDate = new Date(handoverDate.toDateString());
+    i = 0;
+
+    // Define the order and classes for other fields
+    const columns = processData.map((process) => {
+      return {
+        className: process.Process_Type_Name, // Use Process_Type_Name as the class name
+        values: ["0", "0"], // Default values
+      };
+    });
+
+
+    const form = document.getElementById("send_data")
+    const processCount = document.createElement("input");
+    processCount.type = "number";
+    processCount.id = "process_count";
+    processCount.name = "process_count";
+    processCount.className = "hidden";
+    processCount.setAttribute("value", columns.length);
+    form.appendChild(processCount);
+
+
+    while (currentDate < endDate) {
+    i = i + 1;
+
+    formattedDate = formatDate(currentDate);
+    const dayOfWeek = currentDate.getDay();
+    const isSunday = dayOfWeek === 0;
+    const isHoliday = holidayDates.has(formattedDate);
+    // const isPastDate = currentDate < currentDateObj; // For making the past dates disable [ Rohit Kumar Singh ] search ( isPastDate ) to remove 
+    const isPastDate = new Date(currentDate.toDateString()) < new Date(currentDateObj.toDateString());
+
+
+    const row = document.createElement("tr");
+
+    // ------------------- Older Version Rohit Kumar Singh ----------------
+    // if (isSunday || isHoliday || isPastDate) {
+    //   row.classList.add("opacity-50", "pointer-events-none", "bg-gray-200");
+    // } else {
+    //   row.classList.add("hover:bg-gray-200");
+    // }
+    // ------------------- Older Version Rohit Kumar Singh ----------------
+
+    // ------------------- If 02-08-25 ------------------
+    // if (isSunday || isHoliday || (!hasEditRights && isPastDate)) {
+    //   row.classList.add("opacity-50", "pointer-events-none", "bg-gray-200");
+    // } else {
+    //   row.classList.add("hover:bg-gray-200");
+    // }
+    // ------------------- Endif --------------------
+
+    // if (isSunday || isHoliday || (!isUpdateMode && isPastDate) || (isUpdateMode && !hasEditRights)) {
+    //   row.classList.add("opacity-50", "pointer-events-none", "bg-gray-200");
+    // } else {
+    //   row.classList.add("hover:bg-gray-200");
+    // }
+
+    // ---------------------- Latest ----------------------------
+    if (
+        isSunday || 
+        isHoliday || 
+        (!isUpdateMode && isPastDate) || 
+        (isUpdateMode && !hasEditRights && isPastDate)  // only disable past and present in update mode without rights
+      ) {
+        row.classList.add("opacity-50", "pointer-events-none", "bg-gray-200");
+      } else {
+        row.classList.add("hover:bg-gray-200");
+      }
+
+    // Create the date cell
+    const dayRow = document.createElement("td");
+    const dayCell = document.createElement("input")
+    dayCell.type = "text";
+    dayCell.name = `dayName[${i}]`;
+    dayCell.className = "w-full text-center bg-transparent";
+    dayCell.setAttribute("value", formatDay(currentDate));
+
+    dayRow.className = `border border-gray-400 px-1 py-0.5 text-center plan-day hidden`;
+    dayRow.style.width = "75px";
+    if (isSunday) {
+      dayRow.classList.add("hidden");
+    }
+    dayRow.appendChild(dayCell);
+    row.appendChild(dayRow);
+
+    // Create the date cell
+    const dateRow = document.createElement("td");
+    const dateCell = document.createElement("input");
+
+    dateCell.type = "text";
+    dateCell.name = `dateValue[${i}]`;
+    dateCell.className = "w-full text-center bg-transparent";
+    dateCell.setAttribute("value", formattedDate);
+
+    dateRow.className = `border border-gray-400 px-1 py-0.5 text-center plan-date hidden`;
+    dateRow.style.width = "75px";
+    if (isSunday) {
+      dateRow.classList.add("hidden");
+    }
+    dateRow.appendChild(dateCell);
+    row.appendChild(dateRow);
+
+
+
+
+    // Generate cells for each column
+
+    columns.forEach((col, processCount) => {
+      col.values.forEach((value, index) => {
+        const cell = document.createElement("td");
+        cell.className = `border border-gray-400 px-1 py-0.5 text-center ${col.className} hidden`;
+        
+
+        // Create input field
+        const input = document.createElement("input");
+        input.type = "number";
+        input.setAttribute("value", isSunday || isHoliday ? "Disabled" : value);
+        input.setAttribute("min", 0);
+        input.disabled = isSunday || isHoliday; // Disable input if it's Sunday
+        if (index === 0) {
+          input.name = `process[${i}][${processCount+1}]`;
+          input.className = `w-full text-center bg-transparent planDay[${i}][${processCount+1}] plan disabled:opacity-100`; // Add Tailwind classes for styling
+          input.setAttribute("oninput", `bal_qty('${i}', '${processCount + 1}')`);
+
+          // Older Version Changed Rohit Kumar Singh
+          // processQty.forEach(item => {
+          //   if(item.Process_Name == col.className && item.Plan_Date == formattedDate) {
+          //     input.setAttribute("value", item.Plan_Qty);
+          //     input.setAttribute("disabled", true);
+          //   }
+          //   // Ensure all saved planDay inputs are disabled [ Rohit Kumar Singh ] start
+          //   else{
+          //     input.setAttribute("disabled", true);
+          //   }
+          //   // Ends 
+          // })
+          // Older Version Ends Rohit Kumar Singh
+
+
+          let isFieldPopulated = false;
+
+          processQty.forEach(item => {
+            if (
+              item.Process_Name === col.className &&
+              item.Plan_Date === formattedDate &&
+              item.Plan_Qty !== null &&
+              item.Plan_Qty !== undefined
+            ) {
+              input.setAttribute("value", item.Plan_Qty);
+              isFieldPopulated = true;
+            }
+          });
+
+          // Always disable on Sunday or holiday
+          if (isSunday || isHoliday) {
+            input.setAttribute("disabled", true);
+
+          } else if (isUpdateMode && hasEditRights) {
+            input.removeAttribute("disabled");
+
+          } else if (!isUpdateMode) {
+            if (isFieldPopulated || isPastDate) {
+              input.setAttribute("disabled", true);
+            } else {
+              input.removeAttribute("disabled");
+            }
+
+          } else {
+            input.setAttribute("disabled", true);
+          }
+
+
+          // If the user has permission, keep inputs editable
+          // if (hasEditRights) {
+          //   input.removeAttribute("disabled");
+          // } else {
+          //   // No permission: disable everything
+          //   input.setAttribute("disabled", true);
+          // }
+
+
+
+          const processType = document.createElement("input");
+          processType.type = "text";
+          processType.className = "hidden";
+          processType.id = `process_type[${i}][${processCount+1}]`;
+          processType.name = `process_type[${i}][${processCount+1}]`;
+          processType.setAttribute("value", col.className);
+          cell.appendChild(processType);
+        }
+
+        if (index === 1) {
+          input.className = `w-full text-center planCumm[${i}][${processCount+1}] disabled:opacity-100`; // Add Tailwind classes for styling
+          input.setAttribute("disabled", true)
+        }
+        // Append input to the cell
+        cell.appendChild(input);
+
+        if (isSunday) {
+          cell.classList.add("hidden");
+        }
+        row.appendChild(cell);
+      });
+    });
+    // Append the row to the table body
+    tbody.appendChild(row);
+
+    
+
+
+    // Increment the date
+    currentDate.setDate(currentDate.getDate() + 1);
+
+    }
+
+    const totalRow = document.createElement("tr");
+    const totalName = document.createElement("td");
+    totalName.setAttribute("colspan", '2');
+    totalName.className = "border border-gray-400 px-1 py-0.5 text-center sticky bottom-0 z-50 plan-day hidden bg-gray-200";
+    totalName.textContent = "Total";
+    totalRow.appendChild(totalName)
+
+    columns.forEach((col, i) => {
+      let totalVal = document.createElement("td");
+      totalVal.setAttribute("colspan", "2");
+      totalVal.id = `total_th-${i+1}`;
+      totalVal.className = `border border-gray-400 bg-gray-200 px-1 py-0.5 text-center sticky bottom-0 z-50 font-bold ${col.className} hidden`;
+
+      totalInput = document.createElement("input");
+      totalInput.type = "number";
+      totalInput.id = `total-${i+1}`;
+      totalInput.className = "w-full text-center disabled:opacity-100 sumVal";
+      totalInput.setAttribute("disabled", true);
+
+      totalVal.appendChild(totalInput);
+      totalRow.appendChild(totalVal);
+    });
+
+    tbody.appendChild(totalRow);
+          
+    
+    const rowCount = document.createElement("input");
+    rowCount.type = "number";
+    rowCount.className = "hidden";
+    rowCount.id = "row_count";
+    rowCount.name = "row_count";
+    rowCount.setAttribute("value", i);
+    form.appendChild(rowCount);
+
+    calculateCumulativeSum(columns.length, i);
+    
+
+    // Attach event listeners to all planDay inputs
+    const planDayInputs = document.querySelectorAll(".plan");
+    const colNo = parseInt(columns.length);
+    const rowNo = parseInt(i);
+
+      planDayInputs.forEach((input) => {
+
+       // Add an input event listener
+       input.addEventListener("input", () => {
+        if (input.value < 0) {
+          input.value = 0;
+          input.setAttribute("value", '0');
+      } else {
+        calculateCumulativeSum(colNo, rowNo);
+      }
+
+      });
+      
+      });
+      
+    }
+
+    // Get the preexisting values and generate rows
+    const handoverDateValue = handoverDateInput.value;
+    const deliveryDateValue = deliveryDateInput.value;
+
+    if (handoverDateValue && deliveryDateValue) {
+      const handoverDate = new Date(handoverDateValue);
+      const deliveryDate = new Date(deliveryDateValue);
+
+      if (handoverDate < deliveryDate) {
+        generateRows(handoverDate, deliveryDate);
+        // Call the function to initialize the cumulative sums
+      }
+    }
+
+    document.getElementById("process").classList.remove("hidden");
+    document.getElementById("add-button").classList.remove("hidden");
+    document.getElementById("remove-button").classList.remove("hidden");
+    
+    // Hide all select fields except the first one
+    selectFields.forEach((select, index) => {
+      if (index == 0) select.classList.remove('hidden');
+    });
+
+}
+
+
+    const selectFields = document.querySelectorAll('.select-field');
+
+    // Function to update select options when a value is selected
+    function updateSelectOptions() {
+        let selectedValues = [];
+        // Collect all selected values
+        selectFields.forEach(select => {
+            if (select.value) {
+              selectedValues.push(select.value.split('-')[0]);
+            }
+        });
+
+        // Iterate through all select fields
+        selectFields.forEach((select, index) => {
+          // Disable options that have already been selected
+          Array.from(select.options).forEach(option => {
+            const optionValue = option.value.split('-')[0];
+            option.disabled = selectedValues.includes(optionValue);
+          });
+
+          if (select.value) {
+            if (index == 0) {
+              Array.from(document.getElementsByClassName("plan-day")).forEach(element => {
+                element.classList.remove("hidden");
+              });
+
+              Array.from(document.getElementsByClassName("plan-date")).forEach(element => {
+                element.classList.remove("hidden");
+              });
+            }
+
+            select.disabled = true;
+            Array.from(document.getElementsByClassName(select.value.split('-')[0])).forEach(element => {
+                element.classList.remove('hidden');
+              });
+          }
+
+          $('#print-btn').prop('disabled', false)
+          $('#save-btn').prop('disabled', false)
+
+          // Show or hide the next select field
+          if (index < selectFields.length - 1) {
+            const nextSelect = selectFields[index + 1];
+
+            if (select.value) {
+              // If the current select has a value, show the next select field
+              nextSelect.classList.remove('hidden');
+
+            } else {
+              // Otherwise, hide the next select field
+              nextSelect.classList.add('hidden');
+            }
+          }
+          
+        });
+
+        return selectedValues;
+    }
+
+
+    // let selects = [];
+    // let processLen = 0;
+    // // Add event listener for all select fields to trigger the update function
+    // selectFields.forEach((select, i) => {
+    //   select.addEventListener('change', () => {
+
+    //     updateSelectOptions();
+        
+    //     select.className += ` ${updateSelectOptions()[i]}`; 
+    //     // Map class names to their corresponding DOM elements
+    //     selects = updateSelectOptions().map(className => {
+    //       return Array.from(document.getElementsByClassName(className)); // Convert HTMLCollection to array
+    //     });
+        
+    //     processLen = selects.length;
+        
+    //   });
+    // });
+
+
+    let selects = [];
+    let processLen = 0;
+    let insert = {};
+    let currentOrder = 1;
+
+    selectFields.forEach((select, i) => {
+      select.addEventListener('change', () => {
+        // Safely extract base value (before "-1", "-2", etc.)
+        const fullValue = select.value.trim();             // e.g. "Comb EMB-1"
+        const baseValue = fullValue.split('-')[0].trim();  // e.g. "Comb EMB"
+
+        // Only add if it's a new selection
+        if (baseValue && !(baseValue in insert)) {
+          insert[baseValue] = currentOrder++;
+        }
+
+        document.getElementById('process_seq_json').value =  JSON.stringify(insert);
+
+        console.log('insert:', insert);
+        console.log('process_seq_json:',  document.getElementById('process_seq_json').value);
+
+        // Add class safely without duplicates
+        const updatedClass = updateSelectOptions()[i];
+        if (updatedClass) {
+          select.classList.add(updatedClass);
+        }
+
+        // Update selects
+        selects = updateSelectOptions().map(className => {
+          return Array.from(document.getElementsByClassName(className));
+        });
+
+        processLen = selects.length;
+      });
+    });
+
+
+
+
+    // function to add the Process from the table
+    document.getElementById("add-button").addEventListener("click", () => {
+
+      if (processLen == 0) {
+        [...document.getElementsByClassName("plan-day"), ...document.getElementsByClassName("plan-date")].forEach(ele => {
+          ele.classList.remove("hidden");
+        });
+
+        
+        $('#print-btn').prop('disabled', false)
+        $('#save-btn').prop('disabled', false)
+
+      }
+
+      if (processLen < selects.length) {
+        // Show elements of the next step
+        selects[processLen].forEach(ele => {
+          ele.classList.remove("hidden");
+        });
+        processLen++;
+      }
+    });
+
+
+    // function to remove the Process from the table
+    document.getElementById("remove-button").addEventListener("click", () => {
+
+      if (processLen > 0) {
+        processLen--;
+        // Hide elements of the previous step
+        selects[processLen].forEach(ele => {
+          ele.classList.add("hidden");
+        });
+      }
+      
+      if (processLen == 0) {
+        [...document.getElementsByClassName("plan-day"), ...document.getElementsByClassName("plan-date")].forEach(ele => {
+          ele.classList.add("hidden");
+        });
+
+        $('#print-btn').prop('disabled', true)
+        $('#save-btn').prop('disabled', true)
+      }
+    });
+
+
+    // Function to show the Cumm Total of the rows 
+    function calculateCumulativeSum(colNo, rowNo) {
+      const planQty = Number(document.getElementById('plan_qty').value);
+      if (!planQty) return;            // nothing to check yet
+
+      for (let col = 1; col <= colNo; col++) {
+        let cumulativeSum = 0;
+        const totalField  = document.getElementById(`total-${col}`); // <input>
+        const colCummFld  = document.getElementById(`cumm_${col}`);  // <span>
+
+        for (let row = 1; row <= rowNo; row++) {
+          const planDay  = document.querySelector(`input.planDay\\[${row}\\]\\[${col}\\]`);
+          const planCumm = document.querySelector(`input.planCumm\\[${row}\\]\\[${col}\\]`);
+          if (!planDay || !planCumm) continue;        // hidden rows
+
+          const cellVal = parseInt(planDay.value, 10) || 0;
+          const newSum  = cumulativeSum + cellVal;
+
+          if (newSum > planQty) {
+            alert("Values can't be greater than plan quantity.");
+
+            planDay.value  = 0;
+            planCumm.value = cumulativeSum;
+            totalField.value = cumulativeSum;
+
+            if (colCummFld)
+              colCummFld.textContent = planQty - cumulativeSum;
+
+            return;
+          }
+
+          cumulativeSum      = newSum;
+          planCumm.value     = cumulativeSum;
+        }
+
+        totalField.value = cumulativeSum;
+        if (colCummFld)
+          colCummFld.textContent = planQty - cumulativeSum;
+      }
+    }
+
+
+    // Prevent default submission of form from enter key
+    const submitForm  = document.getElementById("send_data");
+
+    submitForm.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') {
+          event.preventDefault(); // Prevent form submission on Enter key
+        }
+    });
+
+
+    // Alert on empty input fields on click of save button
+    document.getElementById("save-btn").addEventListener("click", (event) => {
+        const planDays = document.querySelectorAll(".plan");
+        const planQty = document.getElementById("plan_qty");
+        let total = document.querySelectorAll(".sumVal");
+
+        // Check if any of the visible "total" elements exceed planQty
+        let processSum = Array.from(total).some((element) => {
+          let parent = element.parentElement;
+          let isVisible = !parent.classList.contains("hidden");
+
+        // If the element is visible, check the condition
+        return isVisible && Number(element.value) !== Number(planQty.value);
+        });       
+        let isFilled = false;
+        
+        // Loop through the plan input fields to check if any value is changed
+        planDays.forEach((input) => {
+            // Check if the input is not disabled and the value is not the default value (zero)
+            if (!input.disabled && !/^0+$/.test(input.value) && input.value !== "") {
+              isFilled = true;
+            }
+          });
+          
+          // If no input field is filled, show the alert and prevent form submission
+          if (!isFilled) {
+            alert("Kindly fill data");
+            event.preventDefault();  // Prevent form submission
+          } 
+          else if (processSum) {
+          alert("process type total should be equal to plan quantity")
+          event.preventDefault();
+        }
+    });
+
+
+// --------------- [ Show the Balance Quantity ] ---------------------
+    function bal_qty(row, col) {
+      let row_count = parseInt($('#row_count').val());   // make sure it's a number
+      let plan_qty = Number($('#plan_qty').val());
+
+        let value = 0;
+
+        for (let i = 0; i < row_count; i++) {
+          // Use correct `i` in the name selector, not fixed `row`
+          const inp = document.querySelector(`input[name="process[${i}][${col}]"]`);
+          const val = Number(inp?.value || 0);
+
+          value += val;
+        }
+
+        let total_qty = parseInt(document.getElementById(`total-${col}`).value)
+        let balance_qty = plan_qty - value
+
+        document.getElementById(`cumm_${col}`).innerHTML = balance_qty;
+    }
+
+
+
+// ----------------- [ Tab To Horizontal Switch ] --------------------------
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Tab") {
+        const activeElement = document.activeElement;
+
+        if (activeElement.classList.contains("plan")) {
+          event.preventDefault();
+
+          const name = activeElement.getAttribute("name");
+          const match = name.match(/process\[(\d+)]\[(\d+)]/);
+
+          if (match) {
+            let currentRow = parseInt(match[1]);
+            const currentCol = parseInt(match[2]);
+            const maxRows = 100; // Set your actual max rows
+
+            let nextInput = null;
+            let nextRow = currentRow + 1;
+
+            while (nextRow < maxRows) {
+              const nextInputName = `process[${nextRow}][${currentCol}]`;
+              const candidate = document.querySelector(`input[name="${nextInputName}"]`);
+
+              if (candidate && !candidate.disabled) {
+                nextInput = candidate;
+                break;
+              }
+              nextRow++;
+            }
+
+            if (nextInput) {
+              nextInput.focus();
+            }
+          }
+        }
+      }
+    });
+
+
+  </script>
+</body>
+</html>

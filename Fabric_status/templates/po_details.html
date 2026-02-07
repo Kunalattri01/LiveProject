@@ -1,0 +1,294 @@
+{% extends './base/base-form-table.html' %}
+{% load custom_filters %}
+{% block Title %} Fabric | PO Details {% endblock Title %}
+{% block pageName %} PO Details {% endblock pageName %}
+
+{% block titleRight %}
+<style>
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #93c5fd;
+      display: flex;
+      padding: 0rem 0.75rem 0.25rem 0.25rem; /* top right bottom left */
+      /* align-items: center; Align the items vertically in the middle */
+      height: auto; /* Keep height consistent */
+      overflow-y: auto; /* Prevent vertical overflow */
+    }
+    .dt-orderable-none {
+      padding: 0;
+    }
+    .select2-container--default {
+      /* width: 100%; */
+      max-width: 100%; /* Prevent select2 from expanding too wide */
+    }
+    .select2-container--default .select2-dropdown {
+      z-index: 0; /* Adjust as necessary to be higher than other components */
+    }
+
+    /* Make the Select2 selection look like a regular dropdown */
+    .select2-container--default .select2-selection--single {
+      border: 1px solid #b6b6b6; /* Default border */
+      border-radius: 0.375rem; /* Rounded corners */
+      height: 24px; /* Height similar to default select */
+      width: auto;
+      background-color: white; /* Background color */
+      padding: 0.25rem;
+      display: flex; /* Use flex for alignment */
+      align-items: center; /* Center items vertically */
+      font-family: cursive;
+    }
+
+    /* Make the placeholder and selected text look similar */
+    .select2-container--default
+      .select2-selection--single
+      .select2-selection__rendered {
+      color: #555; /* Text color */
+      line-height: 36px; /* Align text vertically */
+    }
+    .select2-results__option {
+        font-size: small; /* You can adjust the size as needed */
+    }
+    .select2-container {
+        width: 100% !important; /* Ensure it remains within the parent */
+        max-width: 200px !important; /* Set a reasonable max width */
+        min-width: 200px !important;
+    }
+
+    .select2-container--default .select2-selection--single {
+        width: 100% !important;
+        text-overflow: ellipsis;
+        white-space: nowrap; /* Prevent text from wrapping */
+        overflow: hidden;
+    }
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date" class="font-semibold">PO Date from :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered"
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}"
+            required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date" class="font-semibold">PO Date to :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered"
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}"
+            required>
+    </div>
+    
+    <div class="p-1 sm:w-auto w-3/4 flex gap-x-2">
+        <label for="vendor" class="font-semibold">Vendor : </label>
+        <select name="vendor" id="vendor" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4 select-2" multiple>
+            <option value="">Select an option</option>
+            {% for row in dropdown_vendors %}
+                <option value="{{ row.VENDOR_CODE }}" {% if row.VENDOR_CODE in request.GET.vendor|split %} selected {% endif %}>
+                    {{row.VENDOR_NAME }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-3/4 flex gap-x-2">
+        <label for="qlty" class="font-semibold"> Qlty : </label>
+        <select name="qlty" id="qlty" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4 select-2" multiple>
+            <option value="">Select an option</option>
+            {% for row in dropdown_Qlty %}
+                <option value="{{ row.ITEM_SUBGROUP }}" {% if row.ITEM_SUBGROUP in request.GET.item_subgrp|split %} selected {% endif %}>
+                    {{row.ITEM_SUBGROUP }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-3/4 flex gap-x-2">
+        <label for="po_type" class="font-semibold">PO Type : </label>
+        <select name="po_type" id="po_type" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4 select-2" multiple>
+            <option value="">Select an option</option>
+            <option value="A" {% if 'A' in request.GET.po_type|split %} selected {% endif %}>ACCESSORY PO</option>
+            <option value="O" {% if 'O' in request.GET.po_type|split %} selected {% endif %}>GENERAL PO</option>
+            <option value="G" {% if 'G' in request.GET.po_type|split %} selected {% endif %}>GREIGE PO</option>
+            <option value="P" {% if 'P' in request.GET.po_type|split %} selected {% endif %}>PROCESS PO</option>
+        </select>
+    </div>
+    
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+{% block thead %}
+<tr>
+    <th>S No</th>
+    <th>PO DATE</th>
+    <th>PO INHOUSE DATE</th>
+    <th>PO NO</th>
+    <th>VENDOR NAME</th>
+    <th>STYLE NO</th>
+    <th>ORDER NO</th>
+    <th>ITEM GROUP</th>
+    <th>ITEM SUBGROUP</th>
+    <th>ITEM CODE</th>
+    <th>UOM</th>
+    <th>QUANTITY</th>
+    <th>PRICE</th>
+    <th>PO TYPE</th>
+    <th>USER NAME</th>
+    <!-- <th>REMARKS</th> -->
+    <th>PROGRAM</th>
+    <th>MERCHANDISER</th>
+</tr>
+
+<tr class="p-0">
+    {% for i in search_indices %}
+    <th>
+        <input type="text" placeholder="Search"
+            class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+    </th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in report_data %}
+    <tr class="hover:!bg-yellow-200">
+        <td> {{ forloop.counter }} </td>
+        <td> {{ row.PO_DATE|date:'d-M-y' }} </td>
+        <td> {{ row.INH_DUEDATE|date:'d-M-y' }} </td>
+        <td> {{ row.PO_NO }} </td>
+        <td> {{ row.VENDOR_NAME|truncate_chars }} </td>
+        <td> {{ row.STYLE_NO|default:'' }} </td>
+        <td> {{ row.ORDER_NO|default:'' }} </td>
+        <td> {{ row.ITEM_GROUP }} </td>
+        <td> {{ row.ITEM_SUBGROUP }} </td>
+        <td> {{ row.ITEM_CODE }} </td>
+        <td> {{ row.UOM }} </td>
+        <td data-export="{{ row.QUANTITY }}"> {{ row.QUANTITY|format_number }} </td>
+        <td data-export="{{ row.PRICE }}"> {{ row.PRICE|format_number }} </td>
+        <td> {{ row.PO_TYPE }} </td>
+        <td> {{ row.USER_NAME }} </td>
+        <!-- <td> {{ row.REMARKS|truncate_chars|default:'' }} </td> -->
+        <td> {{ row.PROGRAM|default:'' }} </td>
+        <td> {{ row.MERCHANDISER|default:'' }} </td>
+    </tr>
+{% endfor %}
+    <tfoot class="bg-gray-200">
+        <tr class="text-right text-sm">
+            <td class="font-bold">Current Rows Total</td>
+            <td colspan="10"></td>
+            <td id="QTY" class="font-bold text-red-600">0</td>
+            <td colspan="5"></td>
+        </tr>
+    </tfoot>
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    $(document).ready(function () {
+        $('#go-btn').click(function () {
+            window.location = "" + "?from_date=" + $('#from_date').val() + '&to_date=' + $('#to_date').val() + '&vendor=' + $('#vendor').val() + '&po_type=' + $('#po_type').val()  + '&item_subgrp=' + $('#qlty').val()
+        })
+    })
+
+    // ==================================[ DataTable Initialization ] =====================================
+    new DataTable('#example', {
+        ordering: true,
+        scrollX: true,
+        dom: '<"top"lB>rt<"bottom"ip>',
+        scrollY: '405px',
+        // buttons: [
+        //     {
+        //         extend: 'excel',
+        //         text: 'Excel',
+        //         footer: true,  // Includes <tfoot> totals
+        //         autoFilter: false, // Optional: Enables filter in Excel
+        //         exportOptions: {
+        //             columns: ':visible', // Export only visible columns
+        //             modifier: {
+        //                 page: 'all' // Export all data, not just current page
+        //             },
+        //             format: {
+        //                 header: function (data, columnIdx) {
+        //                     // Get only the first header row's cell text (ignores search inputs)
+        //                     return $('#example thead tr:eq(0) th').eq(columnIdx).text().trim();
+        //                 }
+        //             }
+        //         }
+        //     }
+        // ],
+        buttons: [
+            {
+                extend: 'excel',
+                text: 'Excel',
+                footer: true,
+                autoFilter: false,
+                exportOptions: {
+                    columns: ':visible',
+                    modifier: {
+                        page: 'all'
+                    },
+                    format: {
+                        header: function (data, columnIdx) {
+                            return $('#example thead tr:eq(0) th').eq(columnIdx).text().trim();
+                        },
+                        body: function (data, row, column, node) {
+                            // Use data-export value if available, otherwise use the visible cell text
+                            const exportVal = $(node).data('export');
+                            if (exportVal !== undefined && exportVal !== null && exportVal !== '') {
+                                // Ensure it's exported as a number (with 2 decimal places)
+                                const num = parseFloat(exportVal.toString().replace(/,/g, ''));
+                                return isNaN(num) ? '0.00' : num.toFixed(2);
+                            }
+
+                            // Fallback to raw text if no data-export
+                            return data;
+                        }
+                    }
+                }
+            }
+        ],
+
+        lengthMenu: [15, 25, 100, { label: "All", value: -1 }],
+        footerCallback: function(row, data, start, end, display) {
+            var api = this.api();
+
+            // Initialize totals for displayed and filtered data
+            var displayedQty = 0;
+
+            // Calculate totals for currently displayed rows (pagination-based)
+            api.rows({ page: 'current' }).every(function() {
+                var rowData = this.data();
+                displayedQty += parseFloat(rowData[11].replace(/,/g, '')) || 0;  // Example column index for PieceCount
+            });
+
+            // Update footer cells with formatted totals for displayed rows
+            $('#QTY').html(displayedQty.toLocaleString('en-IN'));
+
+            // Show or hide the footer based on filtered data
+            var filteredRows = api.rows({ filter: 'applied' }).count();
+            if (filteredRows > 0) {
+                $('tfoot').show();  // Show the footer if there are filtered rows
+            } else {
+                $('tfoot').hide();  // Hide the footer if no rows are visible
+            }
+        },
+
+        initComplete: function() {
+            // Apply the search for each column
+            this.api().columns().every(function() {
+                var that = this;
+
+                // Select the search input in the second header row
+                $('input', this.header()).on('keyup change clear', function() {
+                    if (that.search() !== this.value) {
+                        that
+                            .search(this.value)
+                            .draw();
+                    }
+                });
+            });
+        }
+    });
+
+</script>
+{% endblock extraJs %}

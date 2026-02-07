@@ -1,0 +1,384 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Requirements | Generate Requirement {% endblock Title %}
+{% block pageName %} Generate Requirement {% endblock pageName %}
+
+{% block bodyContent %}
+
+<input type="text" id="row_count" name="row_count" class="hidden">
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit_code" class="form-labels">Unit :</label>
+    <select name="unit_code" id="unit_code" class="form-input select-2">
+      <option value="">Select an option</option>
+        {% for row in unit_dropdown %}
+            <option value="{{ row.unit_code }}">{{ row.unit_name }} </option>
+        {% endfor  %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="requirement_type" class="form-labels">Requirement Type :</label>
+    <select name="requirement_type" id="requirement_type" class="form-input select-2">
+      <option value="">Select an option</option>
+        {% for row in requirement_dropdown %}
+            <option value="{{ row.Req_Type_Code }}">{{ row.Req_Name }} </option>
+        {% endfor  %}
+    </select>
+</div>
+
+<div class="px-2 mt-6">
+    <label class="bg-blue-400 hover:bg-blue-600 text-white px-4 py-0.5 rounded cursor-pointer" onclick="get_table()"> Show </label>
+</div>
+
+{% endblock %}
+
+{% block tfoot %}
+<tfoot class="hidden">
+    <tr>
+        <td colspan="7">
+            <div class="flex justify-between">
+                <!-- left Div  -->
+                <div class="flex space-x-2">
+                    <!-- Add Button -->
+                    <label class="border-2 border-green-500 text-green-500 font-semibold px-4 py-0.5 rounded hover:bg-green-500 hover:text-white transition text-sm cursor-pointer" onclick="addRow()">
+                        Add
+                    </label>
+
+                    <!-- Remove Button -->
+                    <label class="border-2 border-red-500 text-red-500 font-semibold px-4 py-0.5 rounded hover:bg-red-500 hover:text-white transition text-sm cursor-pointer" onclick="removeRow(this)">
+                        Remove
+                    </label>
+                </div>
+            </div>
+        </td>
+    </tr>
+</tfoot>
+{% endblock tfoot %}
+
+{% block extraJs %}
+<script>
+    // function to show the table here
+    function get_table(){
+        let unit = $('#unit_code').val()
+        let req_type = $('#requirement_type').val()
+
+        if(unit && req_type){
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_table',
+                    'unit': unit,
+                    'req_type': req_type
+                },success: function(response){
+
+                    let table_data = response.table_data
+
+                    if (table_data) {
+
+                        let tr_thead = `<tr>`
+                        let tr_body = '<tr>'
+
+                        let rowCount = 0
+                        
+                        for(let i = 0; i < table_data.length; i++){
+                            let header_name = table_data[i]['Header_Name']
+                            let field_type = table_data[i]['Field_Type']
+                            let is_required = table_data[i]['Is_Mandatory']
+
+                            let identity = table_data[i]['Header_Name'].replace(/\s+/g, '_').toLowerCase() + '_' + rowCount;
+
+                            tr_thead += `
+                                    <th> ${header_name} </th>
+                                `
+                            if (field_type === 'dropdown'){
+                                let options_list = table_data[i]['Field_Value']
+
+                                let options_html = '<option value="">Select an option</option>';
+
+                                for (let j = 0; j < options_list.length; j++) {
+                                    let option = options_list[j];
+                                    
+                                    let keys = Object.keys(option); // ['Mc_Type_Code', 'Machine_Type']
+
+                                    let value_for_option = option[keys[0]];  // Example: 13
+                                    let text_for_option = option[keys[1]];   // Example: '33 NEEDLE SMOCKING MC WITH DESIGN'
+
+                                    options_html += `<option value="${value_for_option}">${text_for_option}</option>`;
+                                }
+
+                                tr_body += `
+                                    <td>
+                                        <select name="${identity}" id="${identity}" class="border px-2 py-1 w-full border-gray-400 rounded 
+                                                ${header_name === 'Machine Number' || header_name === 'Machine Parts Name' ? 'unique-select' : ''}" 
+
+                                                ${header_name === 'Machine Type' ? `onchange = "BindMachineDetails(${rowCount})"` : ''} 
+                                                ${header_name === 'Machine Parts Name' || header_name === 'Item Code' ? `onchange="prev_details(${rowCount})"` : '' } 
+                                                ${header_name === 'Item Group' ? `onchange="BindSubGrp(${rowCount})"` : '' } 
+                                                ${header_name === 'Item Sub Group' ? `onchange="BindItemCode(${rowCount})"` : '' } 
+                                                ${is_required ? 'required' : ''}>
+                                            ${options_html}
+                                        </select>
+                                    </td>
+                                `
+                            }else if(field_type === 'textarea'){
+                                tr_body += `
+                                    <td>
+                                        <textarea name="${identity}" id="${identity}" rows="1" cols="25" placeholder="Remarks here..." 
+                                                class="border border-gray-400 px-2 py-1 w-full rounded"  ${is_required ? 'required' : ''}></textarea>
+                                    </td>
+                                `
+                            }
+                            else {
+                                tr_body += `
+                                    <td>
+                                        <input type="${field_type === 'float' || field_type === 'number' ? 'number' : field_type}"
+                                            placeholder = "${header_name}...."
+                                            name="${identity}" id="${identity}"
+                                            class="border border-gray-400 px-2 py-1 w-full rounded" 
+                                            ${field_type === 'float' ? 'step="0.01" min="0" ' : 'min="0"'} 
+                                            ${is_required ? 'required' : ''}
+                                            ${header_name === 'Parts Rate' || header_name === 'Rate' ? 'value="0"' : ''}
+                                            ${header_name === 'Last Requirement date' || header_name === 'Last Requirement Quantity' ? 'readonly' : ''}>
+                                    </td>
+                                `
+                            }
+                        }
+                        $('#row_count').val(rowCount)
+                        rowCount++;
+
+                        tr_thead += `</tr>`
+
+                        $('thead').html(tr_thead)
+                        $('tbody').html(tr_body)
+                        $('tfoot').removeClass('hidden')
+                    }
+                },error: function(xhr, data, error){
+                    console.log('unable to fetch the data : ', error)
+                }
+            })
+        }else{
+            alert('Select Both Unit and Requirement Type')
+        }
+    }
+
+    // function to bind the machine details
+    function BindMachineDetails(index){
+        let machine_type = $(`#machine_type_${index}`).val()
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_machineNo',
+                'machine_type': machine_type  
+            },success: function(response){
+
+                let machine_no = response.machine_no
+                let parts_detail = response.parts_detail
+
+                let machine_number_dropdown = $(`#machine_number_${index}`)
+                machine_number_dropdown.empty();  // clear previous options
+                machine_number_dropdown.append(`<option value="">Select an option</option>`);
+
+                for (let i = 0; i < machine_no.length; i++) {
+                    let item = machine_no[i]['Machine_No'];  // assuming each item is a string or number
+                    machine_number_dropdown.append(`<option value="${item}">${item}</option>`);
+                }
+
+                let parts_name_dropdown = $(`#machine_parts_name_${index}`)
+                parts_name_dropdown.empty();  // clear previous options
+                parts_name_dropdown.append(`<option value="">Select an option</option>`);
+
+                for (let i = 0; i < parts_detail.length; i++) {
+                    let Parts_code = parts_detail[i]['Mc_Parts_Code'];  // assuming each item is a string or number
+                    let Parts_Name = parts_detail[i]['Parts_Name'];  // assuming each item is a string or number
+                    parts_name_dropdown.append(`<option value="${Parts_code}">${Parts_Name}</option>`);
+                }
+
+            },error: function(xhr, data, error){
+                console.log('unable to fetch the data : ', error)
+            }
+        })
+    }
+
+    // function to bind the subGrp of a Item Group 
+    function BindSubGrp(index){
+        let item_grp = $(`#item_group_${index}`).val()
+
+        $.ajax({
+            url: '',
+            data: {
+                'fetch': 'Item_SubGroup',
+                'item_grp': item_grp  
+            },success: function(response){
+
+                let item_sub_grp = response.Item_SubGroup
+
+                let sub_grp_dropdown = $(`#item_sub_group_${index}`)
+                sub_grp_dropdown.empty();  // clear previous options
+                sub_grp_dropdown.append(`<option value="">Select an option</option>`);
+
+                for (let i = 0; i < item_sub_grp.length; i++) {
+                    let item = item_sub_grp[i]['ITEM_SUBGROUP'];  // assuming each item is a string or number
+                    sub_grp_dropdown.append(`<option value="${item}">${item}</option>`);
+                }
+
+            },error: function(xhr, data, error){
+                console.log('unable to fetch the data : ', error)
+            }
+        })
+    }
+
+    // function to bind the item code for a item group and item sub group 
+    function BindItemCode(index){
+
+        let item_grp = $(`#item_group_${index}`).val()
+        let item_sub_group = $(`#item_sub_group_${index}`).val()
+
+        if(item_grp && item_sub_group){
+            $.ajax({
+                url: '',
+                data: {
+                    'fetch': 'ItemCode',
+                    'item_grp': item_grp,
+                    'item_sub_group': item_sub_group,
+                },success: function(response){
+
+                    let item_code = response.Item_Code
+
+                    let itemCode_dropdown = $(`#item_code_${index}`)
+                    itemCode_dropdown.empty()
+                    itemCode_dropdown.append('<option value=""> Select an option </option>')
+
+                    for (let i = 0; i < item_code.length; i++) {
+                        let item = item_code[i]['ITEM_CODE'];  // assuming each item is a string or number
+                        itemCode_dropdown.append(`<option value="${item}">${item}</option>`);
+                    }
+
+                },error: function(xhr,data,error){
+                    console.log('unable to fetch the data : ', error)
+                }
+            })
+        }
+        else{
+            let itemCode_dropdown = $(`#item_code_${index}`)
+            itemCode_dropdown.empty()
+            itemCode_dropdown.append('<option value=""> Select an option </option>')
+        }
+    }
+
+    // function to add rows 
+    function addRow() {
+        let row_count = parseInt($('#row_count').val());
+        let lastRow = $('#example tbody tr:last');
+
+        let newRow = lastRow.clone();
+
+        // Update IDs, names, onchange attributes, and reset input/select values
+        newRow.find('input, select, textarea').each(function () {
+            let oldId = $(this).attr('id');
+            let oldName = $(this).attr('name');
+
+            if (oldId) {
+                let newId = oldId.replace(/\d+$/, row_count + 1);
+                $(this).attr('id', newId);
+            }
+
+            if (oldName) {
+                let newName = oldName.replace(/\d+$/, row_count + 1);
+                $(this).attr('name', newName);
+            }
+
+            if ($(this).is(':checkbox')) {
+                $(this).prop('checked', false);
+            }
+            else if ($(this).is('select')) {
+                // Update onchange function if present
+                let onchangeAttr = $(this).attr('onchange');
+                if (onchangeAttr) {
+                    onchangeAttr = onchangeAttr.replace(/\d+/, row_count + 1);
+                    $(this).attr('onchange', onchangeAttr);
+                }
+
+                // Clear selects
+                if ($(this).hasClass('unique-select')) {
+                    $(this).empty().append(`<option value="">Select an option</option>`);
+                } else {
+                    $(this).val('');
+                }
+            }
+            else {
+                $(this).val('');
+            }
+        });
+
+        $('#example tbody').append(newRow);
+        $('#row_count').val(row_count + 1);
+    }
+
+    // function to remove the rows 
+    function removeRow($this) {
+        var row_count = $('#row_count').val()
+        var rows = $('#example tbody tr');  // Select all rows in tbody
+        if (rows.length > 1) {  // Check if there are more than 1 row
+            rows.last().remove();  // Remove the last row
+            row_count--
+            $('#row_count').val(row_count)
+        } else {
+            alert("You can't remove the first row.");
+        }
+    }
+
+    // form saving validation
+    $('#form-save-btn').on('click',function(){
+        var unit_code = $("#unit_code").val()
+        var requirement_type = $("#requirement_type").val()
+
+        if (unit_code && requirement_type){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+    // prevent form save on enter click
+    document.getElementById("example").addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault(); // Stop the form from submitting
+        }
+    });
+
+
+    // fetch the last requirement details as per the unit, reqtype and ( parts_name or item_Code )
+    function prev_details(index){
+        let check_for = $(`#machine_parts_name_${index}`).val() ? 'Machine_Parts' : 'Others'
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'last_dtls',
+                'unit_code': $('#unit_code').val(),
+                'req_type': $('#requirement_type').val(),
+                'req_item': $(`#machine_parts_name_${index}`).val() || $(`#item_code_${index}`).val(),
+                'check_for': check_for,
+            },success: function(response) {
+
+                if (response && response.length > 0) {
+                    let last_req_date = response[0].Entry_Date
+                    let last_qty = response[0].Quantity
+
+                    if (last_req_date && last_qty) {
+                        $(`#last_requirement_quantity_${index}`).val(last_qty).attr('readonly',true)
+                        $(`#last_requirement_date_${index}`).val(last_req_date).attr('readonly',true)
+
+                    }
+                }else{
+                    $(`#last_requirement_quantity_${index}`).val('').removeAttr('readonly',false)
+                    $(`#last_requirement_date_${index}`).val('').removeAttr('readonly',false)
+                }
+
+            },error: function(xhr,data,error) {
+                console.log('unable to fetch the data : ', error)
+            }
+        })
+    }
+</script>
+{% endblock extraJs %}

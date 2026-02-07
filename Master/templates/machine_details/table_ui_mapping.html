@@ -1,0 +1,279 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} Master | Table UI Mapping {% endblock Title %}
+{% block pageName %} Table UI Mapping {% endblock pageName %}
+
+{% block bodyContent %}
+
+<!-- <input type="text" id="machine_type_code" name="machine_type_code" class="form-input hidden" value="{{ selected_data.0.Mc_Type_Code }}"> -->
+
+<!-- <div class="p-1 w-1/2 md:w-1/6">
+    <label for="machine_type" class="form-labels">Machine Type <span class="text-red-700">*</span> : </label>
+    <input type="text" id="machine_type" name="machine_type" class="form-input" placeholder="Machine Type here..." value="{{ selected_data.0.Machine_Type }}" required>
+</div> -->
+
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <input type="text" name="row_count" id="row_count" class="hidden">
+
+    <label for="menu_code" class="form-labels">Screen Name :</label>
+    <select name="menu_code" id="menu_code" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      {% for row in dropdown_menu %}
+        <option value="{{ row.MenuCode }}">{{ row.MenuName }}</option>
+      {% endfor %} 
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="config_context" class="form-labels">Fields Mapping For :</label>
+    <select name="config_context" id="config_context" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      {% for row in dropdown_req_type %}
+        <option value="{{ row.Req_Type_Code }}">{{ row.Req_Name }}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="flex items-end mb-1 justify-center ml-1">
+    <label class="bg-blue-400 text-white font-bold px-6 rounded-md shadow hover:bg-blue-500 focus:outline-none cursor-pointer" onclick="showRecord()">Show
+    </label>
+</div>
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+    function showRecord(){  
+        let menu_code = $('#menu_code').val()
+        let config_context = $('#config_context').val()
+
+        if (menu_code && config_context){
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_data',
+                    'menu_code': menu_code,
+                    'config_context': config_context,
+                },success: function(response){
+                    
+                    let i = response.row_count
+                    let saved_data = response.saved_data
+                    let status = response.status
+
+                    $('#example').show()
+
+                    var tr_thead = ''
+                    var tr_row = ''
+
+                    tr_thead = `<tr>
+                                    
+                                    <th>Seq No.</th>
+                                    <th>Header Name</th>
+                                    <th>Field Type</th>
+                                    <th>Field Value</th>
+                                    <th>Is Mandatory</th>
+                                    <th>Is Active</th>
+                                </tr>`
+                    
+                    if (status === 'fresh_entry'){
+
+                        tr_row = `<tr>
+                            
+                            <td> <input type="number" name="seq_no_${i}" id="seq_no_${i}" class="seq_no px-2 w-full text-black bg-transparent" min="0" placeholder="Seq Number Here..." required> </td>
+                            <td> <input type="text" name="header_name_${i}" id="header_name_${i}" class="px-2 w-full text-black bg-transparent" placeholder="Header Name Here" required> </td>
+                            <td> 
+                                <select class="px-2 w-full text-black bg-transparent" id="field_type_${i}" name="field_type_${i}" required>
+                                    <option value=""> Select an Option </option>
+                                    <option value="text"> Text </option>
+                                    <option value="dropdown"> Dropdown </option>
+                                    <option value="number"> Integer </option>
+                                    <option value="date"> Date </option>
+                                    <option value="float"> Float </option>
+                                    <option value="textarea"> TextArea </option>
+                                </select> 
+                            </td>
+                            <td></td>
+                            <td>
+                                <input type="checkbox" id="is_mandatory_${i}" name="is_mandatory_${i}">
+                            </td>
+                            <td>
+                                <div class="flex items-center space-x-2">
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" class="sr-only peer" id="active_${i}" name="active_${i}">
+                                        <div class="w-10 h-6 bg-gray-300 rounded-lg peer-checked:bg-blue-400 peer-focus:ring-2 peer-focus:ring-blue-300"></div>
+                                        <div class="w-4 h-4 bg-white rounded-lg absolute left-1 top-1 peer-checked:translate-x-4 transition-transform"></div>
+                                    </label>
+                                </div>
+                            </td>
+                        </tr>`
+                        $('#row_count').val(i)
+                    }else{
+
+                        for(let j = 0; j < saved_data.length; j++){
+                            saved_iterating = saved_data[j]
+
+                            tr_row += `<tr>
+                                    <td> 
+                                        <input type="number" name="seq_no_${j}" id="seq_no_${j}" class="seq_no px-2 w-full text-black bg-transparent" value='${saved_iterating['Seq_No']}' min="0" placeholder="Seq Number Here..." required> 
+                                        <input type="text" name="id_${j}" id="id_${j}" class="px-2 w-full text-black bg-transparent hidden" value='${saved_iterating['Id']}'> 
+                                    </td>
+                                    <td> <input type="text" name="header_name_${j}" id="header_name_${j}" class="px-2 w-full text-black bg-transparent" value='${saved_iterating['Header_Name']}' placeholder="Header Name Here" required> </td>
+                                    <td> 
+                                        <select class="px-2 w-full text-black bg-transparent" id="field_type_${j}" name="field_type_${j}" required>
+                                            <option value=""> Select an Option </option>
+                                            <option value="text" ${saved_iterating['Field_Type'] === 'text' ? 'selected' : ''}> Text </option>
+                                            <option value="dropdown" ${saved_iterating['Field_Type'] === 'dropdown' ? 'selected' : ''}> Dropdown </option>
+                                            <option value="number" ${saved_iterating['Field_Type'] === 'number' ? 'selected' : ''}> Integer </option>
+                                            <option value="date" ${saved_iterating['Field_Type'] === 'date' ? 'selected' : ''}> Date </option>
+                                            <option value="float" ${saved_iterating['Field_Type'] === 'float' ? 'selected' : ''}> Float </option>
+                                            <option value="textarea" ${saved_iterating['Field_Type'] === 'textarea' ? 'selected' : ''}> TextArea </option>
+                                        </select> 
+                                    </td>
+                                    <td></td>
+                                    <td>
+                                        <input type="checkbox" id="is_mandatory_${j}" name="is_mandatory_${j}" ${saved_iterating['Is_Mandatory'] == 1 ? 'checked' : '' }>
+                                    </td>
+                                    <td>
+                                        <div class="flex items-center space-x-2">
+                                            <label class="relative inline-flex items-center cursor-pointer">
+                                                <input type="checkbox" class="sr-only peer" id="active_${j}" name="active_${j}" ${saved_iterating['Active'] == 1 ? 'checked' : '' }>
+                                                <div class="w-10 h-6 bg-gray-300 rounded-lg peer-checked:bg-blue-400 peer-focus:ring-2 peer-focus:ring-blue-300"></div>
+                                                <div class="w-4 h-4 bg-white rounded-lg absolute left-1 top-1 peer-checked:translate-x-4 transition-transform"></div>
+                                            </label>
+                                        </div>
+                                    </td>
+                                </tr>`
+                        }
+                        $('#row_count').val(saved_data.length - 1)
+                    }
+        
+                    $('#example thead').html(tr_thead); 
+                    $('#example tbody').html(tr_row);
+                    $('#example tfoot').removeClass('hidden')
+
+                },error: function(xhr, data, error){
+                    console.log('alert unable to fetch data : ', error)
+                }
+            })
+        }else{
+            alert('Select Both the Fields')
+        }
+    }
+
+    function addRow(){
+        let row_count = parseInt($('#row_count').val())
+        let lastRow = $('#example tbody tr:last')
+        
+        let newRow = lastRow.clone()
+
+        // Update IDs and names inside the cloned row
+        newRow.find('input, select, textarea').each(function () {
+            let oldId = $(this).attr('id');
+            let oldName = $(this).attr('name')
+            if (oldId && oldName) {
+                let newId = oldId.replace(/\d+$/, row_count + 1);
+                $(this).attr('id', newId);
+
+                let newname = oldName.replace(/\d+$/, row_count + 1);
+                $(this).attr('name', newname)
+
+            }
+
+            // Optionally reset input values (you can customize this)
+            if ($(this).is(':checkbox')) {
+                $(this).prop('checked', false);
+            } else {
+                $(this).val('');
+            }
+        });
+
+        $('#example tbody').append(newRow);
+        $('#row_count').val(row_count + 1);
+    }
+
+    function removeRow($this) {
+        var row_count = $('#row_count').val()
+        var rows = $('#example tbody tr');  // Select all rows in tbody
+        if (rows.length > 1) {  // Check if there are more than 1 row
+            rows.last().remove();  // Remove the last row
+            row_count--
+            $('#row_count').val(row_count)
+        } else {
+            alert("You can't remove the first row.");
+        }
+    }
+
+    function togglecheck(type, check = true){
+
+        let row_count = parseInt($('#row_count').val())
+        const prefix = type === 'Active' ? 'active_' : 'is_mandatory_'
+
+        if(prefix){
+            for(let i = 0; i < row_count + 1; i++){
+                $(`#${prefix}${i}`).prop('checked', true)
+            }
+        }
+    }
+
+    let serializer = 1
+    function serialize(){
+        $(".seq_no").each(function(){
+            $(this).val(serializer)
+            serializer ++
+        })
+        serializer = 1
+    }
+
+
+    $('#form-save-btn').on('click',function(){
+        var menu_code = $("#menu_code").val();
+        var config_context = $("#config_context").val();
+
+        if (menu_code && config_context){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+</script>
+{% endblock extraJs %}
+
+{% block tfoot %}
+<tfoot class="hidden">
+    <tr>
+        <td colspan="7">
+            <div class="flex justify-between">
+                <!-- left Div  -->
+                <div class="flex space-x-2">
+                    <!-- Remove Button -->
+                    <label class="border-2 border-red-500 text-red-500 font-semibold px-4 py-0.5 rounded hover:bg-red-500 hover:text-white transition text-sm cursor-pointer" onclick="removeRow(this)">
+                        Remove
+                    </label>
+                
+                    <!-- Add Button -->
+                    <label class="border-2 border-green-500 text-green-500 font-semibold px-4 py-0.5 rounded hover:bg-green-500 hover:text-white transition text-sm cursor-pointer" onclick="addRow()">
+                        Add
+                    </label>
+                </div>
+                <!-- Right Div  -->
+                <div class="flex space-x-2">
+                    <!-- Select Duplicate Button -->
+                    <label class="bg-red-500 text-white font-semibold px-3 py-1 rounded hover:bg-red-600 transition text-sm cursor-pointer" onclick="togglecheck('Mandatory')">
+                        Mandatory All
+                    </label>
+                    
+                    <!-- Active All Button -->
+                    <label class="bg-blue-500 text-white font-semibold px-3 py-1 rounded hover:bg-blue-600 transition text-sm cursor-pointer" onclick="togglecheck('Active')">
+                        Active All
+                    </label>
+                    
+                    <!-- Serialize Button -->
+                    <label class="bg-yellow-500 text-white font-semibold px-3 py-1 rounded hover:bg-yellow-600 transition text-sm cursor-pointer" onclick="serialize()">
+                        Serialize
+                    </label>
+                </div>
+            </div>
+        </td>
+    </tr>
+</tfoot>
+{% endblock tfoot %}

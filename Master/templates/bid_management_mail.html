@@ -1,0 +1,134 @@
+{% extends './base/base-form-table-new.html' %}
+{% block Title %} Master | Management Mail {% endblock Title %}
+{% block pageName %} BID Management Mail {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" id="mt_id" name="mt_id" class="hidden" value="{{ request.GET.Mt_Id }}">
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="menu_code" class="form-labels">Menu Name :</label>
+    <select name="menu_code" id="menu_code" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      {% for row in dropdown_menu %}
+        <option value="{{ row.menucode }}" {% if selected_data.0.MENU_CODE == row.menucode  %} selected {% endif %}>{{ row.menuname }}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="emp_name" class="form-labels">User Name :</label>
+    <select name="emp_name" id="emp_name" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      {% for row in dropdown_user %}
+        <option value="{{ row.empname }}" {% if selected_data.0.NAME == row.empname  %} selected {% endif %}>{{ row.empname }}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="mail_to" class="form-labels">Mails To :</label>
+    <input type="email" id="mail_to" name="mail_to" class="form-input" placeholder="User email here..." value="{{ selected_data.0.EMAIL }}" required>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.0.ACTIVE == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.0.ACTIVE == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+    <th>S No</th>
+    <th>ACTION</th>
+    <th>MENU NAME</th>
+    <th>USER NAME</th>
+    <th>EMAIL ID</th>
+    <th>ACTIVE</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ..."></th>
+    {% endfor %}
+    {% if 'M' in base_rights %}
+        <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ..."></th>
+    {% endif %}
+</tr>
+{% endblock thead %}
+
+
+{% block tbody %}
+{% for row in report_data %}
+<tr>
+    <td>{{ forloop.counter }}</td>
+    <td>
+        {% if 'M' in base_rights %}
+            <a href="/master/bid_mgt_mails/?Mt_Id={{ row.ID }}" class="inline-flex items-center px-3 py-0.5 text-sm font-semibold text-blue-900 bg-sky-100 rounded hover:bg-sky-200 transition duration-150 ease-in-out shadow-sm border border-gray-300">
+                Update  
+            </a>
+        {% endif %}
+    </td>
+    <td>{{ row.MENU_NAME }}</td>
+    <td>{{ row.NAME }}</td>
+    <td>{{ row.EMAIL }}</td>
+    <td>{{ row.ACTIVE }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    $('#form-save-btn').on('click',function(){
+
+        var menu_code = $("#menu_code").val()
+        var emp_name = $("#emp_name").val()
+
+        if (menu_code && emp_name) {
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+// -------------------- [ enable column search ] ----------------------------
+    document.addEventListener('DOMContentLoaded',function() {
+        enableColumnSearch('example')
+
+        // let table = document.getElementById('inner_table_div')
+        // table.classList.remove('max-h-[62vh]')
+        // table.classList.add('max-h-[66vh]')
+    })
+    
+    function enableColumnSearch(tableId) {
+
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+</script>
+{% endblock extraJs %}

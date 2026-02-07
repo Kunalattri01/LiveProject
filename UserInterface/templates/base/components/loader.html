@@ -1,0 +1,25 @@
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+      // Create the loader container
+      let loader = document.createElement("div");
+      loader.id = "loader";
+      loader.className = "fixed inset-0 flex items-center justify-center bg-gray-100 bg-opacity-80 z-50";
+      loader.innerHTML = `
+          <div class="flex space-x-2">
+              <div class="w-4 h-4 bg-blue-500 rounded-full animate-bounce"></div>
+              <div class="w-4 h-4 bg-blue-500 rounded-full animate-bounce delay-200"></div>
+              <div class="w-4 h-4 bg-blue-500 rounded-full animate-bounce delay-400"></div>
+          </div>
+      `;
+
+      // Append loader to the body
+      document.body.appendChild(loader);
+
+      // Hide loader after the page fully loads
+      window.addEventListener("load", function () {
+          setTimeout(() => {
+              loader.classList.add("hidden");
+          }, 300); // Adjust delay if needed
+      });
+  });
+</script>

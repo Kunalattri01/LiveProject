@@ -1,0 +1,60 @@
+<style>
+    .fade-slide-in {
+        opacity: 0;
+        transform: translateY(-10px);
+        animation: fadeSlideIn 0.5s forwards;
+    }
+    .fade-slide-out {
+        opacity: 1;
+        transform: translateY(0);
+        transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .fade-slide-out.hidden {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    @keyframes fadeSlideIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+{% if alert_message %}
+    <!-- Animated Alert Box -->
+    <div id="modern-alert" class="fade-slide-in flex items-start bg-white border border-red-200 text-red-800 p-5 rounded-lg shadow-lg max-w-lg m-4" role="alert" aria-live="assertive" aria-atomic="true">
+        <!-- Icon -->
+        <div class="mr-4 text-red-500">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-.01M12 8h.01M12 2a10 10 0 110 20 10 10 0 010-20z" />
+            </svg>
+        </div>
+
+        <!-- Content -->
+        <div class="flex-1">
+            <h4 class="font-semibold text-md text-gray-900">{{ alert_message }}</h4>
+            <p class="text-gray-600 mt-1">The following designs have not met their deadlines:</p>
+            <ul class="list-disc ml-5 text-gray-800 mt-2">
+                {% for detail in overdue_details %}
+                    <li>
+                        <strong>Style No :</strong> {{ detail.style }}<br>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Close Button -->
+        <!-- <button type="button" onclick="closeAlert()" class="ml-4 text-gray-400 hover:text-gray-500 focus:outline-none" aria-label="Close alert">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button> -->
+    </div>
+{% endif %}
+
+<script>
+    function closeAlert() {
+        const alertBox = document.getElementById('modern-alert');
+        alertBox.classList.add('fade-slide-out', 'hidden');
+        setTimeout(() => alertBox.remove(), 500);
+    }
+</script>

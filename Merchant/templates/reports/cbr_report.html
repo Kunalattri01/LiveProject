@@ -1,0 +1,296 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} Order Booking Report {% endblock Title %}
+{% block pageName %} Order Booking Report {% endblock pageName %}
+
+{% if filter_date %}
+{% block titleRight %}
+<!-- <div class="flex flex-wrap justify-end w-full" >
+    From : &nbsp;<input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" {% if from_date == request.GET.from_date %} value="{{ request.GET.from_date}}" {% endif %} value="{{from_date|date:'Y-m-d'}}" required>&nbsp; &#8594;
+    To : &nbsp;<input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" {% if to_date == request.GET.to_date %} value="{{ request.GET.to_date}}" {% endif %} value="{{to_date|date:'Y-m-d'}}" value="{{to_date|date:'Y-m-d'}}" required>&nbsp;&nbsp;
+    <select name="unit" id="unit" class="select select-xs select-bordered" required>
+        {% for row in locations %}
+        <option value="{{row.unitlocatcode}}" {% if row.unitlocatcode == selected_unit or row.unitlocatcode == request.GET.unit or row.ulocatshortcode == selected_unit %} selected {% endif %}>{{row.unitlocatname}}</option>
+        {% endfor %}
+    </select>
+    <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+</div> -->
+
+<div class="flex flex-wrap sm:text-sm">
+    <!-- <div class="p-1 sm:w-auto w-3/4">
+        <label for="report">report :</label>
+        <select name="report" id="report" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4" onchange="reportsdate()">
+            <option value="">Select an option</option>
+            <option value="MTD" {% if request.GET.report == 'MTD' %} selected {% endif %}>MTD</option>
+            <option value="FYD" {% if request.GET.report == 'FYD' %} selected {% endif %}>FYD</option>
+            <option value="YTD" {% if request.GET.report == 'YTD' %} selected {% endif %}>YTD</option>
+        </select>
+    </div> -->
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Booking Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Booking Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>    
+    <!-- <div class="p-1 sm:w-auto w-3/4">
+        <label for="buyer">Buyer :</label>
+        <select name="buyer" id="buyer" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+                <option value="{{ row.buyer_code }}" {% if request.GET.buyer == row.buyer_code %} selected {% endif %}>{{ row.buyer_name }}</option>
+            {% endfor %}
+        </select>
+    </div> -->
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+{% endif %}
+
+{% block thead %}
+<tr>
+    <th>S no.</th>
+    {% if 'M' in base_rights %}
+        <th>Action</th>
+    {% endif %}
+    <th>Booking No.</th>
+    <th>Booking Date</th>
+    <th>Order RCV Date</th>
+    <th>Buyer</th>
+    <th>Season</th>
+    <th>Style No.</th>
+    <th>Order No.</th>
+    <th>Ex-Factory Date</th>
+    <th>PCD Date</th>
+    <th>Process Type</th>
+    <th>Order Group</th>
+    <th>Shell Fabric Type</th>
+    <th>Shell Fabric Quality</th>
+    <th>Shell Sustainable Fabric</th>
+    <th>Shell Fabric Width</th>
+    <th>Shell Fabric Avg</th>
+    <th>Lining Fabric Qlty</th>
+    <th>Lining Sustainable Fabric</th>
+    <th>Lining Fabric Width</th>
+    <th>Lining Fabric Average</th>
+    <th>Process Type</th>
+    <th>Order Qty</th>
+    {% if 'D' in base_rights %}
+        <th>Cancellation</th>
+    {% endif %}
+    <th>Garment Picture</th>
+    <th>Confirm Mail</th>
+</tr>
+<tr class="p-0">
+    {% if 'M' in base_rights %}
+        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+    {% endif %}
+    {% if 'D' in base_rights %}
+        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+    {% endif %}
+    {% for row in search_indices %}
+        <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in data %}
+<tr>
+    <td>{{forloop.counter}}</td>
+    {% if 'M' in base_rights %}
+        <td>
+            <!-- <button class="btn btn-xs text-blue-900 font-bold bg-sky-100 hover:bg-sky-200" type="submit" id="update-redirect"><a href="/merchant/orderdetails/?cbr_code={{ row.cbr_code.cbr_code }}">Update</a></button> -->
+            <a href="/merchant/orderdetails/?cbr_code={{ row.cbr_code.cbr_code }}" class="btn btn-xs text-blue-900 font-bold bg-sky-100 hover:bg-sky-200 text-xs">Update</a>
+        </td>
+    {% endif %}
+    <td>{{row.cbr_code.cbr_code}}</td>
+    <td>{{row.cbr_code.cbr_date|date:'d-M-y'}}</td>
+    <td>{{row.cbr_code.order_rcv_date|date:'d-M-y'}}</td>
+    <td>{{row.cbr_code.buyer_code.buyer_name}}</td>
+    <td>{{row.cbr_code.season.season_name}}</td>
+    <td>{{row.cbr_code.style_no}}</td>
+    <td>{{row.cbr_code.order_no}}</td>
+    <td>{{row.ex_factory_date|date:'d-M-y'}}</td>
+    <td>{{row.cbr_code.pcd_date|date:'d-M-y'}}</td>
+    <td>{{row.cbr_code.process_type}}</td>
+    <td>{{row.cbr_code.order_group.order_group_name}}</td>
+    <td>{{row.cbr_code.shell_fab_type}}</td>
+    <td>{{ row.cbr_code.shell_fab_qlty }}</td>
+    <td>{{row.cbr_code.shell_sustainable_fab}}</td>
+    <td>{{row.cbr_code.shell_fab_width}}</td>
+    <td>{{row.cbr_code.shell_fab_avg|floatformat:2}}</td>
+    <td>{{ row.cbr_code.lining_fab_qlty }}</td>
+    <td>{{ row.cbr_code.lining_sustainable_fab }}</td>
+
+    <td>
+        {% if row.cbr_code.lining_fab_width is not None %}
+            {{ row.cbr_code.lining_fab_width }}
+        {% endif %}
+    </td>
+    <td>{% if row.cbr_code.lining_fab_avg is not None %}
+            {{ row.cbr_code.lining_fab_avg|floatformat:2 }}
+        {% endif %}
+    </td>
+    <td>{{ row.cbr_code.process_type }}</td>
+    <td>{{ row.qty }}</td>
+    {% if 'D' in base_rights %}
+        <td><label type="submit" class="btn-xs py-1 bg-red-500 rounded-md hover:bg-red-600 text-white cursor-pointer shadow-sm" onclick="Cancellation('{{row.cbr_code.cbr_code}}')">CANCEL</label></td>
+    {% endif %}
+
+    {% if row.cbr_code.garment_pic %}
+    <td>
+        <!-- Make the image clickable -->
+        <a href="{{ row.cbr_code.garment_pic.url }}" target="_blank">
+            <img src="{{ row.cbr_code.garment_pic.url }}" alt="Garment Image" loading="lazy" style="width:150px;height:67px;">
+        </a>
+    </td>
+    <!-- <td>
+        Trigger the modal on click
+        <a href="#" onclick="openModal('{{ row.id }}')">
+            <img src="{{ row.cbr_code.garment_pic.url }}" alt="Garment Image" class="w-24 h-24 object-cover cursor-pointer">
+        </a>
+
+        Modal
+        <div id="imageModal-{{ row.id }}" class="fixed inset-0 hidden bg-black bg-opacity-50 flex items-center justify-center">
+            <div class="bg-white rounded-lg p-4 max-w-3xl w-full">
+                <div class="flex justify-between items-center mb-4">
+                    <h5 class="text-xl font-bold">Garment Image</h5>
+                    <button onclick="closeModal('{{ row.id }}')" class="text-gray-500 hover:text-gray-700">
+                        &times;
+                    </button>
+                </div>
+                <div class="flex justify-center">
+                    <img src="{{ row.cbr_code.garment_pic.url }}" alt="Garment Image" class="max-w-full h-auto">
+                </div>
+            </div>
+        </div>
+    </td> -->
+    {% else %}
+        <td><p>No Image Attached</p></td>
+    {% endif %}
+
+    {% if row.cbr_code.confirm_mail %}
+    <td>
+        <!-- Make the image clickable -->
+        <a href="{{ row.cbr_code.confirm_mail.url }}" target="_blank">
+            <img src="{{ row.cbr_code.confirm_mail.url }}" alt="Garment Image" loading="lazy" style="width:150px;height:67px;">
+        </a>
+    </td>
+    {% else %}
+        <td><p>No Image Attached</p></td>
+    {% endif %}
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraHtml %}
+<!-- Modal Background Overlay --> 
+<div class="fixed inset-0 bg-gray-800 bg-opacity-50 items-center justify-center z-50 hidden flex" id="modal-overlay">  <!-- class = 'flex'  --> 
+    <!-- Modal Box -->
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-md p-6">
+        <input type="text" class="hidden" value="" id="cancel_cbr_code">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center">
+            <h4 class="text-xl font-semibold text-gray-800">Cancel Confirmation</h4>
+            <label class="text-gray-600 hover:text-gray-800 focus:outline-none cursor-pointer" id="close-modal" onclick="CloseBtn()">&times;</label>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="mt-2">
+            <p class="text-gray-600">Do you want to cancel the Booking?</p>
+        </div>
+
+        <!-- Modal Footer (Buttons) -->
+        <div class="mt-6 flex justify-end space-x-4">
+            <label class="px-4 py-1 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 focus:outline-none cursor-pointer" onclick="CloseBtn()" id="cancel-btn">Cancel</label>
+            <label class="px-4 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 focus:outline-none cursor-pointer" onclick="confirmBtn()" id="okay-btn">Okay</label>
+        </div>
+    </div>
+</div>
+{% endblock extraHtml %}
+
+{% block extraJs %}
+<script>
+    // Modal elements
+    const okayBtn = document.getElementById('okay-btn');
+
+    // Function to show the modal when Cancel Btn is called
+    function Cancellation(cbr_code) {
+        $('#cancel_cbr_code').val(cbr_code)
+        const modalOverlay = $('#modal-overlay')
+        modalOverlay.removeClass('hidden')
+    }
+
+    // Close the modal when clicking the 'X' button or 'Cancel'
+    function CloseBtn() {
+            $('#modal-overlay').addClass('hidden');  // Hide the modal
+    };
+
+    function confirmBtn() {
+        $('#modal-overlay').addClass('hidden')
+        // yha ajax call kra ok wait
+        console.log("Cancelled", $('#cancel_cbr_code').val())
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_data',
+                'cancel_cbr': $('#cancel_cbr_code').val(),
+            },success: function(response){
+                alert(response)
+            },error(){
+                alert('Unablt to cancel CBR.')
+            }
+        })
+    };
+
+    // Datatable Function 
+    $(document).ready(function() {
+        $('#example').DataTable({
+            scrollX: true, // Enables horizontal scrolling
+            dom: '<"top"lB>rt<"bottom"ip>',
+            buttons: ['excel'],
+            "pageLength": 5,  // Default page length
+            "lengthMenu": [ [5, 10, 20, 50, -1], [5, 10, 20, 50, "All"] ],  // Options for page length
+            ordering: false,  // Disables sorting for all columns
+            fixedHeader: true, // Enables fixed header
+            initComplete: function () {
+                // Apply the search for each column
+                this.api().columns().every(function () {
+                    var that = this;
+
+                    // Select the search input in the second header row
+                    $('input', this.header()).on('keyup change clear', function () {
+                        if (that.search() !== this.value) {
+                            that
+                                .search(this.value)
+                                .draw();
+                        }
+                    });
+                });
+            }
+        });
+    });
+
+
+    $(document).ready(function(){
+
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()
+        })
+    })
+
+    //   Snippet to handle the image modals
+    //  function openModal(id) {
+    //      document.getElementById('imageModal-' + id).classList.remove('hidden');
+    //  }
+
+    //  function closeModal(id) {
+    //      document.getElementById('imageModal-' + id).classList.add('hidden');
+    //  }
+</script>
+{% endblock extraJs %}

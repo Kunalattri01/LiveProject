@@ -1,0 +1,392 @@
+{% load static %}
+<link rel="icon" type="image/png" href="{% static 'icons/favicon.png?v=1.0' %}">  <!--  by sanjay geda   on 23/06/25 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block Title %} Page Title {% endblock Title %}</title>
+    <link rel="stylesheet" href="{% static 'css/select2.css' %}">
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script src="{% static 'js/chart.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <script src="{% static 'js/jquery.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <!-- <link rel="stylesheet" href="{% static 'css/tabulator.css' %}"> -->
+
+    <!-- apex charts -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script> -->
+    <script src="{% static 'js/apexcharts.js' %}"></script>
+
+    <!-- font awesome  -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <!-- <link rel="stylesheet" href="{% static 'css/fontawesome.css' %}"> -->
+
+    <!-- DataTables CSS -->
+    <!-- <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script> -->
+    
+    <!-- <link rel="stylesheet" href="https://cdn.datatables.net/2.1.3/css/dataTables.dataTables.css"> -->
+    <link rel="stylesheet" href="{% static 'css/dataTable.css' %}">
+
+    <!-- <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.1.1/css/buttons.dataTables.css"> -->
+
+
+    <!-- <script src="https://cdn.datatables.net/2.1.3/js/dataTables.js"></script> -->
+    <script src="{% static 'js/dataTables.js' %}"></script>
+
+    <!-- For Buttons Csv  -->
+    <!-- <script src="https://cdn.datatables.net/buttons/3.1.1/js/dataTables.buttons.js"></script> -->
+    <script src="{% static 'js/dataTables.buttons.js' %}"></script>
+
+    <!-- For Buttons Excel  -->
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script> -->
+    <script src="{% static 'js/jszip.min.js' %}"></script>
+
+    <!-- For Buttons Excel, CSV  -->
+    <!-- <script src="https://cdn.datatables.net/buttons/3.1.1/js/buttons.html5.min.js"></script> -->
+    <script src="{% static 'js/buttons.html5.min.js' %}"></script>
+
+    <!-- PDFMake for PDF export -->
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.6/pdfmake.min.js"></script> -->
+    <script src="{% static 'js/pdfmake.min.js' %}"></script>
+
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.6/vfs_fonts.js"></script> -->
+    <script src="{% static 'js/vfs_fonts.js' %}"></script>
+    
+    <!-- For Buttons print  -->
+    <!-- <script src="https://cdn.datatables.net/buttons/3.1.1/js/buttons.print.min.js"></script> -->
+    <script src="{% static 'js/buttons.print.min.js' %}"></script>
+    
+    <!-- Done  --->
+    <script src="{% static 'js/select2.js' %}"></script>
+
+    <style>
+        body{
+          overflow-y: auto;
+          max-width: 100%;
+        }
+        .top,
+        .bottom{
+          display: flex;
+          justify-content: space-between;
+          padding-bottom: 5px;
+          /* box-shadow: inset; */
+        }
+        .top{
+          padding-top: 0px;
+        }
+
+        .dt-button {
+          display: flex;
+          align-items: bottom;
+          justify-content: center;
+          background-color: rgb(96 165 250);
+          color: white; 
+          border: none; /* No border */
+          padding: 0px 30px;
+          text-align: end; /* Centered text */
+          text-decoration: none; /* No underline */
+          display: inline-block; /* Inline-block for alignment */
+          font-size: 16px; /* Increase font size */
+          /* margin: 0px;  */
+          cursor: pointer; /* Pointer/hand icon on hover */
+          border-radius: 8px; /* Rounded corners */
+          /* box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); */
+          box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+        }
+        .buttons-excel{
+          background-color: rgb(52 211 153);
+        }
+        .buttons-print{
+          background-color: rgb(251 113 133);
+        }
+        .buttons-pdf{
+          background-color: rgb(165 180 252);
+        }
+
+        .dt-button:hover {
+          background-color: rgb(217, 218, 220);
+        }
+        table.dataTable > thead > tr > th, table.dataTable > thead > tr > td {
+          padding: 6px;
+          border-bottom: 1px solid rgba(0, 0, 0, 0.3);
+        }
+
+        /* .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+            display: flex; 
+            width: fit-content;
+            flex-wrap: nowrap; 
+            overflow-y: auto; 
+            white-space: nowrap;
+            height: 100%; 
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            white-space: nowrap; 
+            margin: 2px; 
+        }*/
+
+        .select2-container--default .select2-selection--multiple {
+            display: flex;
+            height: auto; 
+            overflow-y: auto; 
+        }
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+            display: flex; /* Display selected items in a row */
+            /* width: fit-content; */
+            flex-wrap: nowrap; /* Prevent wrapping to the next line */
+            overflow-y: auto; /* Enable horizontal scrolling */
+            white-space: nowrap;
+            /* max-width: 100%; Ensure it doesn't exceed the container width */
+            height: 100%; /* Keep the height consistent */
+        }
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            white-space: nowrap; /* Prevent individual selected items from wrapping */
+            margin: 2px; /* Adjust margin for better appearance */
+            
+        }
+        /* .dt-orderable-none{
+          padding: 0;
+        }
+        .select2-container--default {
+            width: 100%;
+            max-width: 100%; 
+        } */
+        .select2-container--default .select2-dropdown {
+            z-index: 0; 
+        } 
+    </style>
+</head>
+<body>
+    {% include './components/header.html' %}
+    {% include './components/menubar.html' %}
+    {% include './components/loader.html' %}
+    {% include './components/message.html' %} 
+    {% include './components/custom-alerts.html' %} 
+
+    <form class="main custom-scrollbar form-exists" method="post" autocomplete="off" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="submit" class="hidden">
+      <div class="flex flex-wrap w-full justify-between px-2" id="Page_buttons">
+        {% if not page_name %}
+        <!-- Pagename -->
+          <div class="flex items-center text-sm font-bold left-content px-2">{% block pageName %}Page Name{% endblock pageName %}</div>
+        {% endif %}
+          <!-- button Starts -->
+          <div class="flex items-center justify-between right-content space-x-2 py-1">
+            <div class="p-1 flex flex-wrap">
+              <!-- To show filter  -->
+              {% block titleRight %}  {% endblock titleRight %}
+            </div>
+            {% if not main_buttons %}
+              {% if 'W' in request.base_rights %}
+                  <label class="bg-green-400 hover:bg-green-600 text-white font-bold rounded-md cursor-pointer text-xs sm:px-8 px-4 py-1" id="form-save-btn" id="save">Save</label >
+              {% endif %}
+                  <button type="reset" class="bg-yellow-400 hover:bg-yellow-600 text-white font-bold rounded-md text-xs sm:px-8 px-4 py-1" id="Clear">Clear</button>
+              {% if 'D' in request.base_rights %}
+                  <!-- <button type="reset" class="bg-red-400 hover:bg-red-600 text-white font-bold rounded-md text-xs sm:px-8 px-4 py-1" id="Delete">Delete</button> -->
+              {% endif %}
+            {% endif %}
+          </div>
+          <!-- button ends -->
+        </div>
+        
+
+      <!-- InputFields Starts --> 
+      {% if show_input_block %}
+        <div class="px-2 pb-2 flex justify-between align-center">
+          <fieldset class="border rounded-md border-blue-400 px-2 py-2 w-full">
+            <legend class="text-sm font-medium text-gray-700 px-2">{% block bodyTitle %}Information{% endblock bodyTitle %}</legend>
+              <!-- Containing Inputfields -->
+              <div class="flex flex-wrap w-full">
+                {% block bodyContent %}
+                {% endblock bodyContent %}
+              </div> 
+              <!-- Select Ends Here -->
+            </fieldset>
+        </div>
+      {% endif %}
+      {% block extraHtml %}{% endblock extraHtml %}
+      {% if table_report %}
+      <div class="max-w-full bg-white rounded-md mx-2 px-4 py-2 border-2 flex justify-between">
+
+        <!-- Tab Options -->
+        <div class="flex border-b pb-1">
+
+              <label class="flex items-center gap-2 px-4 py-0.5 border-b-2 border-blue-500 text-blue-600 font-bold hover:text-blue-600 text-xs cursor-pointer" id="bid-dtls">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 7h4v4H7V7zm0 6h4v4H7v-4zm6-6h4v4h-4V7zm0 6h4v4h-4v-4z"/>
+                  </svg>
+                  {% block report_label %} Detailed {% endblock report_label %}
+              </label>
+
+            {% if secondary_report %}
+              <label class="flex items-center gap-2 px-4 py-0.5 text-gray-500 hover:text-blue-600 font-bold text-xs cursor-pointer" id="bid-rate">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 17v-4h4v4H7zm0-6V7h4v4H7zm6 6v-8h4v8h-4z"/>
+                  </svg>
+                  {% block report_label1 %} Month {% endblock report_label1 %}
+              </label>
+            {% endif  %}
+            {% if tertiary_report %}
+              <label class="flex items-center gap-2 px-4 py-0.5 text-gray-500 hover:text-blue-600 font-bold text-xs cursor-pointer" id="bid-ranking">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 17v-4h4v4H7zm0-6V7h4v4H7zm6 6v-8h4v8h-4z"/>
+                  </svg>
+                  {% block report_label2 %} Buyer {% endblock report_label2 %}
+              </label>
+            {% endif %}
+        </div>
+        {% endif %}
+        <div>
+            <label class="text-white bg-blue-400 hover:bg-blue-500 px-2 font-bold rounded cursor-pointer" id="primary_export"> {% block primary_export %} EXCEL {% endblock primary_export %} </label>
+            <label class="text-white bg-blue-400 hover:bg-blue-500 px-2 font-bold rounded cursor-pointer hidden" id="secondary_export"> {% block secondary_export %} EXCEL {% endblock secondary_export %} </label>
+            <label class="text-white bg-blue-400 hover:bg-blue-500 px-2 font-bold rounded cursor-pointer hidden" id="tertiary_export"> {% block tertiary_export %} EXCEL {% endblock tertiary_export %} </label>
+        </div>
+      </div>
+
+      <div class="table-container overflow-x-auto mt-3 border rounded-md mx-2 mb-8">
+
+        <div class="max-h-[75vh] overflow-y-auto" id="firstdiv">
+            <table id="reportTable" class="w-full border-collapse">
+              <thead class="bg-pink-300 text-black sticky top-0 z-10 text-xs whitespace-nowrap">
+                    {% block thead %}
+                    <!-- Report 1 thead here -->
+                    {% endblock thead %}
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200 list-sizing whitespace-nowrap align-top">
+                    {% block tbody %}
+                      <!-- Add more rows here -->
+                    {% endblock tbody %}
+                </tbody>
+            </table>
+        </div>
+        <!-- <div class="table-container overflow-x-auto mt-3 border rounded"> -->
+
+          {% if secondary_report %}
+            <div class="max-h-[75vh] overflow-y-auto">
+                <table id="RateTable" class="w-full border-collapse hidden">
+                    <thead class="bg-pink-300 text-black sticky top-0 z-10 text-xs whitespace-nowrap">
+                        {% block thead1 %} {% endblock thead1 %}
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% block tbody1 %} {% endblock tbody1 %}
+                    </tbody>
+                </table>
+            </div>
+          {% endif %}
+        <!-- </div> -->
+
+        <!-- <div class="table-container overflow-x-auto mt-3 border rounded"> -->
+            {% if tertiary_report %}
+              <div class="max-h-[73vh] overflow-y-auto">
+                  <table id="RankingTable" class="w-full border-collapse hidden">
+                      <thead class="bg-pink-300 text-black sticky top-0 z-10 text-xs whitespace-nowrap">
+                        {% block thead2 %} {% endblock thead2 %}
+                      </thead>
+                      <tbody class="bg-white divide-y divide-gray-200">
+                          <tr class="text-center hover:bg-gray-100">
+                            {% block tbody2 %} {% endblock tbody2 %}
+
+                          </tr>
+                      </tbody>
+                  </table>
+              </div>
+            {% endif %}
+        <!-- </div> -->
+    </div>
+
+        <div>
+        </div>
+    </form>
+  <script src="{% static 'js/tailwind.js' %}"></script>
+  <script src="{% static 'js/tabulator.js' %}"></script>
+  <style>
+  </style>
+  <script>
+
+    const BidDtlsTablelabel = document.getElementById('bid-dtls')
+    const BidRateTablelabel = document.getElementById('bid-rate')
+    const BidRankingTablelabel = document.getElementById('bid-ranking')
+
+    const primary_export  = document.getElementById('primary_export')
+    const secondary_export  = document.getElementById('secondary_export')
+    const tertiary_export  = document.getElementById('tertiary_export')
+
+    const firstdiv  = document.getElementById('firstdiv')
+
+    // ==================== [ BidDtlsTablelabel ] =================
+
+    BidDtlsTablelabel.addEventListener('click',function(){
+        BidDtlsTablelabel.classList.remove('text-gray-600')
+        BidDtlsTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+        BidRateTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        BidRankingTablelabel ? BidRankingTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500') : ''
+
+        reportTable.classList.remove('hidden')
+        RateTable.classList.add('hidden')
+        BidRankingTablelabel ? RankingTable.classList.add('hidden') : ''
+        
+        firstdiv ? firstdiv.classList.remove('hidden') : ''
+
+        primary_export.classList.remove('hidden')
+        secondary_export.classList.add('hidden')
+        tertiary_export.classList.add('hidden')
+    })
+
+    BidRateTablelabel.addEventListener('click',function(){
+        BidRateTablelabel.classList.remove('text-gray-500')
+        BidRateTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+        BidDtlsTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        BidRankingTablelabel ? BidRankingTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500') : ''
+
+        reportTable.classList.add('hidden')
+        RateTable.classList.remove('hidden')
+        BidRankingTablelabel ? RankingTable.classList.add('hidden') : ''
+
+        firstdiv ? firstdiv.classList.add('hidden') : ''
+
+        primary_export.classList.add('hidden')
+        secondary_export.classList.remove('hidden')
+        tertiary_export.classList.add('hidden')
+    })
+
+    if (BidRankingTablelabel) {
+        BidRankingTablelabel.addEventListener('click',function(){
+
+            BidRankingTablelabel.classList.remove('text-gray-500')
+            BidRankingTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+            BidDtlsTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+            BidRateTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+
+            RankingTable.classList.remove('hidden')
+            reportTable.classList.add('hidden')
+            RateTable.classList.add('hidden')
+
+            firstdiv ? firstdiv.classList.add('hidden') : ''
+
+            primary_export.classList.add('hidden')
+            secondary_export.classList.add('hidden')
+            tertiary_export.classList.remove('hidden')
+        })
+    }
+
+    $(document).ready(function() {
+      $('.select-2').select2({
+        width: '100%', // Ensure the dropdown takes the full width
+        tags: false,
+        placeholder: 'Select an option',
+      });
+      
+      $('.select2-search__field').prop('readonly', true);  // Disable the input field within the Select2 dropdown
+    });
+
+  </script>
+
+  <!-- <script src="..../static/inputfields.js"></script>
+  <script src="{% static 'js/exceljs.min.js' %}"></script> -->
+  <script src="{% static 'js/xlsx.full.min.js' %}"></script>
+
+  {% block extraJs %}{% endblock extraJs %}
+</body>
+</html>

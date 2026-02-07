@@ -1,0 +1,1923 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> BID | BID Report </title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- <link rel="stylesheet" href="{% static 'css/output3.4.16.css' %}"> -->
+
+    <!-- flatpickr CSS -->
+    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"> -->
+    <link rel="stylesheet" href="{% static 'css/flatpickr.min.css' %}">
+
+    <!-- <link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.css" rel="stylesheet"> -->
+    <link rel="stylesheet" href="{% static 'css/tom-select.css' %}">
+
+    <!-- <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script> -->
+    <script src="{% static 'js/tom-select.complete.min.js' %}"></script>
+
+    <!-- font awesome  -->
+    <link rel="stylesheet" href="{% static 'css/fontawesome.css' %}">
+    
+    <!-- jQuery -->
+    <script src="{% static 'js/jquery.js' %}"></script>
+
+    <style>
+        /* Custom Scrollbar */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #888;
+        }
+        .numeric {
+            font-family: "Courier New", Courier, monospace;
+            
+        }
+        .list-sizing{
+            font-size: 11px;
+        }
+        .ts-control{
+            padding: 3px 10px;
+        }
+        .strikethrough {
+            text-decoration: line-through;
+            text-decoration-thickness: 2px; /* Increase thickness */
+        }
+    </style>
+    
+</head>
+<body class="bg-gray-50">
+    {% load custom_filters %}
+
+    <!-- Main Content Div -->
+    <div class="h-screen">
+        <input type="text" class="hidden" name="Bid_Code" id="Bid_Code">
+        <input type="text" class="hidden" name="Row_Id" id="Row_Id">
+
+        <!-- Top Bar -->
+        <div class="px-3 py-2">
+
+            <!-- Top Bar -->
+            <div class="flex justify-between items-center">
+                <h1 class="text-sm font-bold text-violet-800">BID Report</h1>
+                <div class="flex items-center space-x-2">
+                    <div>
+                        <select id="bid_dtls" name="bid_dtls" autocomplete="off" class="w-64 border font-semibold rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="">Select BID Type...</option>
+                            {% for row in bid_type %}
+                                <option value="{{ row.Id }}" {% if request.GET.bid_dtls == row.Id|stringformat:"s" %} selected {% endif %}>{{ row.Bid_Type }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="flex items-center border border-gray-300 rounded px-4  bg-white shadow-sm">
+                        <!-- Calendar Icon -->
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-500 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M6 2a1 1 0 011 1v1h6V3a1 1 0 112 0v1h1a2 2 0 012 2v10a2 2 0 01-2 2H3a2 2 0 01-2-2V6a2 2 0 012-2h1V3a1 1 0 112 0v1zM3 8v8h14V8H3z" clip-rule="evenodd"/>
+                        </svg>
+                        <!-- Date Range Input -->
+                        <input id="dateRangePicker" type="text" class="outline-none bg-transparent text-gray-700 w-52 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tabs -->
+            <div>
+                <div class="border-b-2">
+                    <div class="flex space-x-4">
+                        <button id="summary" class="hidden px-2 py-1 text-blue-600 border-b-2 border-blue-600 font-semibold focus:outline-none hover:text-blue-600 text-sm">Summary Report</button>
+                        <button id="Intermediate" class="hidden px-2 py-1 text-gray-600 font-semibold focus:outline-none hover:text-blue-600 text-sm">Intermediate Report</button>
+                        <button id="Details" class="hidden px-2 py-1 text-gray-600 font-semibold focus:outline-none hover:text-blue-600 text-sm">Details Report</button>
+                    </div>
+                </div>  
+            </div>
+
+            <div id="SummaryPage">
+                <div class="p-3">
+                    <button class="bg-blue-600 text-white px-3 py-1 text-sm rounded" onclick="getReport()">
+                        Get Report
+                    </button>
+
+                    <label class="bg-gray-300 text-gray-700 px-3 py-1 text-sm rounded ml-2 cursor-pointer">
+                        <a href="/bid/bid_entry/">
+                            Add +
+                        </a>
+                    </label>
+                </div>
+                
+                <!-- Data Table -->
+                <div class="max-w-full bg-white rounded-md px-4 py-2 border-2 flex justify-between">
+
+                    <!-- Tab Options -->
+                    <div class="flex border-b pb-1">
+                        <button class="flex items-center gap-2 px-4 py-0.5 border-b-2 border-blue-500 text-blue-600 font-bold hover:text-blue-600 text-xs" id="bid-dtls">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 7h4v4H7V7zm0 6h4v4H7v-4zm6-6h4v4h-4V7zm0 6h4v4h-4v-4z"/>
+                            </svg>
+                            BID Details
+                        </button>
+                        <button class="flex items-center gap-2 px-4 py-0.5 text-gray-500 hover:text-blue-600 font-bold text-xs" id="bid-rate">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 17v-4h4v4H7zm0-6V7h4v4H7zm6 6v-8h4v8h-4z"/>
+                            </svg>
+                            BID Rate
+                        </button>
+                        <button class="flex items-center gap-2 px-4 py-0.5 text-gray-500 hover:text-blue-600 font-bold text-xs" id="bid-ranking">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 17v-4h4v4H7zm0-6V7h4v4H7zm6 6v-8h4v8h-4z"/>
+                            </svg>
+                            BID Ranking
+                        </button>
+                    </div>
+
+                    <div id="print_icon_div" class="hidden space-x-2">
+                        <!-- <label class="text-white bg-blue-400 hover:bg-blue-500 px-2 font-semibold rounded cursor-pointer" id="print-PDF"> PDF </label>
+                        <label class="text-white bg-blue-400 hover:bg-blue-500 px-2 font-semibold rounded cursor-pointer" onclick="printRateTable()"> PDF Table </label> -->
+
+                                                <label class="text-white bg-blue-400 hover:bg-blue-500 px-2 font-semibold rounded cursor-pointer" onclick="openInNewWindow('Approval')"> PDF </label> <!-- id="print-PDF"  -->
+                        <label class="text-white bg-blue-400 hover:bg-blue-500 px-2 font-semibold rounded cursor-pointer" onclick="openInNewWindow('Participants')"> PDF Table </label> 
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-container overflow-x-auto mt-3 border rounded">
+                    <div class="max-h-[75vh] overflow-y-auto">
+                        <table id="reportTable" class="w-full border-separate">
+                            <thead class="bg-gray-200 text-gray-600 sticky top-0 z-10 text-xs whitespace-nowrap">
+                                <tr>
+                                    <th class="border px-1 py-0.5">#</th>
+                                    <th class="border px-1 py-0.5">R. Code</th>
+                                    <th class="border px-1 py-0.5">Image</th>
+                                    <th class="border px-1 py-0.5">Buyer Name</th>
+                                    <th class="border px-1 py-0.5">Category</th>
+                                    <th class="border px-1 py-0.5">Sub Category</th>
+                                    <th class="border px-1 py-0.5 min-w-14">Item</th>
+                                    <th class="border px-1 py-0.5">Style</th>
+                                    <th class="border px-1 py-0.5">Qty</th>
+                                    <th class="border px-1 py-0.5">UOM</th>
+                                    <th class="border px-1 py-0.5">Quality</th>
+                                    <th class="border px-1 py-0.5">Brand</th>
+                                    <th class="border px-1 py-0.5">Expected Delv Date</th>
+                                    <th class="border px-1 py-0.5">Open / Close</th>
+                                    <th class="border px-1 py-0.5">Color</th>
+                                    <th class="border px-1 py-0.5">Size</th>
+                                    <th class="border px-1 py-0.5">Remark</th>
+                                    <th class="border px-1 py-0.5">Approval Remark</th>
+                                    <th class="border px-1 py-0.5">Entry By</th>
+                                </tr>
+                                <tr>
+                                    {% for row in dtl_indices %}
+                                        <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search..."></th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200 list-sizing whitespace-nowrap align-top">
+                                {% if details_report %}
+                                    {% for row in details_report %}
+                                    
+                                    <tr class="text-center hover:bg-gray-100">
+                                        <td class="border px-1 py-1 font-semibold text-green-600 whitespace-nowrap"> {{ forloop.counter }} </td>
+                                        <td class="border px-1 py-1 font-semibold whitespace-nowrap text-left"> 
+                                            <span class="px-1 text-cyan-600 hover:text-cyan-700 hover:underline cursor-pointer" 
+                                                    onclick="GetBidDtls('{{ row.Bid_Code }}')"> {{ row.Bid_Code }} </span>
+                                            
+                                            {% if row.vendor_Response > 0 %}
+                                                <span class="px-2 py-0.5 text-white bg-red-500 rounded-full text-xs">
+                                                    {{ row.vendor_Response }}
+                                                </span>
+                                            {% endif %}
+                                            
+                                            <div class="p-2">
+                                                <label class="p-1 bg-green-500 text-white rounded hover:bg-green-600 cursor-pointer" id="email_{{forloop.counter}}"
+                                                        onclick="openConfirmModal('{{ row.Bid_Code }}', '{{ forloop.counter }}' )"> Send Email </label>
+                                            </div>
+
+
+                                        </td>
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul>
+                                                {% for img in row.Images %}
+                                                    {% if img.Image %}
+                                                        <li><a href="/media/BID/Trims/{{ img.Image|slice:'7:' }}" target="_blank" 
+                                                                class="text-violet-700 underline font-medium">Image- {{ forloop.counter }}</a></li>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+
+                                        {% comment %}
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 10px; list-style-type: disc; list-style-position: inside;">
+                                                {% for category in row.Categories %}
+                                                    <li>{{ category.Cat_Name }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        {% endcomment %}
+
+                                        <td class="border px-1 py-1 font-semibold">
+                                            {{ row.Buyer_Name }}
+                                        </td>
+
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for category in row.Categories %}
+                                                    <li style="margin-left: 5px;">{{ category.Cat_Name }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for subcategory in row.SubCategories %}
+                                                    <li style="margin-left: 5px;">{{ subcategory.Sub_Cat_Name|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1 text-left max-w-36" style="overflow-x: auto; white-space: nowrap;">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc; display: inline-block; ">
+                                                {% for item in row.items %}
+                                                    <li style="margin-left: 5px;">{{ item.Item|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for style in row.Styles %}
+                                                    <li style="margin-left: 5px;">{{ style.Style_No|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for qty in row.Quantities %}
+                                                    <li style="margin-left: 5px;">{{ qty.Qty|indian_format|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for u in row.UOMs %}
+                                                    <li style="margin-left: 5px;">{{ u.UOM|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for Qlty in row.Qualties %}
+                                                    <li style="margin-left: 5px;">{{ Qlty.Quality|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for brand in row.Brands %}
+                                                    <li style="margin-left: 5px">{{ brand.Brand|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1 align-top"> {{ row.Expected_Delv_Date|date:'d-M-Y' }} </td>
+                                        <td class="border px-1 py-1 align-top"> {{ row.Open_On }} <br> 
+                                            {% if row.Closed_On %} <span class="text-green-700 font-bold"> Closed </span> {% else %} 
+                                                <span class="text-red-700 font-bold"> Not closed Yet </span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for color in row.Colors %}
+                                                    <li style="margin-left: 5px;">{{ color.Color|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for size in row.Sizes %}
+                                                    <li style="margin-left: 5px;">{{ size.Size|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1 text-left">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for remark in row.Remarks %}
+                                                    <li style="margin-left: 5px;">{{ remark.Remark|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1">
+                                            <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                                                {% for row in row.Approval_Rate_Remarks %}
+                                                    <li style="margin-left: 5px">{{ row.Approval_Rate|default:'---' }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                        <td class="border px-1 py-1 align-top">
+                                            {{ row.Entry_by|title }}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                <tr class="text-center hover:bg-gray-100">
+                                    <td class="border px-1 py-1 font-semibold text-green-600 whitespace-nowrap" colspan="18"> No Records </td>
+                                </tr>
+                                {% endif %}
+                                <!-- Add more rows here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- <div class="table-container overflow-x-auto mt-3 border rounded"> -->
+                        <div class="max-h-[75vh] overflow-y-auto">
+                            <table id="RateTable" class="w-full border-separate hidden">
+                                <thead class="bg-gray-200 text-gray-600 sticky top-0 z-10 text-xs whitespace-nowrap">
+                                    <tr>
+                                        <th class="border px-1 py-0.5">#</th>
+                                        <th class="border px-1 py-0.5">Buyer</th>
+                                        <th class="border px-1 py-0.5">Vendor</th>
+                                        <th class="border px-1 py-0.5">Mail</th>
+                                        <th class="border px-1 py-0.5">Contact</th>
+                                        <th class="border px-1 py-0.5">Style</th>
+                                        <th class="border px-1 py-0.5">Category</th>
+                                        <th class="border px-1 py-0.5">Sub Category</th>
+                                        <th class="border px-1 py-0.5">Item</th>
+                                        <th class="border px-1 py-0.5">Size</th>
+                                        <th class="border px-1 py-0.5">Brand</th>
+                                        <th class="border px-1 py-0.5">Qty</th>
+                                        {% if  'Perm0316' in special_rights %}
+                                            <th class="border px-1 py-0.5">Provided Rate</th>
+                                            <th class="border px-1 py-0.5">Ishman Price</th>
+                                            <th class="border px-1 py-0.5">V. Revised Price</th>
+                                        {% endif %}
+                                        <th class="border px-1 py-0.5">Vendor Remarks</th>
+                                        <th class="border px-1 py-0.5">Approval Remarks</th>
+                                        {% if  'Perm0317' in special_rights %}
+                                            <th class="border px-1 py-0.5">Status</th>
+                                        {% endif %}
+                                        <th class="border px-1 py-0.5">V. Entry Time</th>
+                                        <th class="border px-1 py-0.5">Approved Time</th>
+                                        <th class="border px-1 py-0.5">Approved By</th>
+                                    </tr>
+                                    <tr>
+                                        {% for row in rate_indices %}
+                                            <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search..."></th>
+                                        {% endfor %}
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200 text-xs align-top">
+                                    <tr class="text-center hover:bg-gray-100">
+                                        {% if  'Perm0316' in special_rights %}
+                                            <td class="border px-1 py-1 font-semibold text-green-600 whitespace-nowrap" colspan="16"> No Records </td>
+                                        {% else %}
+                                            <td class="border px-1 py-1 font-semibold text-green-600 whitespace-nowrap" colspan="15"> No Records </td>
+                                        {% endif %}
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    <!-- </div> -->
+
+                    <!-- <div class="table-container overflow-x-auto mt-3 border rounded"> -->
+                        <div class="max-h-[73vh] overflow-y-auto">
+                            <table id="RankingTable" class="w-full border-separate hidden">
+                                <thead class="bg-gray-200 text-gray-600 sticky top-0 z-10 text-xs whitespace-nowrap">
+                                    <tr>
+                                        <th class="border px-2 py-0.5">#</th>
+                                        <th class="border px-2 py-0.5">Style No</th>
+                                        <th class="border px-2 py-0.5">Vendor</th>
+                                        <th class="border px-2 py-0.5">Category</th>
+                                        <th class="border px-2 py-0.5">Sub Category</th>
+                                        <th class="border px-2 py-0.5">Item</th>
+                                        <th class="border px-2 py-0.5">Size</th>
+                                        <th class="border px-2 py-0.5">Brand</th>
+                                        <th class="border px-2 py-0.5">Qty</th>
+                                        {% if 'Perm0316' in special_rights %}
+                                            <th class="border px-2 py-0.5">V. Rate</th>
+                                            <th class="border px-2 py-0.5">Ishman Rate</th>
+                                            <th class="border px-2 py-0.5">V. Revised Rate</th>
+                                        {% endif %} 
+                                        <th class="border px-2 py-0.5">Vendor Remarks</th>
+                                        {% if 'Perm0317' in special_rights %}
+                                            <th class="border px-2 py-0.5">Status</th>
+                                        {% endif %} 
+                                        <th class="border px-2 py-0.5">Rank</th>
+                                        <th class="border px-2 py-0.5">Status</th>
+                                        <th class="border px-2 py-0.5">Vendor Entry Time</th>
+                                        <th class="border px-2 py-0.5">Approved Time</th>
+                                        <th class="border px-2 py-0.5">Approved By</th>
+                                    </tr>
+                                    <tr>
+                                        {% for row in ranking_indices %}
+                                            <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search..."></th>
+                                        {% endfor %}
+                                        
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200 text-xs font-semibold">
+                                    <tr class="text-center hover:bg-gray-100">
+                                        {% if  'Perm0316' in special_rights %}
+                                            <td class="border px-1 py-1 font-semibold text-green-600 whitespace-nowrap" colspan="16"> No Records </td>
+                                        {% else %}
+                                            <td class="border px-1 py-1 font-semibold text-green-600 whitespace-nowrap" colspan="15"> No Records </td>
+                                        {% endif %}
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    <!-- </div> -->
+                </div>
+
+            </div>
+            
+            <div>
+                <div id="IntermediatePage" class="hidden">
+                    This page show the Intermediate Content
+                </div>
+            </div>
+            <div>
+                <div id="DetailsPage" class="hidden">
+                    This page show the Details Content
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Background -->
+    <div id="RateProvidingModal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+
+        <input type="text" class="hidden" name="rate_rows" id="rate_rows">
+
+        <!-- Modal Container -->
+        <div class="bg-white rounded-lg shadow-lg w-1/2 p-3">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center border-b pb-2">
+                <h2 class="text-lg font-semibold">Price Details</h2>
+                <label onclick="closeModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                    ✖
+                </label>
+            </div>
+
+            <!-- Modal Body with Scrollable Table -->
+            <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+                <table class="w-full border-collapse border border-gray-300">
+                    <!-- Sticky Header -->
+                    <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10">
+                        <tr>
+                            <th class="border-2 border-gray-300 px-3 py-0.5">Item</th>
+                            <th class="border-2 border-gray-300 px-3 py-0.5">Vendor Price</th>
+                            <th class="border-2 border-gray-300 px-3 py-0.5">Ishman Price <br> ( Must be less than or equals to vendor price )</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rate_giving_table" class="text-gray-700 min-h-[50px] text-center">
+                        <!-- Dynamic Comments will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="mt-2 flex justify-end">
+                <label onclick="submitPrice()" class="px-4 py-1 bg-blue-500 text-white rounded hover:bg-blue-700 cursor-pointer">
+                    Save
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Vendor To Send Mail Modal  -->
+    <div id="confirmVendorModal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+
+        <input type="text" class="hidden" name="mailVendor_rows" id="mailVendor_rows">
+        <input type="text" class="hidden" name="vendor_list" id="vendor_list"> <!-- Input to send the mail to selected vendors -->
+        <input type="text" class="hidden" name="mail_bidcode" id="mail_bidcode"> <!-- Input to send the mail For the specific BidCode -->
+        <input type="text" class="hidden" name="totalvendor" id="totalvendor"> <!-- Input having all the vendor code of the selected Bid's Category -->
+
+        <!-- Modal Container -->
+        <div class="bg-white rounded-lg shadow-lg w-1/3 p-3">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center border-b pb-2">
+                <h2 class="text-md font-semibold">Select Vendor to Include in the bid</h2>
+                <label onclick="closeMailVendorModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                    ✖
+                </label>
+            </div>
+
+            <!-- Modal Body with Scrollable Table -->
+            <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+                <table class="w-full border-collapse border border-gray-300">
+                    <!-- Sticky Header -->
+                    <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10">
+                        <tr>
+                            <th class="border-2 border-gray-300 px-3">#</th>
+                            <th class="border-2 border-gray-300 px-3">VendorName</th>
+                        </tr>
+                    </thead>
+                    <tbody id="confirm_vendor_tbody" class="text-gray-700 min-h-[50px] text-center">
+                        <!-- Dynamic Comments will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="mt-2 flex justify-between">
+                <div class="space-x-2">
+                    <label class="px-2 py-0.5 bg-white text-green-600 rounded hover:bg-green-600 hover:text-white border border-green-600 cursor-pointer" id="toggle_btn" onclick="togglevendor()">
+                        Select All
+                    </label>
+                </div>
+                <div>
+                    <label onclick="Send_CommonMail()" class="px-4 py-0.5 bg-blue-500 text-white rounded hover:bg-blue-700 cursor-pointer" id="mail_btn">
+                        Send
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script> -->
+    <script src="{% static 'js/flatpickr.js' %}"></script>
+    <script>
+
+        const special_rights_arr = JSON.parse('{{ special_rights_arr|safe|escapejs|escape }}');
+
+        // ======================== [ Selection / Filters ] =========================
+
+        // --------- [ Dropdown ] --------
+        new TomSelect("#bid_dtls", {
+            create: false,
+            sortField: {
+                field: "text",
+                direction: "asc"
+            }
+        });
+
+        //  ---------------- [ Date Field  ] ----------------------
+
+        // Get query parameters from the URL
+        function getQueryParam(param) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(param);
+        }
+
+        // Check if URL has from_date and to_date
+        let urlFromDate = getQueryParam('from_date');
+        let urlToDate = getQueryParam('to_date');
+
+        // Use URL values if available, otherwise fallback to backend values
+        let fromDate = urlFromDate ? new Date(urlFromDate).toLocaleDateString('en-GB', {
+            day: '2-digit', month: 'short', year: 'numeric'
+        }) : "{{ from_date|date:'d M Y' }}";
+
+        let toDate = urlToDate ? new Date(urlToDate).toLocaleDateString('en-GB', {
+            day: '2-digit', month: 'short', year: 'numeric'
+        }) : "{{ to_date|date:'d M Y' }}";
+
+
+        // Initialize Flatpickr
+        flatpickr("#dateRangePicker", {
+            mode: "range",
+            dateFormat: "d M Y",
+            defaultDate: [fromDate, toDate],
+        });
+
+        // ------------------------ [ DateField Ends ] -------------
+
+        const Summarylabel = document.getElementById('summary')
+        const Intermediatelabel = document.getElementById('Intermediate')
+        const Detailslabel = document.getElementById('Details')
+
+        const Summary_Page = document.getElementById('SummaryPage')
+        const Intermediate_Page = document.getElementById('IntermediatePage')
+        const Details_Page = document.getElementById('DetailsPage')
+
+        const BidDtlsTablelabel = document.getElementById('bid-dtls')
+        const BidRateTablelabel = document.getElementById('bid-rate')
+        const BidRankingTablelabel = document.getElementById('bid-ranking')
+
+
+        // ================= [ Summary Report ] =========================
+        Summarylabel.addEventListener('click',function(){
+            // To switch between Content as per label 
+            Summary_Page.classList.remove('hidden')
+            Intermediate_Page.classList.add('hidden')
+            Details_Page.classList.add('hidden')
+
+            Intermediatelabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+            Detailslabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+            Summarylabel.classList.add('text-blue-600','border-b-2','border-blue-600')
+
+            let reportTable = document.getElementById('reportTable')
+            let RateTable = document.getElementById('RateTable')
+            let RankingTable = document.getElementById('RankingTable')
+
+        })
+
+        // ================= [ Intermediate ] =========================
+        Intermediatelabel.addEventListener('click',function(){
+            Summary_Page.classList.add('hidden')
+            Intermediate_Page.classList.remove('hidden')
+            Details_Page.classList.add('hidden')
+
+            Intermediatelabel.classList.remove('text-gray-600')
+            Intermediatelabel.classList.add('text-blue-600','border-b-2','border-blue-600')
+            Detailslabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+            Summarylabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+        })
+
+        // ================= [ Details ] =========================
+        Detailslabel.addEventListener('click',function(){
+            Summary_Page.classList.add('hidden')
+            Intermediate_Page.classList.add('hidden')
+            Details_Page.classList.remove('hidden')
+            
+            Detailslabel.classList.remove('text-gray-600')
+            Detailslabel.classList.add('text-blue-600','border-b-2','border-blue-600')
+            Intermediatelabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+            Summarylabel.classList.remove('text-blue-600','border-b-2','border-blue-600')
+        })
+
+        // ==================== [ BidDtlsTablelabel ] =================
+
+        BidDtlsTablelabel.addEventListener('click',function(){
+            BidDtlsTablelabel.classList.remove('text-gray-600')
+            BidDtlsTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+            BidRateTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+            BidRankingTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+
+            reportTable.classList.remove('hidden')
+            RateTable.classList.add('hidden')
+            RankingTable.classList.add('hidden')
+
+            $('#print_icon_div').addClass('hidden') // To hide the PDF Button Showing On Bid Rate Tab
+        })
+
+        BidRateTablelabel.addEventListener('click',function(){
+            BidRateTablelabel.classList.remove('text-gray-500')
+            BidRateTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+            BidDtlsTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+            BidRankingTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+
+            reportTable.classList.add('hidden')
+            RateTable.classList.remove('hidden')
+            RankingTable.classList.add('hidden')
+
+            $('#print_icon_div').removeClass('hidden') // To show the PDF Button Showing On Bid Rate Tab
+        })
+
+        BidRankingTablelabel.addEventListener('click',function(){
+
+            BidRankingTablelabel.classList.remove('text-gray-500')
+            BidRankingTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+            BidDtlsTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+            BidRateTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+
+            RankingTable.classList.remove('hidden')
+            reportTable.classList.add('hidden')
+            RateTable.classList.add('hidden')
+            $('#print_icon_div').addClass('hidden')
+
+            let Bid_Code = $('#Bid_Code').val()
+            if (Bid_Code){
+                $.ajax({
+                    url:'',
+                    data: {
+                        'call': 'get_ranking',
+                        'Bid_Code': Bid_Code
+                    },success: function(response){
+                        console.log('response ranking : ', response)
+
+                        const rankingTable = document.getElementById('RankingTable');
+                        const rankingTableBody = rankingTable.querySelector('tbody');
+                        rankingTableBody.innerHTML = ''; // Clear previous data
+
+                        let previousItem = ''; 
+                        let colorMap = {}; // To store unique colors for each item
+                        let colorClasses = ['bg-red-100', 'bg-blue-100', 'bg-green-100', 'bg-yellow-100', 'bg-purple-100']; // Define different colors
+                        let colorIndex = 0; // Track color assignment
+
+                        // $('#print_icon_div').addClass('hidden')
+
+                        if (response && response.length > 0) {
+                            response.forEach((row, index) => {
+
+                                // const tr = document.createElement('tr');
+                                // tr.classList.add('text-center', 'hover:bg-gray-100');
+
+                                // Check if the current item is the same as the previous one
+                                let displayItem = row.Item || '-';
+
+                                // Assign a unique color for each item
+                                if (!(displayItem in colorMap)) {
+                                    colorMap[displayItem] = colorClasses[colorIndex % colorClasses.length];
+                                    colorIndex++;
+                                }
+
+                                const tr = document.createElement('tr');
+                                tr.classList.add('text-center', 'hover:bg-gray-100', colorMap[displayItem]); // Apply the color class dynamically
+
+                                tr.innerHTML = `
+                                    <td class="border px-2 py-1">${index + 1}</td>
+                                    <td class="border px-2 py-1">${row.Style_No || '-'}</td>
+                                    <td class="border px-2 py-1 min-w-32">${row.Vendor_Name || '-'}</td>
+                                    <td class="border px-2 py-1">${row.Cat_Name || '-'}</td>
+                                    <td class="border px-2 py-1">${row.Sub_Cat_Name || '-'}</td>
+                                    <td class="border px-2 py-1 min-w-32">${displayItem}</td>
+                                    <td class="border px-2 py-1">${row.Size || '-'}</td>
+                                    <td class="border px-2 py-1">${row.Brand || '-'}</td>
+                                    <td class="border px-2 py-1">${formatNumber(row.Qty)}</td>
+                                    
+                                    <td class="border px-2 py-1 bidranking_rate_column ${row.Item_Rank === 1 ? 'text-green-500 font-black' : ''} 
+                                            ${parseFloat(row.Vendor_Rate) > parseFloat(row.Revised_Vendor_Rate) && row.Revised_Vendor_Rate != null ? 'strikethrough' : ''} ">
+                                        ${formatNumber(row.Vendor_Rate)}
+
+                                    </td>
+                                    <td class="border px-2 py-1 bidranking_rate_column">${formatNumber(row.Quoted_Rate)}</td>
+                                    <td class="border px-2 py-1 bidranking_rate_column 
+                                            ${parseFloat(row.Vendor_Rate) < parseFloat(row.Revised_Vendor_Rate) && row.Revised_Vendor_Rate != null ? 'strikethrough' : ''}">
+                                                ${formatNumber(row.Revised_Vendor_Rate)}
+                                    </td>
+                                    <td class="border px-2 py-1 min-w-32">${row.Vendor_Remark || '-'}</td>
+                                    <td class="border px-4 py-0.5 approval_icons" id='item_approval_${index}'>
+                                        ${row.Approved_Status ? '<span class="text-green-700 font-bold"> APPROVED </span>' : 
+                                            `<label 
+                                                class="py-0.5 px-2 bg-red-600 cursor-pointer hover:bg-red-700 text-white rounded" 
+                                                onclick="item_approval('${row.Bid_Code}', '${row.Vendor_Code}', '${row.Row_Id}', '${index}')"> Pending </label>`}
+                                    </td>
+                                    <td class="border px-2 py-1 text-white font-bolder ${row.Item_Rank === 1 ? 'bg-green-400 ' : 'bg-yellow-400'}">
+                                        ${row.Item_Rank || '-'}
+                                    </td>
+                                    <td class="border px-2 py-1">
+                                        ${row.Approved_Status ? '<span class="text-green-700 font-bold"> Approved </span>' : 
+                                            '<span class="text-red-600 font-bold"> Pending... </span>'}
+                                    </td>
+                                    <td class="border px-2 py-1">${row.Vendor_Entry_datetime 
+                                        ? `${formatDate(row.Vendor_Entry_datetime)}`
+                                        : '-'
+                                    }</td>
+                                    <td class="border px-2 py-1">${row.Approved_On 
+                                        ? `${formatDate(row.Approved_On)}`
+                                        : '-'
+                                    }</td>
+                                    <td class="border px-2 py-1">${row.EmpName || ''}</td>
+                                `;
+                                rankingTableBody.appendChild(tr);
+                            });
+
+                            rankingTable.classList.remove('hidden');
+
+                            if (!special_rights_arr.includes('Perm0316')) {
+                                document.querySelectorAll('.bidranking_rate_column').forEach(el => {
+                                    el.style.display = 'none';
+                                });
+                            }
+                            
+                            if (!special_rights_arr.includes('Perm0317')) {
+                                document.querySelectorAll('.approval_icons').forEach(el => {
+                                    el.style.display = 'none';
+                                });
+                            }
+
+                        } else {
+                            rankingTableBody.innerHTML = '<tr><td colspan="15" class="text-center py-0.5 text-gray-500">No data found</td></tr>';
+                            rankingTable.classList.remove('hidden');
+                        }
+
+                    },error: function(xhr,data,error){
+                        console.warn('alert unable to fetch the ranking')
+                    }
+                })
+            }
+
+        })
+        
+        
+        // ---------------------------- [ Bid Rate Report Starts ]  ---------------------
+
+        // Function to format date as "01-Jan-25"
+        function formatCustomDate(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            if (isNaN(date)) return '-';
+
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", 
+                            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const day = date.getDate().toString().padStart(2, '0');
+            const month = months[date.getMonth()];
+            const year = date.getFullYear().toString().slice(-2); // Get last two digits of the year
+
+            return `${day}-${month}-${year}`;
+        }
+
+        // To show the Bid Rate Report 
+        function GetBidDtls(BidCode) {
+            if (BidCode) {
+                $.ajax({
+                    url: '',
+                    data: {
+                        'call': 'get_bidRate',
+                        'BidCode': BidCode,
+                    },
+                    success: function (response) {
+                        console.log('response rate:', response);
+
+                        const rankTableBody = document.querySelector('#RateTable tbody');
+                        rankTableBody.innerHTML = ''; // Clear previous data
+
+                        if (response && response.length > 0) {
+                            response.forEach((row, index) => {
+                                const tr = document.createElement('tr');
+                                tr.classList.add('text-center', 'hover:bg-gray-100');
+
+                                tr.innerHTML = `
+                                    <td class="border px-2 py-1 text-green-600 whitespace-nowrap">${index + 1}</td>                                  
+                                    <td class="border px-2 py-1 font-semibold">${row.Buyer_Name || ''}</td>                                  
+                                    <td class="border font-semibold px-2 py-1">
+                                        ${row.Vendor_Name  || ''}
+                                        ${row.Mail_Status ?  '<span class="text-green-600 block"> Mail sent </span>'
+                                        : '<span class="text-red-600 block"> Mail Not Sent </span>'}
+                                    </td>
+                                    <td class="font-semibold border px-2 py-1 align-top">
+                                        <label class="p-0.5 rounded text-white bg-purple-400 block cursor-pointer" id='specific_mail_icon_${index}'
+                                            onclick="Send_SelectedMail('${row.Bid_Code}','${row.Vendor_Code}', '${index}')"> Mail </label> 
+                                    </td>
+                                    <td class="numeric font-semibold border px-2 py-1">${row.Mobile_No || ''}</td>
+                                    <td class="list-sizing border px-2 py-1 whitespace-nowrap text-left">${extractData(row.Styles, 'Style_No')}</td>
+                                    <td class="list-sizing whitespace-nowrap border px-2 py-1 text-left">${extractData(row.Categories, 'Cat_Name')}</td>
+                                    <td class="list-sizing whitespace-nowrap border px-2 py-1 text-left">${extractData(row.SubCategories, 'Sub_Cat_Name')}</td>
+                                    <td class="list-sizing whitespace-nowrap border px-2 py-1 text-left">${extractData(row.items, 'Item')}</td>
+                                    <td class="list-sizing whitespace-nowrap border px-2 py-1 text-left">${extractData(row.Sizes, 'Size')}</td>
+                                    <td class="list-sizing whitespace-nowrap border px-2 py-1 text-left">${extractData(row.Brands, 'Brand')}</td>
+                                    <td class="list-sizing whitespace-nowrap border px-2 py-1 text-left">${extractData(row.Quantites, 'Qty')}</td>
+                                    <td class="list-sizing border px-2 py-1 bidrate-rate-col text-left">${extractData(row.Vendor_Rates, 'Vendor_Rate')}</td>
+                                    <td class="border px-2 bidrate-rate-col ${row.Ishman_Rates[0].Quoted_Rate ? 'py-1 text-left' : 'py-3' }" id="pricing_col_${index}">
+                                        
+                                        ${row.Ishman_Rates[0].Quoted_Rate ? extractData(row.Ishman_Rates, 'Quoted_Rate') : 
+                                            `<label class="py-1 px-2 bg-green-600 cursor-pointer hover:bg-green-700 text-white rounded" 
+                                                onclick="InternalPrice('${row.Bid_Code}','${row.Vendor_Code}','${index}')" 
+                                                id="give_icon_${index}"> Give </label>` }
+                                        
+                                    </td>
+                                    <td class="border px-2 py-1 bidrate-rate-col text-left">${extractData(row.Revised_Vendor_Rates, 'Revised_Vendor_Rate')}</td>
+                                    <td class="list-sizing border px-2 py-1 text-left">${extractData(row.Vendor_Remarks, 'Vendor_Remark')}</td>
+                                    <td class="list-sizing border px-2 py-1 text-left">${extractData(row.Approval_Rate_Remarks, 'Approval_Rate')}</td>
+                                    <td class="border px-2 py-3 approval_icons">
+                                        ${row.Vendor_Rates.some(vendor => vendor.Vendor_Rate !== null)
+                                            ? (Array.isArray(row.apr_status) && row.apr_status.some(status => status.Approved_Status === true) 
+                                                ? `${extractData(row.apr_status, 'Approved_Status')}` 
+                                                : `<label id="icon_${index}" class="py-1 px-2 bg-red-600 cursor-pointer hover:bg-red-700 text-white rounded" 
+                                                        onclick="confirmApproval('${row.Bid_Code}', '${row.Vendor_Code}', '${index}')"> Pending </label>`)
+                                            : '<span class="text-yellow-800 font-bold"> WAITING... </span>' }
+                                    </td>
+                                    <td class="border px-4 py-1 text-left whitespace-nowrap">${extractData(row.vendor_entrytime, 'Vendor_Entry_datetime')}</td>
+                                    <td class="border px-4 py-1 font-bold text-green-700" id='appoved_on_${index}'>${formatDate(row.Approved_On)}</td>
+                                    <td class="border px-2 py-1 font-bold text-green-700" id='appoved_by_${index}'>${row.EmpName || ''}</td>
+                                `;
+                                rankTableBody.appendChild(tr);
+                            });
+
+                            $('#Bid_Code').val(BidCode);
+                            RateTable.classList.remove('hidden');
+
+                            if (!special_rights_arr.includes('Perm0316')) {
+                                document.querySelectorAll('.bidrate-rate-col').forEach(el => {
+                                    el.style.display = 'none';
+                                });
+                            }
+                            if (!special_rights_arr.includes('Perm0317')) {
+                                document.querySelectorAll('.approval_icons').forEach(el => {
+                                    el.style.display = 'none';
+                                });
+                            }
+
+                        } else {
+                            console.log('No data found');
+                            rankTableBody.innerHTML = '<tr><td colspan="15" class="text-center py-0.5 text-gray-500">No data found</td></tr>';
+                            RateTable.classList.remove('hidden');
+                        }
+                    },
+                    error: function (xhr, data, error) {
+                        console.warn('Unable to get the bid rate:', error);
+                    }
+                });
+                BidRateTablelabel.click();
+            }
+        }
+
+        // function to show the table data in form of unordered list while formating of number and datetime
+        function extractData(array, key) {
+            if (!array?.length) return '-';
+            return `<ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                ${array.map(item => {
+                    const value = item[key];
+                    // Check for Approved_Status and return "APPROVED" if true
+                    if (key === 'Approved_Status') {
+                        return `<li>${value === true ? '<span class="text-green-700 font-bold">APPROVED</span>' : ''}</li>`;
+                    }
+
+                    // Check for keys that need number formatting
+                    if (key === 'Qty' || key === 'Vendor_Rate' || key === 'Quoted_Rate') {
+                        return `<li>${formatNumber(value)}</li>`;
+                    }
+                    if (key === 'Vendor_Entry_datetime') {
+                        return `<li>${formatCustomDate(value)}</li>`;
+                    }
+                    return `<li>${value || ''}</li>`;
+                }).join('')}
+            </ul>`;
+        }
+
+        // ================ [ Helper Function to format the number , date and datetime ] ===============
+
+        // Utility function to format dates
+        function formatDate(dateTime) {
+            if (!dateTime) return '';
+            const [date, time] = dateTime.split('T');
+            const [year, month, day] = date.split('-');
+
+            // Convert month number to short month name
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", 
+                                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const formattedDate = `${parseInt(day)}-${monthNames[parseInt(month) - 1]}-${year.slice(2)}`;
+
+            return `${formattedDate}<br>${time.split('.')[0]}`;
+        }
+
+        // Function to format numbers with commas
+        function formatNumber(num) {
+            if (num === null || num === undefined || isNaN(num)) return '-';
+            return Number(num).toLocaleString('en-IN');
+        }
+
+        // Separate function to convert and format the date
+        function convertToDate(dateString) {
+            let dateObj = new Date(dateString);
+            if (isNaN(dateObj.getTime())) {
+                return "Invalid Date";
+            }
+            return dateObj.toLocaleDateString('en-CA'); // 'en-CA' gives YYYY-MM-DD
+        }
+
+        // ================================= [ Helper Functions Ends ] =================
+
+
+        // Function to Confirm the Approval
+        // function confirmApproval(BidCode, VendorCode, Index){
+
+        //     let Confirmation = confirm('Do you want to Approve the bid for the selected Vendor ?')
+
+        //     if(Confirmation){
+        //         if(BidCode, VendorCode){
+        //             $.ajax({
+        //                 url: '',
+        //                 data: {
+        //                     'call': 'bid_approve',
+        //                     'BidCode': BidCode,
+        //                     'VendorCode': VendorCode,
+        //                 },success: function(response){
+        //                     console.log('approval response : ', response)
+        //                     let message = response.Message
+        //                     let Status = response.Status
+        //                     let approval_dlts = response.approval_dlts
+                            
+        //                     if (response){
+        //                         alert(message)
+        //                         if(Status === 1){
+
+        //                             const label = document.getElementById(`icon_${Index}`)
+        //                             label.innerText = 'Approved'; // Update the text
+        //                             label.classList.replace('bg-red-600', 'bg-green-600'); // Replace the class
+        //                             label.classList.replace('hover:bg-red-700', 'hover:bg-green-700'); // Replace the class
+                                    
+        //                             const Approved_by = document.getElementById(`appoved_by_${Index}`)
+        //                             Approved_by.innerText = approval_dlts[0].EmpName
+
+        //                             const Approved_On = document.getElementById(`appoved_on_${Index}`)
+
+        //                             Approved_On.innerHTML = `${approval_dlts[0].Approved_On.split('T')[0]} <br> 
+        //                                                         ${approval_dlts[0].Approved_On.split('T')[1].split('.')[0]}`;
+
+        //                         }
+        //                     }            
+
+        //                     console.log(response)
+        //                 },error: function(xhr,data , error){
+        //                     console.log('alert unable to update the approval status')
+        //                 }
+        //             })
+        //         }else{
+        //             alert('An Unexpected Error has Occurred')
+        //         }
+        //     }
+        // }
+
+        // ============================ [ To Get the BID Details Report ] ========================
+        function getReport() {
+
+            let daterange = document.getElementById('dateRangePicker').value;
+            console.log("Date Range using JS:", daterange);
+            
+            // If you want to split the range by 'to'
+            if (daterange.includes('to')) {
+                let dates = daterange.split('to').map(date => date.trim());
+
+                let startDate = convertToDate(dates[0])
+                let endDate = convertToDate(dates[1])
+                let bid_dtls = document.getElementById('bid_dtls').value;
+
+                if(startDate && endDate && bid_dtls){
+                    window.location = ""+"?from_date="+startDate+'&to_date='+endDate+'&bid_dtls='+bid_dtls
+                }
+
+            } else {
+                console.log("Invalid Date Range or Missing 'to'");
+            }
+        }
+
+        // $(document).ready(function () {
+        //     let table = $("#reportTable").DataTable({
+        //         dom: 'Bfrtip',
+        //         buttons: [
+        //             { extend: 'copyHtml5', text: '📋 Copy' },
+        //             { extend: 'csvHtml5', text: '📂 CSV' },
+        //             { extend: 'excelHtml5', text: '📊 Excel' },
+        //             { extend: 'pdfHtml5', text: '📄 PDF' },
+        //             { extend: 'print', text: '🖨 Print' }
+        //         ],
+        //         paging: true,
+        //         searching: true,
+        //         ordering: true,
+        //         responsive: true,
+        //         lengthMenu: [5, 10, 25, 50],
+        //     });
+
+        //     // Append buttons to custom div
+        //     table.buttons().container().appendTo('#exportButtons');
+
+        //     // Custom search
+        //     $("#tableSearch").on("keyup", function () {
+        //         table.search(this.value).draw();
+        //     });
+        // });
+
+
+
+        // ==================== [ function to send the common mail ] ========================
+        function Send_CommonMail(){
+
+            document.getElementById('mail_btn').innerText = "Sending..."
+
+            let vendors =  document.getElementById('vendor_list').value;
+            let mail_bidcode =  document.getElementById('mail_bidcode').value;
+            // showLoader()
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'send_mail',
+                    'bid_code': mail_bidcode,
+                    'vendors': vendors
+                },success: function(response){
+                    // hideLoader()
+                    if(response){
+                        // sendbutton.innerHTML = 'Sent Successfully';
+                        document.getElementById('confirmVendorModal').classList.add('hidden');
+                        document.getElementById('mail_btn').innerText = "Send"
+
+                        alert(response.message)
+                    }
+                },error: function(xhr,data,error){
+                    console.log('alert unable to send the mail : ', error)
+                }
+            })
+        }
+        
+        
+        // =============================== [ function to Print the Approval ] ====================
+        document.getElementById('print-PDF').addEventListener('click', function () {
+            const table = document.getElementById('RateTable');
+            const thead = table.querySelector('thead').cloneNode(true);
+            const firstRow = thead.rows[0].cloneNode(true); // Clone only the first row
+            const tbody = document.createElement('tbody');
+
+            // Get the Bid_Code value
+            const bidCode = document.getElementById('Bid_Code').value || 'N/A';
+
+            const statusIndex = Array.from(firstRow.cells).findIndex(cell => cell.innerText.includes('Status'));
+            const vendorTimeIndex = Array.from(firstRow.cells).findIndex(cell => cell.innerText.includes('Vendor Entry Time'));
+
+            // Remove the 2nd and 3rd column from the header
+            firstRow.deleteCell(3); // Second Column
+            firstRow.deleteCell(3); // Third Column (Index shifts after deletion)
+
+            // Filter only approved rows
+            Array.from(table.querySelectorAll('tbody tr')).forEach(row => {
+                const statusCell = row.cells[statusIndex]?.innerText.trim();
+                if (statusCell && statusCell.includes('APPROVED')) {
+                    const newRow = row.cloneNode(true);
+                    newRow.deleteCell(3); // Remove 2nd column
+                    newRow.deleteCell(3); // Remove 3rd column (Index shifts after deletion)
+                    tbody.appendChild(newRow);
+                }
+            });
+
+            if (!tbody.rows.length) {
+                alert('No approved rows found!');
+                return;
+            }
+
+            // Create a new table for printing
+            const printTable = document.createElement('table');
+            const printThead = document.createElement('thead');
+            printThead.appendChild(firstRow);
+            printTable.appendChild(printThead);
+            printTable.appendChild(tbody);
+            printTable.border = '1';
+
+            // Open Print Window
+            const printWindow = window.open('', '', 'width=900,height=600');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Print Approved Rows</title>
+                    <style>
+                        body {
+                            margin: 0;
+                            padding: 0;
+                            font-family: 'Segoe UI', Arial, sans-serif;
+                            background-color: #f9f9f9;
+                        }
+                        h3 {
+                            color: #0056b3;
+                            margin-top: 20px;
+                            text-align: center;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin-top: 20px;
+                            background-color: #fff;
+                            font-size: 10px;
+                            table-layout: auto;
+                        }
+                        th, td {
+                            border: 1px solid #ccc;
+                            padding: 8px;
+                            text-align: center;
+                            word-wrap: break-word;
+                        }
+                        th {
+                            background-color: #0056b3;
+                            color: black;
+                            font-weight: 600;
+                        }
+                        tr:nth-child(even) {
+                            background-color: #f2f2f2;
+                        }
+                        @media print {
+                            @page {
+                                size: A4 landscape;
+                                margin: 1cm;
+                            }
+                            h3 {
+                                color: #000;
+                            }
+                            table {
+                                width: 100%;
+                                transform: scale(1);
+                                transform-origin: top left;
+                                page-break-inside: avoid;
+                            }
+                            th, td {
+                                border-color: #000;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h3>Bid Code: <span class="highlight">${bidCode}</span></h3>
+                    ${printTable.outerHTML}
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        });
+        
+
+        // document.getElementById('print-PDF').addEventListener('click', function () {
+        //     const table = document.getElementById('RateTable');
+        //     const thead = table.querySelector('thead').cloneNode(true);
+        //     const firstRow = thead.rows[0].cloneNode(true); // Clone only the first row
+        //     const tbody = document.createElement('tbody');
+
+        //     // Get the Bid_Code value
+        //     const bidCode = document.getElementById('Bid_Code').value || 'N/A';
+
+        //     const approvedByIndex = Array.from(firstRow.cells).findIndex(cell => cell.innerText.includes('Approved By'));
+        //     const approvedTimeIndex = Array.from(firstRow.cells).findIndex(cell => cell.innerText.includes('Approved Time'));
+        //     const vendorTimeIndex = Array.from(firstRow.cells).findIndex(cell => cell.innerText.includes('Vendor Entry Time'));
+
+        //     // Filter only approved rows
+        //     Array.from(table.querySelectorAll('tbody tr')).forEach(row => {
+        //         const approvedByCell = row.cells[approvedByIndex]?.innerText.trim();
+        //         const approvedTimeCell = row.cells[approvedTimeIndex]?.innerText.trim();
+        //         if (approvedByCell && approvedTimeCell) {
+        //             tbody.appendChild(row.cloneNode(true));
+        //         }
+        //     });
+
+        //     if (!tbody.rows.length) {
+        //         alert('No approved rows found!');
+        //         return;
+        //     }
+
+        //     // Create a new table for printing
+        //     const printTable = document.createElement('table');
+        //     const printThead = document.createElement('thead');
+        //     printThead.appendChild(firstRow);
+        //     printTable.appendChild(printThead);
+        //     printTable.appendChild(tbody);
+        //     printTable.border = '1';
+
+        //     // Open Print Window
+        //     const printWindow = window.open('', '', 'width=900,height=600');
+        //     printWindow.document.write(`
+        //         <html>
+        //         <head>
+        //             <title>Print Approved Rows</title>
+        //             <style>
+        //                 body {
+        //                     margin: 0;
+        //                     padding: 0;
+        //                     font-family: 'Segoe UI', Arial, sans-serif;
+        //                     background-color: #f9f9f9;
+        //                 }
+        //                 h3 {
+        //                     color: #0056b3;
+        //                     margin-top: 20px;
+        //                     text-align: center;
+        //                 }
+        //                 table {
+        //                     width: 100%;
+        //                     border-collapse: collapse;
+        //                     margin-top: 20px;
+        //                     background-color: #fff;
+        //                     font-size: 10px;
+        //                     table-layout: auto;
+        //                 }
+        //                 th, td {
+        //                     border: 1px solid #ccc;
+        //                     padding: 8px;
+        //                     text-align: center;
+        //                     word-wrap: break-word;
+        //                 }
+        //                 th {
+        //                     background-color: #0056b3;
+        //                     color: #000000;
+        //                     font-weight: 600;
+        //                 }
+        //                 tr:nth-child(even) {
+        //                     background-color: #f2f2f2;
+        //                 }
+        //                 td:nth-child(${vendorTimeIndex + 1}) {
+        //                     white-space: nowrap;
+        //                     color: #000000; /* Highlight Vendor Entry Time */
+        //                 }
+        //                 .highlight {
+        //                     background-color: #e7f4ff;
+        //                     font-weight: bold;
+        //                 }
+        //                 @media print {
+        //                     @page {
+        //                         size: A4 landscape;
+        //                         margin: 1cm;
+        //                     }
+        //                     h3 {
+        //                         color: #000;
+        //                     }
+        //                     table {
+        //                         width: 100%;
+        //                         transform: scale(1);
+        //                         transform-origin: top left;
+        //                         page-break-inside: avoid;
+        //                     }
+        //                     th, td {
+        //                         border-color: #000;
+        //                     }
+        //                     td:nth-child(${vendorTimeIndex + 1}) {
+        //                         white-space: nowrap;
+        //                     }
+        //                 }
+        //             </style>
+        //         </head>
+        //         <body>
+        //             <h3>Bid Code: <span class="highlight">${bidCode}</span></h3>
+        //             ${printTable.outerHTML}
+        //         </body>
+        //         </html>
+        //     `);
+        //     printWindow.document.close();
+        //     printWindow.print();
+        // });
+
+
+
+        function InternalPrice(BidCode,VendorCode,index){
+            if(BidCode && VendorCode){
+                $.ajax({
+                    url: '',
+                    data: {
+                        'call': 'give_price',
+                        'BidCode': BidCode,
+                        'VendorCode': VendorCode
+                    },success: function(response){
+                        console.log('response give price : ', response)
+                        let tbody = document.getElementById('rate_giving_table')
+                        tbody.innerHTML = ""
+
+                        if(response && response.length > 0){
+                            response.forEach(function(item,index){
+                                let row = `<tr>
+                                                <td class="border border-gray-300 px-3 py-0.5 hidden">
+                                                    <input type="text" name="bid_code_${index}" id="bid_code_${index}" value="${item.Bid_Code}">
+                                                </td>
+                                                <td class="border border-gray-300 px-3 py-0.5 hidden">
+                                                    <input type="text" name="row_Id_${index}" id="row_Id_${index}" value="${item.Row_Id}">
+                                                </td>
+                                                <td class="border border-gray-300 px-3 py-0.5 hidden">
+                                                    <input type="text" name="vendor_code_${index}" id="vendor_code_${index}" value="${item.Vendor_Code}">
+                                                </td>
+                                                <td class="border border-gray-300 px-3 py-0.5">${item.Item}</td>
+                                                <td class="border border-gray-300 px-3 py-0.5" id="vend_rate_${index}">${item.Vendor_Rate}</td>
+                                                <td class="border border-gray-300 px-3 py-0.5">
+                                                    <input type="number" class="px-2 rounded text-gray-800 w-full text-center" min="0"
+                                                            name="ishman_price_${index}" id="ishman_price_${index}" oninput="checkprice(${index})">
+                                                </td>
+                                            </tr>`;
+
+                                tbody.innerHTML += row;
+                            })
+                            document.getElementById("rate_rows").value = index;
+                            document.getElementById("RateProvidingModal").classList.remove("hidden");
+
+                        }else{
+                            let row = `<tr>
+                                    <td class="border border-gray-300 px-3 py-0.5" colspan="3"> No Records </td>
+                                </tr>`
+
+                            tbody.innerHTML += row;
+                            document.getElementById("RateProvidingModal").classList.remove("hidden");
+                        }
+
+                    },error(xhr,data,error){
+                        console.log('unable to provide the price : ' , error)
+                    }
+                })
+            }
+        }
+
+        function closeModal() {
+            document.getElementById("rate_rows").value = '';
+            document.getElementById("RateProvidingModal").classList.add("hidden");
+        }
+
+        // function submitPrice() {
+        //     let tableRows = document.querySelectorAll("#rate_giving_table tr");
+
+        //     if (tableRows.length > 0) {
+        //         let dataToSend = new FormData();
+        //         dataToSend.append('call', 'ishman_price');
+        //         dataToSend.append('pricerows', tableRows.length);
+
+        //         // Loop through table rows and extract data
+        //         tableRows.forEach((row, index) => {
+        //             let bid_code = row.querySelector(`input[name="bid_code_${index}"]`).value;
+        //             let row_Id = row.querySelector(`input[name="row_Id_${index}"]`).value;
+        //             let vendor_code = row.querySelector(`input[name="vendor_code_${index}"]`).value;
+        //             let ishman_price = row.querySelector(`input[name="ishman_price_${index}"]`).value;
+
+        //             dataToSend.append(`bid_code_${index}`, bid_code);
+        //             dataToSend.append(`row_Id_${index}`, row_Id);
+        //             dataToSend.append(`vendor_code_${index}`, vendor_code);
+        //             dataToSend.append(`ishman_price_${index}`, ishman_price);
+        //         });
+
+        //         $.ajax({
+        //             url: '',
+        //             type: 'POST',  // Use POST method
+        //             data: dataToSend,
+        //             processData: false,  // Required for FormData
+        //             contentType: false,  // Required for FormData
+        //             success: function(response) {
+        //                 console.log('Updating Ishman price:', response);
+        //                 alert(response.Msg); // Show success or error message
+        //             },
+        //             error: function(xhr, data, error) {
+        //                 console.log('Unable to update the Ishman price:', error);
+        //             }
+        //         });
+        //     }
+        // }
+
+
+        function submitPrice() {
+            // let pricerows = document.getElementById("rate_rows").value;
+            let tableRows = document.querySelectorAll("#rate_giving_table tr");
+            let rate_rows = document.getElementById("rate_rows").value;
+
+            if (tableRows.length > 0) {
+                let dataToSend = {
+                    'call': 'ishman_price',
+                    'pricerows': tableRows.length
+                };
+
+                // Loop through table rows and extract data from input fields
+                tableRows.forEach((row, index) => {
+                    let bidCodeInput = row.querySelector(`#bid_code_${index}`);
+                    let rowIdInput = row.querySelector(`#row_Id_${index}`);
+                    let vendorCodeInput = row.querySelector(`#vendor_code_${index}`);
+                    let ishmanPriceInput = row.querySelector(`#ishman_price_${index}`);
+
+                    if (bidCodeInput && rowIdInput && vendorCodeInput && ishmanPriceInput) {
+                        dataToSend[`bid_code_${index}`] = bidCodeInput.value.trim();
+                        dataToSend[`row_Id_${index}`] = rowIdInput.value.trim();
+                        dataToSend[`vendor_code_${index}`] = vendorCodeInput.value.trim();
+                        dataToSend[`ishman_price_${index}`] = ishmanPriceInput.value.trim();
+                    }
+                });
+
+                $.ajax({
+                    url: '',
+                    data: dataToSend,
+                    success: function(response) {
+                        let pricing = response.updated_data
+
+                        alert(response.Msg)
+                        pricing.forEach(function(i){
+                            console.log(i.Quoted_Rate)
+                        })
+                        let ul = document.createElement('ul'); // Create an unordered list
+                        ul.style.margin = "0";
+                        ul.style.paddingLeft = "20px";
+                        ul.style.listStyleType = "disc"; // Apply styles directly
+
+                        pricing.forEach(function(i) {
+                            let li = document.createElement('li'); // Create a list item
+                            li.textContent = i.Quoted_Rate; // Set the text content to Quoted_Rate
+                            ul.appendChild(li); // Append the list item to the unordered list
+                        });
+                        document.getElementById(`pricing_col_${rate_rows}`).innerHTML=""
+                        document.getElementById(`pricing_col_${rate_rows}`).classList.remove('align-top', 'py-3');
+                        document.getElementById(`pricing_col_${rate_rows}`).classList.add('py-1')
+                        // Append the list to an existing container in your HTML
+                        document.getElementById(`pricing_col_${rate_rows}`).appendChild(ul);
+
+                        console.log('Updating Ishman price:', response);
+                    },
+                    error: function(xhr, data, error) {
+                        console.log('Unable to update the Ishman price:', error);
+                    }
+                });
+            }
+            document.getElementById("rate_rows").value = '';
+            document.getElementById("RateProvidingModal").classList.add("hidden");
+        }
+
+        function checkprice(index){
+            let vendor_price_str = document.getElementById(`vend_rate_${index}`).innerText.trim();
+            let ishman_price_str = document.getElementById(`ishman_price_${index}`).value.trim();
+            if(vendor_price_str && ishman_price_str){
+                vendor_price = parseFloat(vendor_price_str)
+                ishman_price = parseFloat(ishman_price_str)
+
+                if(ishman_price > vendor_price){
+                    document.getElementById(`ishman_price_${index}`).value = ""
+                    document.getElementById(`ishman_price_${index}`).classList.add('border', 'border-red-500')
+                }else{
+                    document.getElementById(`ishman_price_${index}`).classList.remove('border', 'border-red-500')
+                }
+                
+            }
+        }
+
+
+        // print rate table 
+        // function printRateTable() {
+        //     let table = document.getElementById('RateTable');
+        //     if (!table) {
+        //         console.warn('Table with ID "RateTable" not found!');
+        //         return;
+        //     }
+
+        //     // Clone the first header row and remove the 3rd and 4th columns
+        //     let theadRow = table.querySelector('thead tr:first-child').cloneNode(true);
+        //     theadRow.deleteCell(3); // Remove 3rd column
+        //     theadRow.deleteCell(3); // Remove 4th column (index shifts after deletion)
+
+        //     // Clone tbody and remove the 3rd and 4th columns from each row
+        //     let tbodyClone = table.querySelector('tbody').cloneNode(true);
+        //     Array.from(tbodyClone.rows).forEach(row => {
+        //         row.deleteCell(3); // Remove 3rd column
+        //         row.deleteCell(3); // Remove 4th column (index shifts after deletion)
+        //     });
+
+        //     let printWindow = window.open('', '_blank'); // Open a new window
+        //     printWindow.document.write(`
+        //         <html>
+        //         <head>
+        //             <title>Print Rate Table</title>
+        //             <style>
+        //                 body {
+        //                     font-family: Arial, sans-serif;
+        //                     margin: 20px;
+        //                     text-align: center;
+        //                     padding: 0;
+        //                 }
+        //                 table {
+        //                     width: 100%;
+        //                     border-collapse: collapse;
+        //                     margin: auto;
+        //                 }
+        //                 th, td {
+        //                     border: 1px solid black;
+        //                     padding: 10px;
+        //                     text-align: left;
+        //                     font-size: 14px;
+        //                 }
+        //                 td {
+        //                     vertical-align: top;
+        //                 }
+        //                 th {
+        //                     background-color: #4CAF50;
+        //                     color: black;
+        //                     font-size: 16px;
+        //                 }
+        //                 td:nth-child(14) {
+        //                     white-space: nowrap;
+        //                 }
+        //                 td:nth-child(4) {
+        //                     min-width: 120px;
+        //                 }
+        //                 @media print {
+        //                     body {
+        //                         margin: 0;
+        //                         padding: 10px;
+        //                     }
+        //                     table {
+        //                         page-break-inside: auto;
+        //                     }
+        //                     tr {
+        //                         page-break-inside: avoid;
+        //                         page-break-after: auto;
+        //                     }
+        //                 }
+        //             </style>
+        //         </head>
+        //         <body>
+        //             <h2>Rate Table</h2>
+        //             <table>
+        //                 <thead>${theadRow.outerHTML}</thead>
+        //                 ${tbodyClone.outerHTML}
+        //             </table>
+        //             <script>
+        //                 window.onload = function() { window.print(); window.close(); };
+        //             <\/script>
+        //         </body>
+        //         </html>
+        //     `);
+
+        //     printWindow.document.close();
+        // }
+
+        function printRateTable() {
+            const table = document.getElementById('RateTable');
+            if (!table) {
+                console.warn('Table with ID "RateTable" not found!');
+                return;
+            }
+
+            /* ---------- CLONE & CLEAN HEADER ---------- */
+            const theadRow = table.querySelector('thead tr:first-child').cloneNode(true);
+            theadRow.deleteCell(4); // remove 4th col (index 3)
+            theadRow.deleteCell(3); // remove 3rd col (index 2)
+
+            /* ---------- CLONE, FILTER, TRIM BODY ---------- */
+            const tbodyClone = table.querySelector('tbody').cloneNode(true);
+
+            // Iterate **backwards** so removing rows doesn't mess up the loop
+            for (let i = tbodyClone.rows.length - 1; i >= 0; i--) {
+                const row = tbodyClone.rows[i];
+                const thirdCellText = row.cells[2]?.textContent.trim().toLowerCase() || '';
+
+                // keep the row only if “mail sent” appears in the 3rd cell
+                if (!thirdCellText.includes('mail sent')) {
+                    row.parentNode.removeChild(row);  // drop the row
+                    continue;
+                }
+
+                // Delete the 4th and 3rd columns (order matters!)
+                row.deleteCell(4); // original 4th column
+                row.deleteCell(3); // original 3rd column (index shifts after previous delete)
+            }
+
+            /* ---------- PRINT WINDOW ---------- */
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Print Rate Table</title>
+                    <style>
+                        body{font-family:Arial,sans-serif;margin:20px;text-align:center}
+                        table{width:100%;border-collapse:collapse;margin:auto}
+                        th,td{border:1px solid #000;padding:10px;text-align:left;font-size:14px}
+                        th{background:#4CAF50;color:#000;font-size:16px}
+                        @media print{
+                            body{margin:0;padding:10px}
+                            table{page-break-inside:auto}
+                            tr{page-break-inside:avoid}
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h2>Rate Table</h2>
+                    <table>
+                        <thead>${theadRow.outerHTML}</thead>
+                        ${tbodyClone.outerHTML}
+                    </table>
+                    <script>
+                        window.onload = function(){ window.print(); window.close(); };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+
+
+        function openConfirmModal(bid, index) {
+            // Show the modal
+            
+            document.getElementById('mail_bidcode').value = bid;
+
+            $.ajax({
+                url: '', // Replace with your actual endpoint
+                data: {
+                    'call': 'get_mail_vendor',
+                    'bid': bid,
+                },
+                success: function (response) {
+                    console.log('Response mail sending vendors:', response);
+
+                    let tbody = document.getElementById('confirm_vendor_tbody');
+                    tbody.innerHTML = ""; // Clear previous content
+
+                    document.getElementById('confirmVendorModal').classList.remove('hidden');
+
+                    let vendorCodes = []; // Array to store Vendor_Code values
+                    response.forEach(function (i,index) {
+                        vendorCodes.push(i.Vendor_Code); // Store Vendor_Code
+
+                        let row = `
+                            <tr class="border border-gray-300">
+                                <td class="px-3 py-0.5">
+                                    <input type="checkbox" class="mail_checkbox" id="vendor_${index}" name="vendor_${index}" onclick="addVendortoMail('${i.Vendor_Code}', '${index}')">
+                                </td>
+                                <td class="px-3 py-0.5">${i.Vendor_Name}</td>
+                            </tr>`;
+
+                        tbody.insertAdjacentHTML("beforeend", row);
+                    });
+
+                    // Fill the totalvendor input with comma-separated Vendor_Code values
+                    document.getElementById('totalvendor').value = vendorCodes.join(',');
+
+                    // Fill the mailVendor_rows input with the count of vendors
+                    document.getElementById('mailVendor_rows').value = response.length;
+
+                },
+                error: function (xhr, data, error) {
+                    console.warn('Unable to fetch vendor details:', error);
+                }
+            });
+        }
+
+        function addVendortoMail(Vendor, index) {
+            let checkbox = document.getElementById(`vendor_${index}`).checked;
+            let vendorListElement = document.getElementById('vendor_list');
+            let vendorArr = vendorListElement.value.split(',').filter(v => v.trim() !== "");
+            let toggle_btn = document.getElementById('toggle_btn'); 
+
+
+            if (checkbox) {
+                if (!vendorArr.includes(Vendor)) {
+                    vendorArr.push(Vendor);
+
+                    toggle_btn.classList.remove('text-green-600','border-green-600','hover:bg-green-600')
+                    toggle_btn.classList.add('text-red-600','border-red-600','hover:bg-red-600')
+                    toggle_btn.innerText = "Unselect All"
+                }
+
+            } else {
+                vendorArr = vendorArr.filter(v => v !== Vendor);
+                if (!vendorArr.length){
+                    toggle_btn.classList.add('text-green-600','border-green-600','hover:bg-green-600')
+                    toggle_btn.classList.remove('text-red-600','border-red-600','hover:bg-red-600')
+                    toggle_btn.innerText = "Select All"
+                }
+            }
+
+            vendorListElement.value = vendorArr.join(',');
+        }
+
+        // function to toggle the checkbox to send the mail to selected vendors 
+        function togglevendor() {
+            let vendorCheckboxes = document.querySelectorAll('.mail_checkbox'); // Assuming it's a class
+            let toggle_btn = document.getElementById('toggle_btn');
+
+            // Check if at least one checkbox is checked
+            let isAnyChecked = Array.from(vendorCheckboxes).some(checkbox => checkbox.checked);
+
+            if(isAnyChecked){
+                
+                vendorCheckboxes.forEach(checkbox => {
+                    checkbox.checked = false; // Unchecks all checkboxes
+                });
+
+                // changing styling of the btn 
+                toggle_btn.classList.add('text-green-600','border-green-600','hover:bg-green-600')
+                toggle_btn.classList.remove('text-red-600','border-red-600','hover:bg-red-600')
+                toggle_btn.innerText = "Select All"
+
+                // clear the vendor_list as no checkbox is selected to send the mail
+                document.getElementById('vendor_list').value = ""
+
+            }else{
+                vendorCheckboxes.forEach(checkbox => {
+                    checkbox.checked = true; // Chcecks all checkboxes
+                });
+
+                // Getting the total VendorCode active for a bid's Category 
+                let totalVendorCodes = document.getElementById('totalvendor').value;
+                document.getElementById('vendor_list').value = totalVendorCodes; // assign the value of total VendorCode as all checkboxes are selected
+
+                // changing styling of the btn 
+                toggle_btn.classList.remove('text-green-600','border-green-600','hover:bg-green-600')
+                toggle_btn.classList.add('text-red-600','border-red-600','hover:bg-red-600')
+                toggle_btn.innerText = "Unselect All"
+            }
+        }
+
+        // function to close the modal contains vendor list for the mail sending 
+        function closeMailVendorModal() {
+            document.getElementById("confirmVendorModal").classList.add("hidden");
+        }
+
+        // function to send the mail to a individual vendor 
+        function Send_SelectedMail(BidCode,VendorCode,index){
+            let userConfirmed =  confirm('Do you want to send the single mail to the selected vendor ?')
+
+            if(userConfirmed){
+                document.getElementById(`specific_mail_icon_${index}`).innerText = '...'
+                // showLoader();
+
+                $.ajax({
+                    url: '',
+                    data: {
+                        'call': 'selected_mail',
+                        'mailing_bid': BidCode,
+                        'mail_vendor': VendorCode
+                    },success: function(response){
+                        // hideLoader();
+
+                        if(response){
+                            alert(response)
+                            document.getElementById(`specific_mail_icon_${index}`).innerText = 'Sent'
+                        }
+
+                        // console.log('specific mail : ', response)
+                    },error: function(xhr,data,error){
+                        console.log('alert unable to send the specific mail : ', error)
+                    }
+                })
+            }
+        }
+
+        // function to approve all the item of a particular bid 
+        function confirmApproval(BidCode, VendorCode, Index){
+
+            let Confirmation = confirm('Do you want to Approve the bid for the selected Vendor ?')
+
+            if(Confirmation){
+                if(BidCode, VendorCode){
+                    $.ajax({
+                        url: '',
+                        data: {
+                            'call': 'bid_approve',
+                            'BidCode': BidCode,
+                            'VendorCode': VendorCode,
+                        },success: function(response){
+                            console.log('approval response : ', response)
+                            let message = response.Message
+                            let Status = response.Status
+                            let approval_dlts = response.approval_dlts
+                            
+                            if (response){
+                                alert(message)
+                                if(Status === 1){
+
+                                    const label = document.getElementById(`icon_${Index}`)
+                                    label.innerText = 'Approved'; // Update the text
+                                    label.classList.replace('bg-red-600', 'bg-green-600'); // Replace the class
+                                    label.classList.replace('hover:bg-red-700', 'hover:bg-green-700'); // Replace the class
+                                    
+                                    const Approved_by = document.getElementById(`appoved_by_${Index}`)
+                                    Approved_by.innerText = approval_dlts[0].EmpName
+
+                                    const Approved_On = document.getElementById(`appoved_on_${Index}`)
+
+                                    Approved_On.innerHTML = `${approval_dlts[0].Approved_On.split('T')[0]} <br> 
+                                                                ${approval_dlts[0].Approved_On.split('T')[1].split('.')[0]}`;
+
+                                }
+                            }            
+
+                            console.log(response)
+                        },error: function(xhr,data , error){
+                            console.log('alert unable to update the approval status')
+                        }
+                    })
+                }else{
+                    alert('An Unexpected Error has Occurred')
+                }
+            }
+        }
+
+
+        // function to approve a particular item
+        function item_approval(BidCode, VendorCode, rowid, index){
+            let Confirmation = confirm('Do you want to Approve the item for the selected Vendor ?')
+
+            if(Confirmation){
+                let finalRate = prompt('Enter the Final Approved Rate (after negotiation):')
+
+                if(BidCode, VendorCode, rowid){
+                    $.ajax({
+                        url: '',
+                        data: {
+                            'call': 'item_approve',
+                            'BidCode': BidCode,
+                            'VendorCode': VendorCode,
+                            'rowid': rowid,
+                            'finalRate': finalRate
+                        },success: function(response){
+
+                            console.log('item approval response : ', response)
+
+                            let message = response.Message
+                            let Status = response.Status
+                            let approval_dlts = response.approval_dlts
+                            
+                            if (response){
+
+                                alert(message)
+                                if(Status === 1){
+
+                                    const label = document.getElementById(`item_approval_${index}`);
+                                    label.innerHTML = `<span class="text-green-700 font-bold"> Approved </span>`; // Update the text with HTML
+                                    label.classList.replace('bg-red-600', 'bg-green-600'); // Replace the class
+                                    label.classList.replace('hover:bg-red-700', 'hover:bg-green-700'); // Replace the class
+                                    
+                                    const Approved_by = document.getElementById(`item_approved_by_${index}`)
+                                    Approved_by.innerText = approval_dlts[0].EmpName
+
+                                    const Approved_On = document.getElementById(`item_approved_on_${index}`)
+
+                                    Approved_On.innerHTML = `${approval_dlts[0].Approved_On.split('T')[0]} <br> 
+                                                                ${approval_dlts[0].Approved_On.split('T')[1].split('.')[0]}`;
+
+                                }
+                            }            
+
+                            // console.log(response)
+                        },error: function(xhr,data , error){
+                            console.log('alert unable to update the item approval status')
+                        }
+                    })
+                }else{
+                    alert('An Unexpected Error has Occurred')
+                }
+            }
+        }
+        
+        function openInNewWindow(context) {
+            const bidCode = document.getElementById('Bid_Code').value;
+            const url = `/master/bid_print/?Bid_Code=${encodeURIComponent(bidCode)}&Content=${context}`;
+            window.open(url, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+        }
+
+    </script>
+</body>
+</html>

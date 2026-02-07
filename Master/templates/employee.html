@@ -1,0 +1,227 @@
+{% extends './base/base-form-table-new.html' %}
+{% block Title %} Employee {% endblock Title %}
+{% block pageName %}Employee{% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<input type="text" class="hidden" value="{{request.GET.empcode}}" name="empcode">
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="empname" class="form-labels">Employee Name :</label>
+  <input id="empname" type="text" name="empname" value="{{selected_data.empname}}" placeholder="Type here" class="form-input" />
+</div>
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="password" class="form-labels">Password :</label>
+  <input id="password" type="text" name="password" value="{{selected_data.password}}"  placeholder="Type here" class="form-input" />
+</div>
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="email" class="form-labels">Email :</label>
+  <input id="email" type="email" name="email" value="{{selected_data.emp_email}}"  placeholder="Type here" class="form-input" />
+</div>
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="address" class="form-labels">Address :</label>
+  <input id="address" type="text" name="address" value="{{selected_data.emp_address}}"  placeholder="Type here" class="form-input" />
+</div>
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="address1" class="form-labels">Address1 :</label>
+  <input id="address1" type="text" name="address1" value="{{selected_data.emp_address1}}"  placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="emp_unit" class="form-labels">Working Unit :</label>
+  <select name="emp_unit" id="emp_unit" class="form-input select-2">
+    <option value="">Select an option</option>
+    {% for row in unit_data %}
+      <option value="{{row.unit_code}}" {% if selected_data.emp_unit_id == row.unit_code %} selected {% endif %}>{{row.unit_name}}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="emp_dept" class="form-labels">Department :</label>
+  <select name="emp_dept" id="emp_dept" class="form-input select-2">
+    <option value="">Select an option</option>
+    {% for row in dept_data %}
+      <option value="{{row.dept_code}}" {% if selected_data.emp_dept_id == row.dept_code %}selected{% endif %}>{{row.dept_name}}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="emp_sub_dept" class="form-labels">Sub Department :</label>
+  <select name="emp_sub_dept" id="emp_sub_dept" class="form-input select-2">
+    <option value="">Select an option</option>
+    {% for row in sub_dept_data %}
+      <option value="{{row.sub_dept_code}}" {% if selected_data.emp_sub_dept_id == row.sub_dept_code %}selected{% endif %}>{{row.sub_dept_name}}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="emp_desg" class="form-labels">Designation :</label>
+  <select name="emp_desg" id="emp_desg" class="form-input select-2">
+    <option value="">Select an option</option>
+    {% for row in desg_data %}
+      <option value="{{row.desg_code}}" {% if selected_data.emp_desg_id == row.desg_code %}selected{% endif %}>{{row.desg_name}}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="is_dgm" class="form-labels">Is DGM :</label>
+  <select name="is_dgm" id="is_dgm" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.dgm == 1 %} selected {% endif %}>YES</option>
+    <option value="0" {% if selected_data.dgm == 0 %} selected {% endif %}>NO</option> 
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="ext_right" class="form-labels">Outside Access :</label>
+  <select name="ext_right" id="ext_right" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.ext_link_rights == 1 %} selected {% endif %}>YES</option>
+    <option value="0" {% if selected_data.ext_link_rights == 0 %} selected {% endif %}>NO</option> 
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="active" class="form-labels">Active :</label>
+  <select name="active" id="active" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+  </select>
+</div>
+
+<!-- TextField Ends -->
+
+<!-- Select With Search Functionality -->
+<!-- <div class="p-1 w-1/2 md:w-1/6">
+  <label for="apps_user_id" class="form-labels">Apps User ID:</label>
+  <select name="apps_user_id" id="apps_user_id" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="AL">Alabama</option>
+    <option value="WY">Wyoming</option> 
+  </select>
+</div> -->
+
+
+<!-- <div class="p-1 w-1/2 md:w-1/6">
+  <label for="country_code" class="form-labels">Country :</label>
+  <select name="country_code" id="country_code" class="form-input select-2">
+    <option value="">Select an option</option>
+    {% for row in country %}
+      <option value="{{row.country_code}}">{{row.country_name}}</option>
+    {% endfor %}
+  </select>
+</div> -->
+{% endblock bodyContent %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <th>Emp Id</th>
+  <th>Emp Name</th>
+  <th>Password</th>
+  <th>Email</th>
+  <th>Emp Address</th>
+  <th>Emp Address1</th>
+  <th>Department</th>
+  <th>Sub Department</th>
+  <th>Designation</th>
+  <th>Unit</th>
+  <th>DGM</th>
+  <th>Active</th>
+</tr>
+
+<tr>
+{% for row in search_indices %}
+  <th class="p-1">
+      <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+  </th>
+{% endfor %}
+</tr>
+
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in emp_data %}
+<tr class="hover {% if request.GET.empcode == row.empcode%}!bg-teal-100 hover:!bg-gray-100 {% endif %}">
+  <td><a href="/master/employee/?empcode={{row.empcode}}" class="link link-primary">{{row.empcode}}</a></td>
+  <td>{{row.empname}}</td>
+  <td>{{row.password}}</td>
+  <td>{{row.emp_email}}</td>
+  <td>{{row.emp_address}}</td>
+  <td>{{row.emp_address1}}</td>
+  <td>{{row.emp_dept.dept_name}}</td>
+  <td>{{row.emp_sub_dept.sub_dept_name}}</td>
+  <td>{{row.emp_desg.desg_name}}</td>
+  <td>{{row.emp_unit.unit_name}}</td>
+  <td>
+      {% if row.dgm == 1%}
+        <span class="text-green-600 font-medium">{{row.dgm}}</span>
+      {% else %}
+        {{row.dgm}}
+      {% endif %}
+  </td>
+  <td>{{row.active}}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+
+{% block extraJs %}
+<script>
+  $('#form-save-btn').on('click',function(){
+        var Empname = $("#empname").val()
+        var password = $("#password").val()
+        var unit = $("#emp_unit").val()
+        var Dept = $("#emp_dept").val()
+        var SubDept = $("#emp_sub_dept").val()
+        var Desg = $("#emp_desg").val()
+        var active =$("#active").val()
+
+        if (Empname && password && unit && Dept && SubDept && Desg && active){
+          $('input[type="submit"]').trigger('click')
+        }else{
+          alert('Kindly fill data properly.')
+        }
+  })
+
+  document.addEventListener('DOMContentLoaded',function() {
+    enableColumnSearch('example')
+    
+    let table = document.getElementById('inner_table_div')
+    table.classList.remove('max-h-[62vh]')
+    table.classList.add('max-h-[66vh]')
+  })
+
+    function enableColumnSearch(tableId) {
+
+      const table = document.getElementById(tableId);
+      const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+      const tbodyRows = table.querySelectorAll('tbody tr');
+
+      inputs.forEach((input, colIndex) => {
+          input.addEventListener('keyup', () => {
+              const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+              tbodyRows.forEach(row => {
+                  const cells = row.querySelectorAll('td');
+                  let show = true;
+
+                  filters.forEach((filter, i) => {
+                      const cellText = (cells[i]?.textContent || '').toLowerCase();
+                      if (filter && !cellText.includes(filter)) {
+                          show = false;
+                      }
+                  });
+
+                  row.style.display = show ? '' : 'none';
+              });
+          });
+      });
+    }
+</script>
+{% endblock extraJs %}
+

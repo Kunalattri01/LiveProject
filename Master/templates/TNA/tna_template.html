@@ -1,0 +1,567 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} TNA | TNA Template {% endblock Title %}
+{% block pageName %} TNA Template {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" name="counter" id="counter" value="0" class="hidden">
+<input type="text" name="tna_mt_id" id="tna_mt_id" class="hidden">
+<div class="space-x-0 rounded-lg shadow-lg px-2 py-2 mt-3 bg-gray-50 outline outline-slate-200">
+    <!-- row 1  -->
+    <div class="flex py-2 space-x-3">
+        <!-- saved Dropdown -->
+        <div class="flex items-center border border-gray-500 rounded-md overflow-hidden sm:w-2/6">
+            <span class="px-2 bg-gray-100 text-gray-500 p-1">Saved</span>
+            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none select-2" name="saved_template" id="saved_template" onchange="SavedTemplate()">
+                <option value="" disabled selected>New Template</option>
+                {% for row in saved_template %}
+                    <option value="{{row.description}}">{{row.description}}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Description -->
+        <div class="flex items-center border border-gray-500 rounded-md overflow-hidden sm:w-1/2">
+            <span class="px-2 bg-gray-100 text-gray-500 p-1">Description</span>
+            <textarea type="text" placeholder="New Template" class="w-full px-3 text-gray-700 focus:outline-none" cols="150" rows="1" 
+                id="description" name="description" required></textarea>
+        </div> 
+
+        <!-- Adjusted width for the number inputs -->
+        <div class="flex items-center border border-gray-500 rounded-md overflow-hidden sm:w-1/6">
+            <div class="flex space-x-2 w-full">
+                <span class="px-2 bg-gray-100 text-gray-500 p-1">Days</span>
+                <div class="flex-1">
+                    <input id="start_day" type="number" name="start_day" placeholder="Start" 
+                        class="w-full px-3 text-gray-700 focus:outline-none border-none rounded-md py-1" min="0" required />
+                </div>
+                <div class="flex-1">
+                    <input id="final_day" type="number" name="final_day" placeholder="End" 
+                        class="w-full px-3 text-gray-700 focus:outline-none border-none rounded-md py-1" min="0" required />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- row 2 -->
+    <div class="flex space-x-3 py-2">
+        <!-- Buyer -->
+        <div class="flex items-center border border-gray-500 rounded-md overflow-hidden sm:w-2/6 ">
+            <span class="px-2 bg-gray-100 text-gray-500 p-1">Buyer</span>
+            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none select-2" name="buyer" id="buyer" required>
+                <option value="">Select an option</option>
+                {% for row in buyer_data %}
+                    <option value="{{row.buyer_code}}">{{row.buyer_name}}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Order Group  -->
+        <div class="flex items-center border border-gray-500 rounded-md overflow-hidden sm:w-2/6 ">
+            <span class="px-2 bg-gray-100 text-gray-500 p-1">Order</span>
+            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none select-2" id="order_grp" name="order_grp" required>
+                <option value="">Select an option</option>
+                {% for row in ordergrp_data %}
+                <option value="{{row.order_group_code}}">{{row.order_group_name}}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- DGM / Merchant -->
+        <div class="flex items-center border border-gray-500 rounded-md overflow-hidden sm:w-2/6 ">
+            <span class="px-2 bg-gray-100 text-gray-500 p-1">DGM</span>
+            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none select-2" id="dgm" name="dgm" required>
+                <option value="">Select an option</option>
+                {% for row in dgm %}
+                <option value="{{row.empcode}}">{{row.empname}}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Button -->
+        <div class="flex items-end mb-1 justify-center ml-1">
+            <label class="bg-blue-500 text-white font-bold px-6 py-1 rounded-md shadow hover:bg-blue-600 focus:outline-none cursor-pointer"
+                onclick="showRecord()">Show
+            </label>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ================================================== [ To Show the Grid ] =====================================================
+    function showRecord(){
+        var Description = $('#description').val()
+        var StartDay =$('#start_day').val()
+        var FinalDay = $('#final_day').val()
+        var Buyer = $('#buyer').val()
+        var counter = $('#counter').val() > 0 ? 0 : $('#counter').val();
+        var orderGrp = $('#order_grp').val()
+        var DGM = $('#dgm').val()
+
+        $('#example').show();
+        if (Description && StartDay && FinalDay && Buyer && orderGrp && DGM){
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_data',
+                    // 'buyer': Buyer,
+                    'Mt_Id': $('#tna_mt_id').val(),
+                },success: function(response){
+                    console.log('response.length----',response)
+                    var tr_thead = ''
+                    var tr_row = ''
+
+                    tr_thead = `<tr>
+                                    <th>S No</th>
+                                    <th>Seq No.</th>
+                                    <th>Activity Name</th>
+                                    <th>Sub Activity Name</th>
+                                    <th>Days From(Before/After)</th>
+                                    <th>Days Req.</th>
+                                    <th>Base Activity</th>
+                                    <th>Base Sub Activity</th>
+                                    <th>Status</th>
+                                    <th>Delete</th>
+                                </tr>`
+
+                    if (response.Saved_Record && response.Saved_Record.length>0){
+                        for(i=0;i<response.Saved_Record.length;i++){
+                            var sub_activity = ''
+                            var base_sub_activity  = ''
+                            console.log('response.Saved_Record',response.Saved_Record)
+                            for (let a = 0; a<response.subactivity_data.length ; a++){
+                                if (response.subactivity_data[a].activity_id == response.Saved_Record[i]['activity_id']){
+                                    sub_activity += `<option value="${response.subactivity_data[a].sub_activity_id}" ${response.subactivity_data[a].sub_activity_id == response.Saved_Record[i].sub_activity_id ? 'selected' : ''}>${response.subactivity_data[a].sub_activity_name}</option>`
+                                }
+                                if (response.subactivity_data[a].activity_id == response.Saved_Record[i]['base_activity_id']){
+                                    base_sub_activity += `<option value="${response.subactivity_data[a].sub_activity_id}" ${response.subactivity_data[a].sub_activity_id == response.Saved_Record[i].base_sub_activity_id ? 'selected' : ''}>${response.subactivity_data[a].sub_activity_name}</option>`
+                                }
+                            }
+                            tr_row += `  
+                                    <tr>
+                                        <td><input id="s_no[${i}]" name="s_no[${i}]" class="hidden" value='1'>${parseInt(counter)+1}</td>
+                                        <td><input type='number' class="seq_no bg-transparent w-10" name="seq_no[${i}]" id="seq_no[${i}]" value="${response.Saved_Record[i].seq_no}" min=0 required></td>
+                                        <td>
+                                            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none activity" name="activity[${i}]" id="activity[${i}]" onchange="dropdownopt1(this)" required>
+                                                <option value="" selected>Activity Name</option>
+                                                {% for row in activity_data %}
+                                                    <option value="{{ row.activity_id }}" ${response.Saved_Record[i].activity_id == '{{ row.activity_id }}' ? 'selected' : ''}>{{ row.activity_name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none sub_activity" name="sub_activity[${i}]" id="sub_activity[${i}]" required>
+                                                <option value="" selected>Sub Activity Name</option>
+                                                ${sub_activity}
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none" name="days_from[${i}]" id="days_from[${i}]" required>
+                                                <option value="" selected>Select Days From</option>
+                                                <option value="Before" ${response.Saved_Record[i].days_from == 'Before'? 'selected': '' }>Before</option>
+                                                <option value="After" ${response.Saved_Record[i].days_from == 'After'? 'selected' : ''}>After</option>
+                                            </select>
+                                        </td>
+                                        <td><input type='number' class="days_req bg-transparent w-20 focus:outline-none" id="days_req[${i}]" name="days_req[${i}]" value=${response.Saved_Record[i].days_req} min=0 required></td>
+                                        <td>
+                                            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none base_activity" name="base_activity[${i}]" id="base_activity[${i}]" onchange="dropdown(this)">
+                                                <option value="" selected>Base Activity</option>
+                                                {% for row in activity_data %}
+                                                    <option value="{{row.activity_id}}" ${response.Saved_Record[i].base_activity_id == '{{row.activity_id}}'? 'selected' : ''} required>{{row.activity_name}}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none sub_base_activity" name="sub_base_activity[${i}]" id="sub_base_activity[${i}]" required>
+                                                <option value="" selected>Sub Base Activity</option>
+                                                ${base_sub_activity}
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <div class="flex items-center space-x-2">
+                                                <!-- Checkbox Toggle -->
+                                                <label class="relative inline-flex items-center cursor-pointer">
+                                                    <input type="checkbox" class="sr-only peer" id="active[${i}]" name="active[${i}]" value="1" ${response.Saved_Record[i].display_status ? 'checked' : ''}/>
+                                                    <div class="w-10 h-6 bg-gray-300 rounded-full peer-checked:bg-blue-400 peer-focus:ring-2 peer-focus:ring-blue-300"></div>
+                                                    <div class="w-4 h-4 bg-white rounded-full absolute left-1 top-1 peer-checked:translate-x-4 transition-transform"></div>
+                                                </label>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <input type='checkbox' id='is_delete[${i}]' name='is_delete[${i}]'>
+                                        </td>
+                                    </tr>`
+                                    counter++
+                        }
+                        $('#counter').val(counter-1)
+                        $('#example tbody').html(tr_row)
+                        
+                    }else{
+                        tr_row = `  
+                                <tr>
+                                    <td><input id="s_no[${counter}]" name="s_no[${counter}]" class="hidden" value='1'>${parseInt(counter)+1}</td>
+                                    <td><input type='number' class="seq_no bg-transparent w-10" name="seq_no[${counter}]" id="seq_no[${counter}]" min=0 required></td>
+                                    <td>
+                                        <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none activity" name="activity[${counter}]" id="activity[${counter}]" onchange="dropdownopt1(this)" required>
+                                            <option value="" selected>Activity Name</option>
+                                            {% for row in activity_data %}
+                                                <option value="{{row.activity_id}}">{{row.activity_name}}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none sub_activity" name="sub_activity[${counter}]" id="sub_activity[${counter}]" required>
+                                            <option value="" selected>Sub Activity Name</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none" name="days_from[${counter}]" id="days_from[${counter}]" required>
+                                            <option value="" selected>Select Days From</option>
+                                            <option value="Before">Before</option>
+                                            <option value="After">After</option>
+                                        </select>
+                                    </td>
+                                    <td><input type='number' class="days_req bg-transparent w-20 focus:outline-none" id="days_req[${counter}]" name="days_req[${counter}]" min=0 required></td>
+                                    <td>
+                                        <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none base_activity" name="base_activity[${counter}]" id="base_activity[${counter}]" onchange="dropdown(this)" required>
+                                            <option value="" selected>Base Activity</option>
+                                            {% for row in activity_data %}
+                                                <option value="{{row.activity_id}}">{{row.activity_name}}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none sub_base_activity" name="sub_base_activity[${counter}]" id="sub_base_activity[${counter}]" required>
+                                            <option value="" selected>Sub Base Activity</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <div class="flex items-center space-x-2">
+                                            <!-- Checkbox Toggle -->
+                                            <label class="relative inline-flex items-center cursor-pointer">
+                                                <input type="checkbox" class="sr-only peer" id="active[${counter}]" name="active[${counter}]" value="1"/>
+                                                <div class="w-10 h-6 bg-gray-300 rounded-full peer-checked:bg-blue-400 peer-focus:ring-2 peer-focus:ring-blue-300"></div>
+                                                <div class="w-4 h-4 bg-white rounded-full absolute left-1 top-1 peer-checked:translate-x-4 transition-transform"></div>
+                                            </label>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input type='checkbox' id='is_delete[${counter}]' name='is_delete[${counter}]'>
+                                    </td>
+                                </tr>`
+                                $('#example tbody').html(tr_row)
+                    }
+                    $('#example thead').html(tr_thead); 
+                    $("#tfoot").removeClass('hidden')
+                },error: function(xhr, data, error){
+                    console.log("Error: ",error)
+                }
+            })
+        }else{
+            alert("Please Select all the fields properly.")
+        }
+    }
+
+    // ============================================ [ Activity Dropodown ] ===============================
+    function dropdownopt1($this) {
+        var Activity = $($this).closest('tr').find(`.activity`).val(); // Get the selected Activity value
+        const sub_activity = $($this).closest('tr').find(`.sub_activity`) // Get the sub_activity dropdown
+
+        console.log('activity', Activity); // Log the selected Activity value
+        console.log('sub_activity:', sub_activity); // Log the sub_activity dropdown
+
+        // AJAX call to get sub-activities based on the selected activity
+        $.ajax({
+            url: '', // Provide the correct URL here
+            data: {
+                'call': 'get_dropdown',
+                'activity': Activity,
+            },
+            success: function(response) {
+                console.log("response:", response);
+                if (response) {
+                    // If there is a response, populate the sub-activity dropdown
+                    sub_activity.empty();
+                    sub_activity.append(new Option('Sub Activity Name', ''));
+                    response.forEach(function(item) {
+                        sub_activity.append(new Option(item.sub_activity_name, item.sub_activity_id));
+                    });
+                } else {
+                    // If no response, reset the dropdown
+                    sub_activity.empty();
+                    sub_activity.append(new Option('Sub Activity Name', ''));
+                }
+            },
+            error: function(xhr, data, error) {
+                console.log('Error: ', error); // Log any error that occurs during the AJAX request
+            }
+        });
+    }
+
+    // ========================================== [ Base Activty Dropdown ] =====================================
+    function dropdown($this){
+
+        var BaseActivity = $($this).closest('tr').find(`.base_activity`).val(); // Get the selected Activity value
+        const base_sub_activity =  $($this).closest('tr').find(`.sub_base_activity`) // Get the sub_activity dropdown
+
+        console.log('base_activity',BaseActivity)
+        console.log('base_sub_activity',base_sub_activity)
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_base_activity',
+                'base_activity': BaseActivity,
+            },success: function(response){
+                console.log("response :",response)
+                if (response){
+    
+                    base_sub_activity.empty() // clears the already existing options 
+                    base_sub_activity.append(new Option('Sub Base Activity','')); // append the option
+
+                    response.forEach(function(item) {
+                        base_sub_activity.append(new Option(item.sub_activity_name, item.sub_activity_id));
+                    });
+                    
+                }else{
+
+                    base_sub_activity.empty() // clears the already existing options 
+                    base_sub_activity.append(new Option('Sub Base Activity',''));
+                }
+            },error: function(xhr, data, error){
+                console.log('Error: ',error)
+            }
+        })
+    }
+    
+    // ========================================== [ Add Rows in Table ] ========================
+    function addRow(){
+        var newRow = $("<tr></tr>");
+        var s_no = $("#example tbody tr").length 
+        var counter = $('#counter').val()
+
+        // console.log('counter',counter)
+
+
+        // Add cells (td) to the new row
+        newRow.append(`<td>${s_no+1}</td>`);
+        newRow.append(`<td><input type='number' class="seq_no bg-transparent w-10" name="seq_no[${s_no}]" id="seq_no[${s_no}]" min=0 required></td>`);
+        newRow.append(
+                        `<td>
+                            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none activity" name="activity[${s_no}]" id="activity[${s_no}]" min=0 onchange="dropdownopt1(this)" required>
+                                <option value="" selected>Activity Name</option>
+                                {% for row in activity_data %}
+                                    <option value="{{row.activity_id}}">{{row.activity_name}}</option>
+                                {% endfor %}
+                            </select>
+                        </td>`
+                    )
+        newRow.append(` 
+                        <td>
+                            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none sub_activity" name="sub_activity[${s_no}]" id="sub_activity[${s_no}]" required>
+                                <option value="" selected>Sub Activity Name</option>
+                            </select>
+                        </td>`
+        )
+        newRow.append(`
+                        <td>
+                            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none" name="days_from[${s_no}]" id="days_from[${s_no}]" required>
+                                <option value="" selected>Select Days From</option>
+                                <option value="Before">Before</option>
+                                <option value="After">After</option>
+                            </select>
+                        </td>`
+        )
+        newRow.append(`<td><input type='number' class="days_req bg-transparent w-20 focus:outline-none" id="days_req[${s_no}]" name="days_req[${s_no}]" min=0 required></td>`)
+        newRow.append(`
+                        <td>
+                            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none base_activity" name="base_activity[${s_no}]" id="base_activity[${s_no}]" onchange="dropdown(this)" required>
+                                <option value="" selected>Base Activity</option>
+                                {% for row in activity_data %}
+                                    <option value="{{row.activity_id}}">{{row.activity_name}}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+        `)
+        newRow.append(`
+                        <td>
+                            <select class="w-full px-3 bg-transparent text-gray-700 focus:outline-none sub_base_activity" name="sub_base_activity[${s_no}]" id="sub_base_activity[${s_no}]" required>
+                                <option value="" selected>Sub Base Activity</option>
+                            </select>
+                        </td>
+        `)
+        newRow.append(`
+                        <td>
+                            <div class="flex items-center space-x-2">
+                                <!-- Checkbox Toggle -->
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" id="active[${s_no}]" value="1" name="active[${s_no}]"/>
+                                    <div class="w-10 h-6 bg-gray-300 rounded-full peer-checked:bg-blue-400 peer-focus:ring-2 peer-focus:ring-blue-300"></div>
+                                    <div class="w-4 h-4 bg-white rounded-full absolute left-1 top-1 peer-checked:translate-x-4 transition-transform"></div>
+                                </label>
+                            </div>
+                        </td>
+        `)
+        newRow.append(`
+                        <td>
+                            <input type='checkbox' id='is_delete[${s_no}]' name='is_deleted[${s_no}]'>
+                        </td>
+        `)
+
+        // Append the new row to the table's body
+        $("#example tbody").append(newRow);
+        console.log("counter------------------",counter)
+        counter++
+        $('#counter').val(counter)
+        console.log("counter------------------",counter)
+    }
+
+    // ============================ [ Remove last Row of the Table ] ======================================
+    function removeRow($this) {
+        var counter = $('#counter').val()
+        var rows = $('#example tbody tr');  // Select all rows in tbody
+        if (rows.length > 1) {  // Check if there are more than 1 row
+            rows.last().remove();  // Remove the last row
+            counter--
+            $('#counter').val(counter)
+        } else {
+            alert("You can't remove the first row.");
+        }
+    }
+
+    // =========================== [ Active all the tr ] =========================
+    function active() {
+        // Get the counter value from the input field
+        var counter = parseInt($('#counter').val())+ 1; 
+        console.log("Number of checkboxes: " + counter);
+
+        // Loop through the checkboxes
+        for (var i = 0; i < counter; i++) {
+            var checkbox = $(`#active\\[${i}\\]`);  // Properly escape square brackets in jQuery selector
+            console.log(checkbox); // To debug and check the selector
+
+            // Check the checkbox
+            checkbox.prop("checked", true);  // This will check the checkbox
+        }
+    }    
+
+    // ========================== [ Searlize the Input ] =============================
+    let serializer = 1
+    function serialize(){
+        $(".seq_no").each(function(){
+            $(this).val(serializer)
+            serializer ++
+        })
+        serializer = 1
+    }
+
+    // ================================ [ For Saved Template ] =======================================
+    function SavedTemplate(){
+        var SavedRecord = $('#saved_template').val()
+        $('#example').hide();
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'saved_template',
+                'savedRecord': SavedRecord
+            },success: function(response){
+                console.log(response[0])
+                var result = response[0]
+                console.log(result.buyer_code_id)
+                $('#description').val(result.description)
+                $('#start_day').val(result.days_from)
+                $('#final_day').val(result.days_to)
+                $('#tna_mt_id').val(result.tna_template_mt_id)
+
+                $('#buyer option').each(function(){
+                    if($(this).val() == result['buyer_code_id']){
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                $('#order_grp option').each(function(){
+                    if($(this).val() == result['order_grp_id']){
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                $('#dgm option').each(function(){
+                    if($(this).val() == result['dgm_id']){
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                $('.select-2').select2()
+                $('.select2-search__field').prop('readonly', true);
+            },error: function(xhr, data, error){
+                console.log('Error : ',error)
+            }
+        })
+
+    }
+
+    // =========================== [ Form Submission ] ====================
+    
+    $('#form-save-btn').on('click',function(){
+          var desc = $("#description").val()
+          var buyer = $("#buyer").val()
+          var order = $("#order_grp").val()
+
+          if (desc && buyer && order){
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+    })
+
+    // Prevent form submission on Enter key
+    $('.main').on('keydown', function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault(); // Stop form submission
+        }
+    });
+</script>
+{% endblock bodyContent %}
+
+{% block tfoot %}
+<tfoot class="hidden" id="tfoot">
+    <tr>
+        <td colspan='10' class="p-2">
+            <div class="flex justify-between">
+                <div class="flex space-x-2">
+                    <!-- Remove Button -->
+                    <label class="border-2 border-red-500 text-red-500 font-semibold px-4 py-1 rounded hover:bg-red-500 hover:text-white transition text-sm cursor-pointer" onclick="removeRow(this)">
+                      Remove
+                    </label>
+                  
+                    <!-- Add Button -->
+                    <label class="border-2 border-green-500 text-green-500 font-semibold px-4 py-1 rounded hover:bg-green-500 hover:text-white transition text-sm cursor-pointer" onclick="addRow()">
+                      Add
+                    </label>
+                </div>
+                
+                <div class="flex space-x-2">
+                    <!-- Select Duplicate Button -->
+                    <label class="bg-red-500 text-white font-semibold px-3 py-1 rounded hover:bg-red-600 transition text-sm cursor-pointer">
+                      Select Duplicate
+                    </label>
+                  
+                    <!-- Active All Button -->
+                    <label class="bg-blue-500 text-white font-semibold px-3 py-1 rounded hover:bg-blue-600 transition text-sm cursor-pointer" onclick="active()">
+                      Active All
+                    </label>
+                  
+                    <!-- Serialize Button -->
+                    <label class="bg-yellow-500 text-white font-semibold px-3 py-1 rounded hover:bg-yellow-600 transition text-sm cursor-pointer" onclick="serialize()">                      Serialize
+                    </label>
+                  
+                    <!-- Save Template Button -->
+                    <!-- <button class="bg-green-500 text-white font-semibold px-3 py-1 rounded hover:bg-green-600 transition">
+                      SAVE TEMPLATE
+                    </button> -->
+                </div>
+            </div>
+        </td>
+    </tr>
+</tfoot>
+{% endblock tfoot %}
+

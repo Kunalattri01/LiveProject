@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TNA | Production Plan vs Actual</title>
+    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.1/css/all.min.css" integrity="sha512-5Hs3dF2AEPkpNAR7UiOHba+lRSJNeM2ECkwxUIxC1Q/FLycGTbNapWXB4tP889k5T5Ju8fs4b1P5z/iB4nMfSQ==" crossorigin="anonymous" referrerpolicy="no-referrer" /> -->
+</head>
+<body class="bg-gray-100">
+    {% include './base/base-form-table.html' %}
+    {% load custom_filters %}
+    <form action="" method="post">
+      <div class="flex flex-wrap px-2 text-xs items-center w-full gap-x-5 gap-y-2 h-fit">
+          <!-- Buyer -->
+          <div class="flex items-center w-full sm:w-1/6">
+              <span class="font-bold mr-2" style="font-size: 10px;">Buyer:</span>
+              <select id="buyer" name="buyer" class="border border-gray-400 p-0.5 text-xs w-full">
+                  <option value="">Select an option</option>
+                  {% for row in dropdown_buyers %}
+                      <option value="{{ row.BUYER_CODE }}" {% if request.GET.buyer == row.BUYER_CODE %}selected {% endif %}>{{row.BUYER_NAME}}</option>
+                  {% endfor %}
+              </select>
+          </div>
+
+          <!-- Merchant -->
+          <div class="flex items-center w-full sm:w-1/6">
+              <span class="font-bold mr-2" style="font-size: 10px;">Merchant:</span>
+              <select id="merchant" name="merchant" class="border border-gray-400 p-0.5 text-xs w-full">
+                  <option value="">Select an option</option>
+                  {% for row in merchant %}
+                      <!-- <option value="{{ row.BUYER_CODE }}" {% if request.GET.merchant == row.BUYER_CODE %}selected {% endif %}>{{row.BUYER_NAME}}</option> -->
+                  {% endfor %}
+              </select>
+          </div>
+
+          <!-- Unit -->
+          <div class="flex items-center w-full sm:w-1/6">
+              <span class="font-bold mr-2" style="font-size: 10px;">Unit:</span>
+              <select id="unit" name="unit" class="border border-gray-400 p-0.5 text-xs w-full">
+                  <option value="">Select an option</option>
+                  {% for row in unitName %}
+                      <option value="{{ row.PLANNING_UNIT }}" {% if request.GET.unit == row.PLANNING_UNIT %}selected {% endif %}>{{row.UNIT_NAME}}</option>      
+                  {% endfor %}
+              </select>
+          </div>
+
+          <div class="flex items-center w-full sm:w-1/6">
+              <input type="checkbox" name="shipped_status" id="shipped_status" {% if request.GET.shipped_status == 'S' %} checked {% endif %}>
+              <label for="shipped_status" class="font-semibold pl-2"> Is Shipped :</label>
+          </div>
+          
+          <!-- Buttons -->
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto lg:w-auto mt-2 lg:mt-0">
+              <button type="button"
+                  class="text-white bg-gradient-to-br from-green-400 to-blue-600 hover:bg-gradient-to-bl focus:ring-4 focus:outline-none focus:ring-green-200 font-medium rounded-lg text-sm px-3 py-0.5 text-center"
+                  id="search-btn">Search</button>
+
+              <a href="/tna/production_tna/"
+                  class="text-white bg-gradient-to-br from-blue-400 to-red-600 hover:bg-gradient-to-bl focus:ring-4 focus:outline-none focus:ring-red-200 font-medium rounded-lg text-sm px-3 py-0.5 text-center cursor-pointer">Add+</a>
+
+              <label onclick="export_excel()"
+                  class="text-white bg-gradient-to-br from-yellow-400 to-red-600 hover:bg-gradient-to-bl focus:ring-4 focus:outline-none focus:ring-red-200 font-medium rounded-lg text-sm px-3 py-0.5 text-center cursor-pointer">
+                  Excel
+              </label>
+          </div>
+      </div>
+
+
+    
+    <div class="mt-5">
+      
+        <div class="bg-white rounded-lg shadow-md">
+          <!-- Table -->
+          
+            <div class="overflow-x-auto">
+              <table class="divide-gray-300 text-xs border border-gray-300">
+                <!-- First Thead -->
+                <thead class="bg-gray-50 border-b border-gray-300">
+                  <tr class="sticky left-0 z-10">
+                    <th scope="col" class="py-0.5 text-center font-bold text-gray-700 border-r border-gray-300">S. No.</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300">Action</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300">Review</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300">Approval</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300">Delay Days</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300">Unit</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300">Merchant</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-0 bg-orange-50 z-10">Buyer</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[82px] bg-orange-50 z-10">Style</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[164px] bg-orange-50 z-10">Order No</th>
+                    <!-- <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300">SAM</th> -->
+                    <!-- <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300">Fabric<br/> Start Date</th> -->
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[246px] bg-orange-50 z-10">Fabric TNA</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[328px] bg-orange-50 z-10">File Handover Date</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[410px] bg-orange-50 z-10">Plan <br/>Delivery</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[492px] bg-orange-50 z-10">Fabric <br/>Issue Detail</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 border-r border-gray-300">Order<br/> Qty</th>
+                    <th scope="col" class="px-1 text-center font-bold text-gray-700 w-10">Comment</th>
+                  {% for row in processName %}
+                    <th colspan="3" class="border border-gray-300 px-1 py-0.5 text-center {{ row.Process_Type_Name }}">
+                      {{ row.Process_Type_Name | capfirst }} (PCS)
+                    </th>
+                  {% endfor %}
+                  </tr>
+                </thead>
+
+                <thead class="bg-gray-50 border-b border-gray-300 child-thead">
+                  
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-0 bg-orange-50 z-10"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[82px] bg-orange-50 z-10"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[164px] bg-orange-50 z-10"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[246px] bg-orange-50 z-10"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[328px] bg-orange-50 z-10"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[410px] bg-orange-50 z-10"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300 sticky left-[492px] bg-orange-50 z-10"></th>
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300"></th>
+                    <!-- <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300"></th> -->
+                    <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r w-10 border-gray-300"></th>
+
+                    {% for row in processName %}
+                      <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300">Plan</th>
+                      <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300">Actual</th>
+                      <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300">Variance</th>
+                      <!-- <th scope="col" class="px-1 py-0.5 text-center font-bold text-gray-700 border-r border-gray-300">Color</th> -->
+                    {% endfor %}
+                  </tr>
+                </thead>
+
+                <thead id="inputRow" class="bg-gray-100 border-b border-gray-300"></thead>
+
+                <!-- Table Body -->
+                <tbody id="table-body" class="bg-white divide-y divide-gray-300">
+                  {% for row in tableData %}
+                      <tr class="hover:bg-gray-200">
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center">{{ forloop.counter }}</td>
+                      <td class="px-2 py-0.5 border-r border-gray-300 text-center">
+                          
+                          <a href="/tna/production_tna?unit={{request.GET.unit}}&buyer={{ row.Buyer_Name }}&style={{ row.Style_No }}&order={{ row.Order_No }}" target="_blank" class="inline-flex items-center px-3 py-0.5 text-sm font-semibold text-blue-900 bg-sky-100 rounded hover:bg-sky-200 transition duration-150 ease-in-out shadow-sm border border-gray-300" title="Add new embroidered fabric TNA">
+                              {% if row.Tna_Id > 0 %} Update {% else %} ➕Add {% endif %}
+                          </a>
+                      </td>
+                      <td class="px-0.5 py-1.5 border-r border-gray-300 text-center">
+                        <label class="bg-blue-400 px-2 py-1 text-white font-semibold cursor-pointer hover:bg-blue-500 rounded
+                            {% if row.Is_Reviewed %} opacity-50 pointer-events-none cursor-not-allowed {% endif %}" 
+                            id="rvw_btn_{{ forloop.counter }}" 
+                            onclick="Review('{{ row.Tna_Id }}','{{ forloop.counter }}', 'Review')"> Review </label>
+                      </td>
+                      <td class="px-0.5 py-1.5 border-r border-gray-300 text-center">
+                        <label class="bg-blue-400 px-2 py-1 text-white font-semibold cursor-pointer hover:bg-blue-500 rounded
+                            {% if row.Is_Approved %} opacity-50 pointer-events-none cursor-not-allowed {% endif %}" 
+                            id="aprv_btn_{{ forloop.counter }}" 
+                            onclick="Review('{{ row.Tna_Id }}','{{ forloop.counter }}', 'Approve')"> Approve </label>
+                      </td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center">{{ row.Delay_Days }}</td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center">{{ row.Unit }}</td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center"></td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center sticky left-0 bg-orange-50 z-10">{{row.Buyer_Name}}</td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center sticky left-[82px] bg-orange-50 z-10">{{row.Style_No}}</td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center sticky left-[164px] bg-orange-50 z-10">
+                        <!-- <span class="text-cyan-500 font-bold cursor-pointer underline" 
+                            onclick="openInNewWindow('/master/print_production/?buyer={{ row.Buyer_Name }}&style={{row.Style_No}}&Order={{row.Order_No}}'); return false;">
+
+                          {{ row.Order_No }}
+                        </span> -->
+                       <span 
+                          class="font-bold cursor-pointer underline {% if row.Tna_Id > 0 %}text-green-600{% else %}text-red-600{% endif %}" 
+                          onclick="openInNewWindow('/master/print_production/?buyer={{ row.Buyer_Name }}&style={{ row.Style_No }}&Order={{ row.Order_No }}'); return false;">
+                          {{ row.Order_No }}
+                        </span>
+         
+                      </td>
+                      <!-- <td class="px-0.5 py-0.5 border-r border-gray-300 text-center"></td> -->
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center font-bold cursor-pointer underline text-violet-500 sticky left-[246px] bg-orange-50 z-10">
+                        <span onclick="openInNewWindow('/master/print_fabric/?buyer={{ row.Buyer_Name }}&style={{ row.Style_No }}&Order={{ row.Order_No }}&is_process=P'); return false;">
+                          Fabric TNA
+                        </span>
+                      </td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center sticky left-[328px] bg-orange-50 z-10"> {{ row.File_Handover_Date|date:'d-M-y' }} </td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center sticky left-[410px] bg-orange-50 z-10"> {{ row.Plan_Delivery_Date|date:'d-M-y' }} </td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center sticky left-[492px] bg-orange-50 z-10 text-pink-500 font-semibold underline" onclick="prod_issue_Dtl('{{row.Order_No}}')"> Issue Detail </td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center"> {{ row.Order_Qty|indian_format }} </td>
+                      <td class="px-0.5 py-0.5 border-r border-gray-300 text-center">
+                          <div class="flex justify-center items-center">
+                              <button type="button" class="bg-transparent rounded" onclick="openModal('{{ forloop.counter }}','{{ row.Buyer_Name }}', '{{ row.Style_No }}', '{{ row.Order_No }}' )">
+                                {% if not row.Comment %}
+                                  <i class="fa-regular fa-comment"></i>
+                                {% else %}
+                                  ❗Cmt
+                                {% endif %}
+
+                                
+                              </button>
+                          </div>
+
+                          
+                      </td>  
+                      {% comment %}
+                      {% for item in processName %}
+                          {% if item.Process_Type_Name == row.Process_Name %}
+                              <td class="px-0.5 py-0.5 border-r border-gray-300 text-center">{{ row.Process_Plan|indian_format|default:'-' }}</td>
+                              <td class="px-0.5 py-0.5 border-r border-gray-300 text-center bg-green-100">{{ row.Actual_Qty|indian_format|default:'-' }} </td>
+                              <td class="px-0.5 py-0.5 border-r border-gray-300 text-center"> {{ row.Variance|indian_format|default:'-' }} </td>
+                              <!-- <td class="px-0.5 py-0.5 border-r border-gray-300 text-center">{{ row.Color_Combo }}</td> -->
+                          {% else %}
+                              <td class="px-0.5 py-0.5 border-r border-gray-300 text-center"></td>
+                              <td class="px-0.5 py-0.5 border-r border-gray-300 text-center"></td>
+                              <td class="px-0.5 py-0.5 border-r border-gray-300 text-center"></td>
+                              <td class="px-0.5 py-0.5 border-r border-gray-300 text-center"></td>
+                          {% endif %}
+                      {% endfor %}
+                      {% endcomment %}
+                      
+                      {% for item in row.processNames %}
+                          <td class="px-0.5 py-0.5 border-r border-gray-300 text-center bg-yellow-100">{{ item.Process_Plan|default_if_none:"-"|indian_format }}</td>
+                          <td class="px-0.5 py-0.5 border-r border-gray-300 text-center bg-green-100">
+                            <span class="cursor-pointer underline" onclick="actual_dpr('{{item.Process_Name}}' , '{{row.Style_No}}' , '{{ row.Order_No }}')">
+                              {% if item.Actual_Qty > 0 %}
+                                <span class="text-blue-500 font-bold">
+                                  {{ item.Actual_Qty|indian_format }}
+                                </span>
+                              {% else %}
+                                  0
+                              {% endif %}
+                            </span>
+                          </td>
+                          <td class="px-0.5 py-0.5 border-r border-gray-300 text-center font-bold {% if item.Variance and item.Variance >= 0 %} text-green-600 {% else %} text-red-600 {% endif %}">{{ item.Variance|default:"-"|indian_format }}</td>
+                          <!-- <td class="px-0.5 py-0.5 border-r border-gray-300 text-center">{% if item.Process_Plan or item.Actual_Qty %} {{ item.Color_Combo }} {% else %} - {% endif %} </td> -->
+                      {% endfor %}
+                      
+                      </tr>
+                    {% endfor %}
+                </tbody>
+              </table>
+
+              <div id="CommentModal" class="fixed inset-0 hidden z-50 bg-black bg-opacity-50 flex justify-center items-center">
+                <div class="bg-white rounded-lg w-11/12 md:w-1/2">
+                  <div class="flex justify-between items-center px-4 py-2 border-b">
+                    <h5 class="text-lg font-semibold">Comments </h5>
+                    <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="default-modal" onclick="closeModal()">
+                      <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                          <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                      </svg>
+                      <span class="sr-only">Close</span>
+                    </button> 
+                  </div>
+                  <div class="p-4">
+                      {% csrf_token %}
+                      <table class="w-full border-collapse border border-gray-300">
+                        <thead>
+                          <tr>
+                            <th class="border border-gray-300 w-1/5 text-center">Date</th>
+                            <th class="border border-gray-300 w-1/5 text-center">User</th>
+                            <th class="border border-gray-300 w-3/5 px-2 text-center">Comments</th>
+                          </tr>
+                        </thead>
+                        <tbody id="comment-body">   
+                          
+                        </tbody>
+                      </table>
+                      
+                      <label for="small-input" class="block my-2 text-sm font-medium text-gray-900 text-left">Add a comment</label>
+                      
+                        <input type="text" autofocus id="comment" class="block w-1/2 p-2 mt-2 text-gray-900 border border-gray-500 rounded-lg bg-gray-50 text-xs focus:outline-none" autofocus>
+                      <input type="text" id="comment-input" name="comment-input" class="hidden">
+                    </div>
+                    <div class="flex justify-end gap-2 px-4 py-2 border-t">
+                      <!-- <button 
+                      type="button" 
+                      class="bg-gray-500 text-white py-2 px-4 rounded"  id="close-btn"
+                      onclick="closeModal()"
+                      >
+                      Close
+                    </button> -->
+                    <button 
+                      type="submit"
+                      class="bg-blue-500 text-white py-2 px-4 rounded" id="save-comment">
+                      Save
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          
+        </div>
+      
+    </div>
+      <input type="text" id="row-buyer" name="row-buyer" class="hidden" />
+      <input type="text" id="row-style" name="row-style" class="hidden" />
+      <input type="text" id="row-order" name="row-order" class="hidden" />
+    </form>
+      
+    <!-- Modal Background -->
+  <div id="drp_report_mdl" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+      <!-- Modal Container -->
+      <div class="bg-white rounded-lg shadow-lg w-3/4 p-3">
+          <!-- Modal Header -->
+          <div class="flex justify-between items-center border-b pb-2">
+              <h2 class="text-lg font-semibold" id="rpt_title">DPR Summary</h2>
+              <label onclick="CloseReportModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                  ✖
+              </label>
+          </div>
+
+          <!-- Modal Body with Scrollable Table -->
+          <div class="mt-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+              <table class="w-full border-collapse border border-gray-300">
+                  <!-- Sticky Header -->
+                  <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10 text-sm" id="dpr_thead">
+                  </thead>
+                  <tbody id="drp_tbody" class="text-gray-700 min-h-[50px]">
+                      <!-- Dynamic Comments will be inserted here -->
+                  </tbody>
+              </table>
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="mt-2 flex justify-end">
+              <label onclick="CloseReportModal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                  Close
+              </label>
+          </div>
+      </div>
+  </div>
+
+    <script>
+        function filterColumn(colIndex, searchValue) {
+          const table = document.getElementById("table-body");
+          const rows = table.getElementsByTagName("tr");
+    
+          for (let i = 0; i < rows.length; i++) {
+            const cell = rows[i].getElementsByTagName("td")[colIndex];
+            if (cell) {
+              const cellText = cell.textContent || cell.innerText;
+              rows[i].style.display = cellText.toLowerCase().includes(searchValue.toLowerCase()) ? "" : "none";
+            }
+          }
+        }
+
+const today = new Date();
+
+const day = String(today.getDate()).padStart(2, '0');
+const month = String(today.getMonth() + 1).padStart(2, '0');
+const year = today.getFullYear();
+
+const formattedDate = `${day}-${month}-${year}`;
+
+   // Define variables outside the event listener for scope accessibility
+let count1, buyer1, style1, order1;
+
+function openModal(count, buyer, style, order) {
+    // Create the query string with the parameters
+    var queryString =
+        '?comment_buyer=' + encodeURIComponent(buyer) +
+        '&comment_style=' + encodeURIComponent(style) +
+        '&comment_order=' + encodeURIComponent(order);
+
+    count1 = count;
+    buyer1 = buyer;
+    style1 = style;
+    order1 = order;
+    
+    document.getElementById("comment-body").innerHTML="";
+    let commentInput = document.getElementById("comment-input");
+
+       // Send the GET request using AJAX
+       $.ajax({
+        url: '' + queryString, 
+        data: {
+            'call': 'fetch_comments',
+            'buyer1': buyer1,
+            'style1': style1,
+            'order1': order1,
+        },
+        success: function(response) {
+          let Comments = response; 
+
+          let htmlContent = '';
+          Comments.forEach(comment => {
+            if (comment) {
+              htmlContent += `
+              <tr>
+                <td class="border border-gray-300 w-1/5 px-2 text-center">${comment.Comment_Date}</td>
+                <td class="border border-gray-300 w-1/5 px-2 text-center">${comment.Username}</td>
+                <td class="border border-gray-300 w-3/5 px-2">${comment.Comment}</td>
+                </tr>
+                `; 
+              } 
+          });
+
+          // if (commentInput.value.trim() !== '') {
+          //   for(let i=0; i < submitComments.length; i++) {
+          //     if(submitComments[i] !=='')
+          //     htmlContent +=  `
+          //           <tr>
+          //             <td class="border border-gray-300 w-2/5 px-2 text-center">${formattedDate}</td>
+          //             <td class="border border-gray-300 w-3/5 px-2">${submitComments[i]}</td>
+          //           </tr>
+          //             `
+          //   }
+          // }
+
+          $('#comment-body').html(htmlContent);            
+
+      
+        },
+        error: function(xhr, status, error) {
+          // Handle errors
+          console.error("Error: " + status + " " + error);
+        }
+      });
+
+      
+      $('#CommentModal').removeClass('hidden');
+      
+}
+
+
+let Buyers = [];
+let Styles = [];
+let Orders = [];
+let Comments = [];
+
+document.getElementById("save-comment").addEventListener("click", () => {
+    let inputBox = document.getElementById("comment");
+    let CommentsField = document.getElementById("comment-input");
+
+    let buyersField = document.getElementById("row-buyer");
+    let stylesField = document.getElementById("row-style");
+    let ordersField = document.getElementById("row-order");
+
+    if (inputBox.value.trim()) {
+        if (Comments.length > 0 && Comments[Comments.length - 1] == '') {
+            Comments.pop();
+        }
+
+        Buyers.push(buyer1);
+        Styles.push(style1);
+        Orders.push(order1);
+        Comments.push(inputBox.value);
+
+        CommentsField.value = Comments.join(',');
+        buyersField.value = Buyers.join(',');
+        stylesField.value = Styles.join(',');
+        ordersField.value = Orders.join(',');
+
+        inputBox.value = "";
+        $('#CommentModal').addClass('hidden');
+    }
+});
+
+         
+
+
+ 
+    function closeModal() {
+      $('#CommentModal').addClass('hidden');
+    }
+
+    // Wait for the DOM to load
+  // document.addEventListener("DOMContentLoaded", function() {
+  //     // Get all <th> elements from the header
+  //     const headerColumns = document.querySelectorAll('.child-thead th');
+      
+  //     // Get the <tbody> element where rows will be added
+  //     const inputRow = document.getElementById('inputRow');
+
+  //     // Generate the row with input fields based on the number of <th> columns
+  //     const newRow = document.createElement('tr');
+  //     headerColumns.forEach(function(column, index) {
+  //       console.log('index : ', index)
+  //       console.log('column : ', column)
+  //         const newCell = document.createElement('td');
+  //         newCell.classList.add('border-r', 'border-gray-400')
+  //         const inputField = document.createElement('input');
+          
+  //         // Add attributes to input field
+  //         inputField.type = 'text';
+  //         inputField.classList.add('border', 'rounded-md', 'text-[8px]', 'px-0.5', 'py-0.5', 'focus:ring-indigo-500', 'focus:border-indigo-500', 'w-[70px]', 'mx-1',);
+          
+  //         // Append input field to cell and cell to row
+  //         newCell.appendChild(inputField);
+  //         newRow.appendChild(newCell);
+  //     });
+
+  //     // Append the new row to the tbody
+  //     inputRow.appendChild(newRow);
+  // });
+
+
+  document.addEventListener("DOMContentLoaded", function () {
+  const headerColumns = document.querySelectorAll('.child-thead th');
+  const inputRow = document.getElementById('inputRow');
+  const newRow = document.createElement('tr');
+
+  // Map of sticky column indexes to left offset Tailwind classes
+  const stickyOffsets = {
+    7: 'left-0',
+    8: 'left-[82px]',
+    9: 'left-[164px]',
+    10: 'left-[246px]',
+    11: 'left-[328px]',
+    12: 'left-[410px]',
+    13: 'left-[492px]'
+  };
+
+  headerColumns.forEach(function (column, index) {
+    const newCell = document.createElement('td');
+    newCell.classList.add('border-r', 'border-gray-400');
+
+    // Add sticky classes if column is in the stickyOffsets map
+    if (stickyOffsets[index]) {
+      newCell.classList.add('sticky', stickyOffsets[index], 'bg-orange-50', 'z-10');
+    }
+
+    const inputField = document.createElement('input');
+    inputField.type = 'text';
+    inputField.classList.add(
+      'border', 'rounded-md', 'text-[8px]', 'px-0.5', 'py-0.5',
+      'focus:ring-indigo-500', 'focus:border-indigo-500',
+      'w-[70px]', 'mx-1'
+    );
+
+    newCell.appendChild(inputField);
+    newRow.appendChild(newCell);
+  });
+
+  inputRow.appendChild(newRow);
+});
+
+
+
+$('#search-btn').click(function () {
+        var buyer = $('#buyer').val();
+        var merchant = $('#merchant').val();
+        var unit = $('#unit').val();
+        const shipped_status = $('#shipped_status').prop('checked') ? 'S' : 'I';
+
+        window.location = "?buyer=" + buyer 
+                      + '&merchant=' + merchant 
+                      + '&unit=' + unit
+                      + '&shipped_status=' + shipped_status;
+      });
+      
+// $('#save-button').click(function () {
+//   $('input[type="submit"]').trigger('click');
+// })
+ 
+// =============================== [ Kunal Starts ] ==============================
+// function dtl_report(OrderNo){
+//   $.ajax({
+//     url: '',
+//     data: {
+//       'call': 'dtl_report'
+//     },success: function(response){
+//       console.log('response : ', response)
+//     },error:function(xhr,data,error){
+//       console.log('alert unable to fetch the data : ',error)
+//     }
+//   })
+// }
+
+function actual_dpr(Process, Style_No, Order_No){
+    $.ajax({
+        url: '',
+        data: {
+            'call': 'actual_dpr',
+            'Process': Process,
+            'Style_No': Style_No,
+            'Order_No': Order_No
+        },
+        success: function(response){
+
+            document.getElementById('drp_report_mdl').classList.remove('hidden');
+            document.getElementById('rpt_title').innerText = Process.charAt(0).toUpperCase() + Process.slice(1).toLowerCase() + ' Summary';
+
+            let tbody = document.getElementById('drp_tbody');
+            tbody.innerHTML = ''; // Clear previous rows
+
+            let tr_head = `
+                        <tr>
+                          <th class="border border-gray-300 px-3 py-0.5">#</th>
+                          <th class="border border-gray-300 px-3 py-0.5">CHALLAN_DATE</th>
+                          <th class="border border-gray-300 px-3 py-0.5">CHALLAN_NO</th>
+                          <th class="border border-gray-300 px-3 py-0.5">STYLE_NO</th>
+                          <th class="border border-gray-300 px-3 py-0.5">ORDER_NO</th>
+                          <th class="border border-gray-300 px-3 py-0.5">PROCESS</th>
+                          <th class="border border-gray-300 px-3 py-0.5">TOTAL_QTY</th>
+                          <th class="border border-gray-300 px-3 py-0.5">UNIT</th>
+                      </tr>`
+
+            response.forEach((item, i) => {
+                let row = `
+                    <tr class="${item.CHALLAN_DATE === 'TOTAL' ? 'bg-gray-300' : ''}">
+                        <td class="px-4 py-0.5 border border-gray-300">${item.CHALLAN_DATE !== 'TOTAL' ? `${i + 1}` : ''} </td>
+                        <td class="px-4 py-0.5 border border-gray-300 ${item.CHALLAN_DATE === 'TOTAL' ? 'font-semibold' : ''}">${item.CHALLAN_DATE}</td>
+                        <td class="px-4 py-0.5 border border-gray-300">${item.CHALLAN_NO}</td>
+                        <td class="px-4 py-0.5 border border-gray-300">${item.STYLE_NO}</td>
+                        <td class="px-4 py-0.5 border border-gray-300 whitespace-nowrap">${item.ORDER_NO}</td>
+                        <td class="px-4 py-0.5 border border-gray-300">${item.PROCESS}</td>
+                        <td class="px-4 py-0.5 border border-gray-300 font-semibold">${item.TOTAL_QTY.toLocaleString()}</td>
+                        <td class="px-4 py-0.5 border border-gray-300 whitespace-nowrap">${item.U_ID}</td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', row);
+            });
+
+            $('#dpr_thead').html(tr_head)
+        },
+        error: function(xhr, data, error){
+            console.log('Unable to fetch the data: ', error);
+        }
+    });
+}
+
+function CloseReportModal() {
+  // Hide the modal
+  document.getElementById('drp_report_mdl').classList.add('hidden');
+}
+
+function openInNewWindow(url) {
+  window.open(url, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+}
+
+function Review(Tna_Id, index, Type){
+  let confirmed = confirm('Have you reviewed this? Click OK to proceed to the next step');
+
+  if (confirmed) {
+    $.ajax({
+      url: '',
+      data: {
+        'call': 'review_tna',
+        'Tna_Id': Tna_Id,
+        'Type': Type
+      },success: function(response){
+        let status = response.status
+        let message = response.msg
+        let typ = response.type
+        alert(message)
+
+        if(status === 1) {
+            if (typ === 'Review') {
+              let btn = document.getElementById(`rvw_btn_${index}`);
+              btn.innerText = 'Reviewed';
+              btn.classList.add('opacity-50', 'pointer-events-none', 'cursor-not-allowed');
+            }else if(typ === 'Approve') {
+              let btn = document.getElementById(`aprv_btn_${index}`);
+              btn.innerText = 'Approved';
+              btn.classList.add('opacity-50', 'pointer-events-none', 'cursor-not-allowed');
+            }
+        }
+      },error: function(xhr, data, error){
+        console.log('alert unable to fetch the data : ', error)
+      }
+    })
+  }
+}
+
+  // ---------------------------- [ export excel ] -------------------------
+  function export_excel() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('excel', 'get_excel');
+
+      window.location.href = url.toString();
+  }
+
+  // ------------------ [ fabric produnction issue details ] ------------------------------
+  function prod_issue_Dtl (order_no) {
+    $.ajax({
+        url: '',
+        data : {
+            'call' : 'get_issue',
+            'order_no' : order_no,
+            // 'item_code' : item_code,
+        }, success : function(response) {
+          
+            console.log('response : ', response)
+
+            document.getElementById('drp_report_mdl').classList.remove('hidden');
+
+            let tr_row = ''
+            let tr_head = `
+                      <tr>
+                          <th class="border border-black px-3 py-0.5">#</th>
+                          <th class="border border-black px-3 py-0.5">ITEM_CODE</th>
+                          <th class="border border-black px-3 py-0.5">ISSUE DATE</th>
+                          <th class="border border-black px-3 py-0.5">ISSUE NO</th>
+                          <th class="border border-black px-3 py-0.5">UNIT</th>
+                          <th class="border border-black px-3 py-0.5">ISSUE QTY</th>
+                      </tr>`
+
+            
+            if(response && response.length > 0) {
+                response.forEach((element, idx) => {
+                    tr_row += `<tr class="text-center">
+                                    <td class="border border-black px-2">${idx + 1}</td>
+                                    <td class="border border-black px-2">${element.ITEM_CODE}</td>
+                                    <td class="border border-black px-2">${element.ISSUE_DATE}</td>
+                                    <td class="border border-black px-2">${element.FAB_ISSUE_NO}</td>
+                                    <td class="border border-black px-2">${element.VENDOR_NAME}</td>
+                                    <td class="border border-black px-2">${element.ISSUE_QTY}</td>
+                                </tr>`
+                });
+
+            } else {
+                tr_row += `<tr class="text-center">
+                                <td colspan="5">No Record</td>
+                            </tr>`
+            }
+
+            $('#drp_tbody').html(tr_row)
+            $('#dpr_thead').html(tr_head)
+
+
+        }, error : function (xhr, data, error) { 
+            console.log('alert unable to fetch the data : ', error)
+          }
+    })
+  }
+
+</script>
+</body>
+</html>

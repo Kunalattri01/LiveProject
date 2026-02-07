@@ -1,0 +1,1181 @@
+{% extends '../base/base-form-table.html' %}
+{% load custom_filters %}
+{% block Title %} Merchant | Sample Inquiry Report {% endblock Title %}
+{% block pageName %} Sample Inquiry Report {% endblock pageName %}
+
+{% block titleRight %}
+
+<style>
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #93c5fd;
+      display: flex;
+      padding: 0rem 0.75rem 0.25rem 0.25rem; /* top right bottom left */
+      /* align-items: center; Align the items vertically in the middle */
+      height: auto; /* Keep height consistent */
+      overflow-y: auto; /* Prevent vertical overflow */
+    }
+    .dt-orderable-none {
+      padding: 0;
+    }
+    .select2-container--default {
+      /* width: 100%; */
+      max-width: 100%; /* Prevent select2 from expanding too wide */
+    }
+    .select2-container--default .select2-dropdown {
+      z-index: 0; /* Adjust as necessary to be higher than other components */
+    }
+
+    /* Make the Select2 selection look like a regular dropdown */
+    .select2-container--default .select2-selection--single {
+      border: 1px solid #b6b6b6; /* Default border */
+      border-radius: 0.375rem; /* Rounded corners */
+      height: 24px; /* Height similar to default select */
+      width: auto;
+      background-color: white; /* Background color */
+      padding: 0.25rem;
+      display: flex; /* Use flex for alignment */
+      align-items: center; /* Center items vertically */
+      font-family: cursive;
+    }
+
+    /* Make the placeholder and selected text look similar */
+    .select2-container--default
+      .select2-selection--single
+      .select2-selection__rendered {
+      color: #555; /* Text color */
+      line-height: 36px; /* Align text vertically */
+    }
+    .select2-results__option {
+        font-size: small; /* You can adjust the size as needed */
+    }
+    .select2-container {
+        width: 100% !important; /* Ensure it remains within the parent */
+        max-width: 200px !important; /* Set a reasonable max width */
+        min-width: 200px !important;
+    }
+
+    .select2-container--default .select2-selection--single {    
+        width: 100% !important;
+        text-overflow: ellipsis;
+        white-space: nowrap; /* Prevent text from wrapping */
+        overflow: hidden;
+    }
+
+    .buttons-excel{
+        display: none;
+    }
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+    
+    <input type="text" name="drop_inqCode" id="drop_inqCode" class="hidden">
+    <input type="text" name="row_no" id="row_no" class="hidden">
+    <input type="text" name="btn_no" id="btn_no" class="hidden">
+    <input type="text" name="count" id="count" class="hidden" value="{{report_data|length}}">
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date" class="font-semibold">Entry Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date" class="font-semibold">Entry Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>   
+
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="buyer_code" class="font-semibold">Buyer :</label>
+        <select name="buyer_code" id="buyer_code" class="select-2 flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4" onchange="StyleNo()">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+                <option value="{{ row.apps_buyer_code }}" {% if request.GET.buyer_code == row.apps_buyer_code %} selected {% endif %}>
+                        {{ row.buyer_name }} [ {{ row.apps_buyer_code }} ]
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="style_no" class="font-semibold">Style No :</label>
+        <select name="style_no" id="style_no" class="select-2 flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4">
+            <option value="">Select an option</option>
+        </select>
+    </div>
+
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+{% block thead %}
+<div class="flex gap-x-2 mb-2">
+   
+    <div onclick="filterRows('Running')" class="w-6 h-6 border border-black bg-yellow-600 rounded-2xl cursor-pointer"></div>
+    <span>ON Negotiation</span>
+    <span id="yellow-count">( 0 )</span>
+
+    <div onclick="filterRows('Selected')" class="w-6 h-6 border border-black bg-green-600 rounded-2xl cursor-pointer"></div>
+    <span>Confirm Order</span>
+    <span id="green-count">0</span>
+
+    <div onclick="filterRows('Dropped')" class="w-6 h-6 border border-black bg-red-600 rounded-2xl cursor-pointer"></div>
+    <span>Dropped</span>
+    <span id="red-count">0</span>
+  
+    <div onclick="filterRows('All')" class="w-6 h-6 border border-black bg-gray-400 rounded-2xl cursor-pointer"></div>
+    <span>All</span>
+    <span id="all-count">0</span>
+</div>
+
+<tr>
+    <th>S No</th>
+    {% if 'M' in base_rights %}
+        <th>Updation</th>
+    {% endif %}
+    {% if 'D' in base_rights %}
+        <th>Drop</th>
+    {% endif %}
+    <th>Add Order</th>
+    <th>INQ CODE</th>
+    <th>DEV CODE</th>
+    <th>BUYER NAME</th>
+    <th>STYLE NO</th>
+    <th>ORDER NO</th>
+    <th>Order Date</th>
+    <th>Ex-Factory</th>
+    <th>APPS COLOR</th>
+    <th>Final Garmment Pic</th>
+    <th>Currency</th>
+    <th>BUYER PRICE</th>
+    {% if not request.session.userid == 'EMP/39' %}
+        <th>COST PRICE</th>
+    {% endif %}
+    <th>ISHMAN PRICE</th>
+    <th>CLOSED PRICE</th>
+    <th>CLOSED DATE</th>
+    <th>CLOSED STATUS</th>
+    <th>Comment</th>
+    <th>ORDER QTY</th>
+    <th>ORDER GROUP</th>
+    <th>SHELL FAB QLTY</th>
+    <th>SHELL AVG</th>
+    <th>SHELL WIDTH</th>
+    <th>SHELL GREIGE PRICE</th>
+    <th>SHELL FINAL PRICE</th>
+    <th>SHELL VENDOR</th>
+    <th>LINING FAB QLTY</th>
+    <th>LINING AVG</th>
+    <th>LINING WIDTH</th>
+    <th>LINING GREIGE PRICE</th>
+    <th>LINING FINAL PRICE</th>
+    <th>LINING VENDOR</th>
+    <th>DESIGNERS</th>
+    <th>MERCHANT</th>
+    <th>ENTRY ON</th>
+    <th>ENTRY BY</th>
+</tr>
+
+<tr class="p-0">
+{% for i in search_indices %}
+    <th>
+        <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs 
+        shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+    </th>        
+{% endfor %}
+{% if 'M' in base_rights %}
+    <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+{% endif %}
+{% if 'D' in base_rights %}
+    <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+{% endif %}
+{% if not request.session.userid == 'EMP/39' %}
+    <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+{% endif %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in report_data %}
+<tr {% if row.Is_Drop %} class="!bg-rose-200 data-row" {% endif %} id="row_{{forloop.counter}}" class="data-row">
+    <td>
+        <div>{{ forloop.counter }}</div>
+        <!-- <div>{{ report_data|length }}</div> -->
+        <div>
+            {% if row.Closed_Status %} <span class="bg-green-600 rounded-2xl px-2"> </span> {% endif %} 
+            {% if row.Is_Drop %} <span class="bg-red-600 rounded-2xl px-2"> </span> 
+            {% elif not row.Is_Drop and not row.Closed_Status  %} <span class="bg-yellow-600 rounded-2xl px-2"> </span> {% endif %}
+
+        </div>
+    </td>
+    {% if 'M' in base_rights %}
+    <td>
+        {% if row.Closed_Status is False and row.Is_Drop is False %}
+            <a href="/merchant/sample-inquiry/?INQ_Code={{ row.INQ_Code }}" 
+                    class="btn btn-xs text-blue-900 rounded-md font-bold bg-sky-200 hover:bg-sky-300 text-xs" id="updateIcon_{{forloop.counter}}"
+                    target="_blank">Update</a>
+        {% endif %}
+    </td>
+    {% endif %}
+
+    {% if 'D' in base_rights %}
+    <td>
+        {% if row.Closed_Status is False and row.Is_Drop is False %}
+            <label class="btn btn-xs bg-red-500 hover:bg-red-600 text-white font-bold rounded-md cursor-pointer text-xs" 
+                onclick="drop_style('{{ row.INQ_Code }}','{{forloop.counter}}')" id="dropIcon_{{forloop.counter}}"> DROP </label>
+        {% endif %}
+    </td>
+    {% endif %}
+    <td>
+        {% if not row.Is_Drop or not row.Order_Rcv_Date and not row.Is_Drop or not row.Ex_Factory_Date and not row.Is_Drop %}
+            <label class="btn btn-xs bg-green-500 hover:bg-green-600 text-white font-bold rounded-md cursor-pointer text-xs update_orderNo" 
+                    > Order No </label>
+        {% endif %}
+    </td>
+    <td>
+        <input type="text" name="inq_code_{{forloop.counter}}" value="{{ row.INQ_Code }}" class="hidden">
+        {{ row.INQ_Code }}
+    </td>
+    <td>{{ row.Dev_Code }}</td>
+    <td>{{ row.Buyer_Name|truncate_chars }}</td>
+    <td>
+        <a onclick="OpenCommentModal('{{ row.INQ_Code }}')" class="text-cyan-700 font-semibold underline cursor-pointer">
+            {{ row.Style_No }}
+        </a>
+    </td>
+    <!-- <td>{% if row.Order_No %} 
+            {{ row.Order_No }}
+        {% elif not row.Order_No and not row.Is_Drop  %}
+            <select name="order_no_{{forloop.counter}}" id="order_no_{{forloop.counter}}" class="bg-transparent px-2 rounded outline outline-1">
+                <option value="">Select an option</option>
+                {% for item in dropdown_orderNo %}
+                    {% if row.Buyer_Code == item.BUYER_CODE %}
+                        <option value="{{ item.ORDER_NO }}">{{ item.ORDER_NO }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+        {% endif %}
+    </td> -->
+    <td class="font-bold">        
+
+        <ol class="list-decimal list-inside m-0 pl-5">
+            {% for order in row.Order_No|split:',' %}
+                <li class="whitespace-nowrap text-xs">{{ order }}</li>
+            {% endfor %}
+        </ol>
+
+        <select name="order_no_{{forloop.counter}}" id="order_no_{{forloop.counter}}" class="select-2" style="width:100%" multiple onchange="mandatory_inputs('{{forloop.counter}}')">
+            <option value="">Select an option</option>
+            {% for item in dropdown_orderNo %}
+                {% if row.Buyer_Code == item.BUYER_CODE %}
+                    <option value="{{ item.ORDER_NO }}">{{ item.ORDER_NO }} [ {{ item.STYLE_NO }} ]</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+    </td>
+
+    <td>
+        {% if row.Order_Rcv_Date %}
+            {{ row.Order_Rcv_Date|date:'d-M-y' }}
+        {% elif not row.Order_Rcv_Date and not row.Is_Drop  %}
+            <input type="date" class="p-1 bg-transparent border border-black rounded" id="rcv_date_{{forloop.counter}}"
+                name="rcv_date_{{forloop.counter}}" max="{{ currentdate|date:'Y-m-d' }}" onchange="mandatory_inputs('{{forloop.counter}}')">
+        {% endif %}
+    </td>
+    <td>
+            {{ row.Ex_Factory_Date|date:'d-M-y' }}
+            <span>
+                <input type="date" class="py-1 px-2 bg-transparent border border-black rounded" id="ex_factory_{{forloop.counter}}"
+                    name="ex_factory_{{forloop.counter}}" min="{{ currentdate|date:'Y-m-d' }}" onchange="mandatory_inputs('{{forloop.counter}}')">
+            </span>
+            
+    </td>
+
+    <td class="font-bold">
+        <ol class="list-decimal list-inside m-0 pl-5">
+            {% for color in row.APPS_COLOR|split:',' %}
+                <li class="whitespace-nowrap text-xs">{{ color }}</li>
+            {% endfor %}
+        </ol>
+    </td>
+
+    <td>
+        {% if row.Final_Garment_Pic  %}
+            <a onclick="openModal('final-{{ row.id }}', '{{ row.Final_Garment_Pic }}')">
+                <img src="/media/{{ row.Final_Garment_Pic }}" alt="Received Image" loading="lazy" style="width:120px;height:50px; cursor: pointer;">
+            </a>
+        {% else %}
+            No Image
+        {% endif %}
+    </td>
+    <td>{{ row.Currecy_code }}</td>
+    <td>
+        {% if row.Buyer_Price %}
+            {{ row.Buyer_Price }}
+        {% endif %}
+    </td>
+    {% if not request.session.userid == 'EMP/39' %}
+    <td>
+        {% if row.Cost_Price %}
+            {% if row.Closed_Status and row.Cost_Price > row.Closed_Price %}
+                <span class="font-semibold text-red-600">{{ row.Cost_Price }}</span>
+            {% else %}
+                {{ row.Cost_Price }}
+            {% endif %}
+        {% endif %}
+    </td>
+    {% endif %}
+    <td>
+        {% if row.ISHMAN_Price %}
+            {{ row.ISHMAN_Price }}
+        {% endif %}
+    </td>
+    <td>
+        {% if row.Closed_Price %}
+            {{ row.Closed_Price }}
+        {% endif %}
+    </td>
+    <td data-order="{{ row.Closed_Date|date:'Y-m-d' }}">
+        {% if row.Closed_Date %}
+            {{ row.Closed_Date|date:'d-M-y' }}
+        {% endif %}
+    </td>
+    <td>
+        {% if row.Closed_Status == True %}
+            <span class="text-green-600 font-bold">Y</span>
+        {% else %}
+            <span>N</span>
+        {% endif %}
+    </td>
+    <td onclick="ShowRemarks('{{row.INQ_Code}}')"> <i class="fa-regular fa-comment cursor-pointer"></i> </td>
+    <td>{{ row.Order_Qty|indian_format }}</td>
+    <td>{{ row.Order_Group_Name }}</td>
+    <td>{{ row.Shell_Fab_Qlty }}</td>
+
+    <td>
+        {% if row.Shell_Avg %}
+            {{ row.Shell_Avg }}
+        {% endif %}
+    </td>
+    <td>
+        {% if row.Shell_Width %}
+            {{ row.Shell_Width }}
+        {% endif %}
+    </td>
+    <td>
+        {% if row.Greige_Shell_Price %}
+            {{ row.Greige_Shell_Price }}
+        {% endif %}
+    </td>
+
+    <td>
+        {% if row.Shell_Price %}
+            {{ row.Shell_Price }}
+        {% endif %}
+    </td>
+
+    <td>
+        {% if row.SHELL_VENDOR_NAME %}
+            {{ row.SHELL_VENDOR_NAME }}
+        {% endif %}
+    </td>
+
+    <td>{{ row.Lining_Fab_Qlty }}</td>
+
+    <td>
+        {% if row.Lining_Avg %}
+            {{ row.Lining_Avg }}
+        {% endif %}
+    </td>
+    <td>
+        {% if row.Lining_Width %}
+            {{ row.Lining_Width }}
+        {% endif %}
+    </td>
+    <td>
+        {% if row.Greige_Lining_Price %}
+            {{ row.Greige_Lining_Price }}
+        {% endif %}
+    </td>
+    <td>
+        {% if row.Lining_Price %}
+            {{ row.Lining_Price }}
+        {% endif %}
+    </td>
+    <td>
+        {% if row.LINING_VENDOR_NAME %}
+            {{ row.LINING_VENDOR_NAME }}
+        {% endif %}
+    </td>
+
+    <td>{{ row.Designers }}</td>
+    <td>{{ row.Merchant_Name }}</td>
+
+    <td data-order="{{ row.Entry_On|date:'Y-m-d' }}">{{ row.Entry_On|date:'d-M-y' }}</td>
+    <td>{{ row.Entry_Person }}</td>
+</tr>
+{% endfor %}
+<tfoot class="bg-gray-200">
+    <tr class="text-right">
+        <td colspan="21" class="font-bold">Curent Rows Total</td>
+        <td id="displayedQuantity" class="font-bold text-green-600">0</td>
+        <td colspan="17"></td>
+    </tr>
+    <tr class="text-right">
+        <td colspan="21" class="font-bold">Grand Total</td>
+        <td id="totalQuantity" class="font-bold text-green-600">0</td>
+        <td colspan="17"></td>
+    </tr>
+</tfoot>
+{% endblock tbody %}
+
+{% block extraHtml %}
+<!-- Modal Structure for Final Image -->
+<div id="imageModal-final-{{ row.id }}" class="fixed inset-0 hidden bg-black bg-opacity-60 flex items-center justify-center z-50 transition-opacity duration-300 ease-in-out">
+    <div class="bg-white rounded-lg overflow-hidden p-4 shadow-xl w-full max-w-xl mx-4 sm:max-w-2xl lg:max-w-3xl">
+        <div class="flex justify-between items-center mb-4">
+            <h5 class="text-xl font-semibold text-gray-800">Final Image</h5>
+            <label onclick="closeModal('final-{{ row.id }}')" class="text-gray-500 hover:text-gray-700 focus:outline-none cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </label>
+        </div>
+        <div class="relative flex justify-center items-center h-80">
+            <!-- Modal Image -->
+            <img src="" id="modal-image-final-{{ row.id }}" alt="Final Garment Image" class="max-w-full max-h-full object-contain">
+        </div>
+    </div>
+</div>
+
+<!-- Modal Background -->
+<div id="commentModal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-2/3 p-3">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">Quotation Details</h2>
+            <label onclick="closeCommentModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <!-- Modal Body with Scrollable Table -->
+        <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <table class="w-full border-collapse border border-gray-300">
+                <!-- Sticky Header -->
+                <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10 text-sm">
+                    <tr>
+                        <th class="border border-gray-300 px-3 py-0.5">S No</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Buyer Quoted Date</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Buyer Quoted Price</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Ishman Price</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Closed Price</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Closed Date</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Closed Status</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Remarks</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Entry On</th>
+                    </tr>
+                </thead>
+                <tbody id="quotation_dtls_table" class="text-gray-700 min-h-[50px]">
+                    <!-- Dynamic Comments will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-y pt-3">
+            <h2 class="text-lg font-semibold">Fabric Details</h2>
+            
+        </div>
+
+        <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <table class="w-full border-collapse border border-gray-300">
+                <!-- Sticky Header -->
+                <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10">
+                    <tr>
+                        <th class="border border-gray-300 px-3 py-0.5">S No</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Fabric Type</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Sustainable Type</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Fabric Quality</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Average</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Width</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Greige Price</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Final Price</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Changed On</th>
+                    </tr>
+                </thead>
+                <tbody id="fabric_dtls_body" class="text-gray-700 min-h-[50px]">
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end">
+            <label onclick="closeCommentModal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                Close
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Background -->
+<div id="RemarksModal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-1/2 p-3">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">Remarks Details</h2>
+            <label onclick="closeRemarksModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <!-- Modal Body with Scrollable Table -->
+        <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <table class="w-full border-collapse border border-gray-300">
+                <!-- Sticky Header -->
+                <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10">
+                    <tr>
+                        <th class="border border-gray-300 px-3 py-0.5">S No</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Entry On</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Remarks</th>
+                    </tr>
+                </thead>
+                <tbody id="remarks_dtl_table" class="text-gray-700 min-h-[50px]">
+                    <!-- Dynamic Comments will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end">
+            <label onclick="closeRemarksModal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                Close
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Background Overlay --> 
+<div class="fixed inset-0 bg-gray-800 bg-opacity-50 items-center justify-center z-50 hidden flex" id="modal-overlay">  <!-- class = 'flex'  --> 
+    <!-- Modal Box -->
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-md p-6">
+        <input type="text" class="hidden" value="" id="cancel_cbr_code">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center">
+            <h4 class="text-lg font-semibold text-gray-800">Style Drop Confirmation</h4>
+            <label class="text-gray-600 hover:text-gray-800 focus:outline-none cursor-pointer h-4 w-4" id="close-modal" onclick="CloseBtn()">&times;</label>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="mt-2">
+            <p class="text-gray-600">Do you want to Drop the Style?</p>
+        </div>
+
+        <!-- Modal Footer (Buttons) -->
+        <div class="mt-6 flex justify-end space-x-4">
+            <label class="px-4 py-1 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 focus:outline-none cursor-pointer" onclick="CloseBtn()" id="cancel-btn">Cancel</label>
+            <label class="px-4 py-1 bg-blue-500 text-white rounded-md hover:bg-blue-600 focus:outline-none cursor-pointer" onclick="confirmBtn()" id="okay-btn">Okay</label>
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal For Excel Download Confirmation -->
+<div id="customModal" class="hidden fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+    <div class="bg-white py-4 px-6 rounded shadow-xl ">
+        <h2 class="text-lg font-bold">For YourSelf or Management ?</h2>
+        <hr>
+        <div class="flex flex-wrap justify-between py-2">
+            <div>
+                <label class="block mb-2" for="Yourself">
+                    <input type="radio" name="target" id="Yourself" value="Yourself"> Yourself
+                </label>
+            </div>
+            <div>
+                <label class="block mb-4" for="Management">
+                    <input type="radio" name="target" id="Management" value="Management"> Management
+                </label>
+            </div>
+        </div>
+        
+        <label onclick="submitChoice()" class="bg-blue-500 text-white px-3 py-1 rounded cursor-pointer">Download</label>
+        <label onclick="closeChoice()" class="bg-gray-400 text-white px-3 py-1 rounded cursor-pointer">Close</label>
+    </div>
+</div>
+
+{% endblock extraHtml %}
+
+{% block extraJs %}
+<script>
+
+    $('.update_orderNo').on('click', function() {
+        var style_no = true
+
+        // Check if style_no is filled
+        if (style_no) {
+            // Run date validation function
+            $('input[type="submit"]').trigger('click');
+        } else {
+            alert('Kindly fill data properly.');
+        }
+    });
+
+// to make the report inputs mandatory to fill dataTable
+    const mandatory_inputs = (index) => {
+
+        //  const order_no = $(`#order_no_${index}`)
+        //  const rcv_date = $(`#rcv_date_${index}`)
+        //  const ex_factory = $(`#ex_factory_${index}`)
+
+        //  if (order_no.val() && order_no.val().length > 0 || rcv_date.val() || ex_factory.val()) {
+
+        //      order_no.attr('required', true)
+        //      rcv_date.attr('required', true)
+        //      ex_factory.attr('required', true)
+        //  } else {
+
+        //      order_no.removeAttr('required')
+        //      rcv_date.removeAttr('required')
+        //      ex_factory.removeAttr('required')
+        //  }
+        console.log('called : ')
+    }
+
+
+    $(document).ready(function(){
+        filterRows('All')
+        if ($("#buyer_code").val() !== "") {
+            StyleNo(); // Call function if buyer is preselected
+        }
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&buyer_code='+$('#buyer_code').val()+'&style_no='+$('#style_no').val()
+        })
+    })
+
+    // function to get the style no of the specific buyer
+    function StyleNo(){
+        let Buyer_Code = $('#buyer_code').val()
+        let urlParams = new URLSearchParams(window.location.search);
+        let selectedStyleNo = urlParams.get('style_no'); // Get 'style_no' from URL
+
+        if(Buyer_Code){
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_style',
+                    'buyer': Buyer_Code,
+                },success: function(response){
+
+                    let StyleDropdown = $('#style_no')
+                    StyleDropdown.empty()
+
+                    StyleDropdown.append(
+                        `<option value="" >Select an option</option>`
+                    )
+
+                    // response.forEach(function(item) {
+                    //     StyleDropdown.append(new Option(item.style_no, item.style_no));
+                    // });
+
+                    response.forEach(function(item) {
+                        let option = new Option(item.style_no, item.style_no);
+                        if (item.style_no === selectedStyleNo) {
+                            option.selected = true; // Auto-select if matches URL
+                        }
+                        StyleDropdown.append(option);
+                    });
+
+                },error: function(xhr,data,error){
+                    console.warn('alert unable to fetch the data : ',error)
+                }
+            })
+        }
+    }
+
+    // ======================================== [ Js to show/manage the Image Modal ] ========================
+    function openModal(type, imagePath) {
+        
+        // Set the image source for the modal based on the type
+        const modalImage = document.getElementById('modal-image-' + type);
+        modalImage.src = "/media/" + imagePath; // Set the correct image path
+
+        // Show the modal
+        document.getElementById('imageModal-' + type).classList.remove('hidden');
+    }
+
+    function closeModal(type) {
+        // Hide the modal
+        document.getElementById('imageModal-' + type).classList.add('hidden');
+        
+        // Optionally, clear the image source to free memory
+        const modalImage = document.getElementById('modal-image-' + type);
+        modalImage.src = ""; // Clear the image source
+    }
+
+    // ========================== [ Js to Show/Manage the comment modal ] ==================
+    function OpenCommentModal(INQ_Code){
+
+        if(INQ_Code){
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_quotation',
+                    'INQ_Code': INQ_Code,
+                },success: function(response){
+
+                    let quotation = response.saved_quotation
+                    let fabric_dtls = response.saved_fabric
+
+                    let quotation_table = document.getElementById('quotation_dtls_table');
+                    quotation_table.innerHTML = ''; // Clear previous comments
+
+                    if (quotation.length > 0) {
+                        quotation.forEach((Q, index) => {
+                            let row = document.createElement('tr');
+                            row.className = "border border-gray-300";
+
+                            // Function to format date
+                            function formatDate(dateString) {
+                                if (!dateString) return ''; // Handle null or undefined values
+
+                                let date = new Date(dateString);
+                                return date.getDate().toString().padStart(2, '0') + '-' +
+                                    date.toLocaleString('en-US', { month: 'short' }) + '-' +
+                                    date.getFullYear().toString().slice(-2);
+                            }
+
+                            let formattedClosedDate = formatDate(Q.Closed_Date);
+                            let formattedEntryDate = formatDate(Q.Entry_On);
+                            let formattedBuyerDate = formatDate(Q.Buyer_Price_Date);
+
+                            row.innerHTML = `
+                                <td class="border border-gray-300 px-3 py-1 text-center">${index + 1}</td>
+                                <td class="border border-gray-300 px-3 py-1">${formattedBuyerDate || ''}</td>
+                                <td class="border border-gray-300 px-3 py-1">${Q.Buyer_Price || ''}</td>
+                                <td class="border border-gray-300 px-3 py-1 max-w-xs">${Q.ISHMAN_Price}</td>
+                                <td class="border border-gray-300 px-3 py-1 text-center">${Q.Closed_Price ? Q.Closed_Price : 0}</td>
+                                <td class="border border-gray-300 px-3 py-1 whitespace-nowrap">${formattedClosedDate}</td>
+                                <td class="border border-gray-300 px-3 py-1">${Q.Closed_Status == false ? 'N' : 'Y' }</td>
+                                <td class="border border-gray-300 px-3 py-1">${Q.remarks}</td>
+                                <td class="border border-gray-300 px-3 py-1 whitespace-nowrap">${formattedEntryDate}</td>
+                            `;
+                            quotation_table.appendChild(row);
+                        });
+                    } else {
+                        quotation_table.innerHTML = `
+                            <tr>
+                                <td colspan="8" class="text-center py-3 text-gray-500">No comments found.</td>
+                            </tr>
+                        `;
+                    }
+
+                    let fabric_table = document.getElementById('fabric_dtls_body');
+                    fabric_table.innerHTML = ''; // Clear previous comments
+
+                    if (fabric_dtls.length > 0) {
+                        fabric_dtls.forEach((fab, index) => {
+                            let row = document.createElement('tr');
+                            row.className = "border border-gray-300";
+
+                            // Convert Entry_On to "14-Jan-25" format
+                            let entryDate = new Date(fab.Entry_On);
+                            let formattedDate = entryDate.getDate().toString().padStart(2, '0') + '-' +
+                                                entryDate.toLocaleString('en-US', { month: 'short' }) + '-' +
+                                                entryDate.getFullYear().toString().slice(-2);
+
+                            row.innerHTML = `
+                                <td class="border border-gray-300 px-3 py-1 text-center">${index + 1}</td>
+                                <td class="border border-gray-300 px-3 py-1 text-center">${fab.Fabric_Qlty}</td>
+                                <td class="border border-gray-300 px-3 py-1 text-center">${fab.Sustainable_Type || ''}</td>
+                                <td class="border border-gray-300 px-3 py-1 text-center">${fab.Lining_Shell === 'S' || fab.Lining_Shell === 'S1' ? 'Shell' : 'Lining'}</td>
+                                <td class="border border-gray-300 px-3 py-1 max-w-xs">${fab.Fabric_Avg}</td>
+                                <td class="border border-gray-300 px-3 py-1">${fab.Fabric_Width}</td>
+                                <td class="border border-gray-300 px-3 py-1">${fab.Greige_Fabric_Price || ''}</td>
+                                <td class="border border-gray-300 px-3 py-1">${fab.Fabric_Price}</td>
+                                <td class="border border-gray-300 px-3 py-1">${formattedDate}</td>
+                            `;
+                            fabric_table.appendChild(row);
+                        });
+                    } else {
+                        fabric_table.innerHTML = `
+                            <tr>
+                                <td colspan="6" class="text-center py-3 text-gray-500">No comments found.</td>
+                            </tr>
+                        `;
+                    }
+
+                    // Show the modal
+                    document.getElementById('commentModal').classList.remove('hidden');
+
+                },error: function(xhr, data, error){
+                    console.log('alert unable to fetch : ',error)
+                }
+            })
+        }else {
+            console.error("All parameters must be provided before calling AJAX.");
+        }
+    }
+
+    function closeCommentModal() {
+        // Hide the modal
+        document.getElementById('commentModal').classList.add('hidden');
+    }
+
+    // ================================= [ To Show the Remarks Modal ] =============
+    function ShowRemarks(INQ_Code){
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_remarks',
+                'inq_code': INQ_Code,
+            },success: function(response){
+
+                let remark_table = document.getElementById('remarks_dtl_table');
+                remark_table.innerHTML = ''; // Clear existing data
+
+                 // Function to format date
+                function formatDate(dateString) {
+                    if (!dateString) return '-';
+                    let date = new Date(dateString);
+                    return date.getDate().toString().padStart(2, '0') + '-' +
+                        date.toLocaleString('en-US', { month: 'short' }) + '-' +
+                        date.getFullYear().toString().slice(-2);
+                }
+
+                if (response && response.length > 0) {
+                    response.forEach((remark, index) => {
+                        let row = document.createElement('tr');
+                        let formattedEntryDate = formatDate(remark.Entry_On);
+
+                        // Create table cells
+                        row.innerHTML = `
+                            <td class="border border-gray-300 px-3 py-0.5 text-center">${index + 1}</td>
+                            <td class="border border-gray-300 px-3 py-0.5 text-center">${formattedEntryDate || '-'}</td>
+                            <td class="border border-gray-300 px-3 py-0.5">${remark.remarks || '-'}</td>
+                        `;
+
+                        remark_table.appendChild(row);
+                    });
+                } else {
+                    // If no remarks are found
+                    let row = document.createElement('tr');
+                    row.innerHTML = `<td colspan="3" class="text-center py-1 font-semibold">No remarks available</td>`;
+                    remark_table.appendChild(row);
+                }
+
+                // Show the modal
+                document.getElementById('RemarksModal').classList.remove('hidden');
+
+            },error: function(xhr,data,error){
+                console.log('alert unable to fetch the remarks : ', error)
+            }
+        })
+    }
+
+    function closeRemarksModal() {
+        // Hide the modal
+        document.getElementById('RemarksModal').classList.add('hidden');
+    }
+
+    // =========================== [ To Manage the Drop of a Style  ] ==========================
+
+    function drop_style(InqCode,index) {
+        $('#drop_inqCode').val(InqCode)
+        $('#row_no').val(index)
+        $('#btn_no').val(index)
+        const modalOverlay = $('#modal-overlay')
+        modalOverlay.removeClass('hidden')
+    }
+
+    function confirmBtn() {
+        $('#modal-overlay').addClass('hidden')
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_data',
+                'inqCode': $('#drop_inqCode').val(),
+            },success: function(response){
+
+                let message = response.msg
+                let status = response.Status
+
+                if(status === 1){
+                    // Assuming row_no is an input or hidden field
+                    let num = document.getElementById('row_no').value;
+
+                    let row = document.getElementById(`row_${num}`);
+                    let dropIcon = document.getElementById(`dropIcon_${num}`);
+                    let updateIcon = document.getElementById(`updateIcon_${num}`);
+
+                    if (row) {
+
+                        row.classList.add('!bg-rose-200'); // Change row color using Tailwind
+                    }
+
+                    if (dropIcon) {
+                        dropIcon.disabled = true; // Disable the dropIcon if it's a button
+                        dropIcon.classList.add('opacity-50', 'pointer-events-none'); // Visually disable using Tailwind
+
+                        updateIcon.disabled = true; // Disable the updateIcon if it's a button
+                        updateIcon.classList.add('opacity-50', 'pointer-events-none'); // Visually disable using Tailwind
+                    }
+
+                }
+                alert(message)
+            },error(xhr,data,error){
+                console.log("alert unable to drop the inq Code : ",error)
+            }
+        })
+    };
+
+    // Close the modal when clicking the 'X' button or 'Cancel'
+    function CloseBtn() {
+        $('#modal-overlay').addClass('hidden');  // Hide the modal
+    };
+    
+    // var table = new DataTable('#example', {
+    //     ordering: true,  
+    //     scrollX: true, 
+    //     scrollY: '400px', 
+    //     dom: '<"top"lB>rt<"bottom"ip>',
+    //     buttons: ['excel'],
+    //     lengthMenu: [10, 25, 100, { label: "All", value: -1 }],
+    //     initComplete: function() {
+    //         this.api().columns().every(function() {
+    //             var that = this;
+
+    //             $('input', this.header()).on('keyup change clear', function() {
+    //                 if (that.search() !== this.value) {
+    //                     that
+    //                         .search(this.value)
+    //                         .draw();
+    //                 }
+    //             });
+    //         });
+    //     }
+    // });
+
+    var table = new DataTable('#example', {
+        ordering: true,  
+        scrollX: true, 
+        scrollY: '400px', 
+        dom: '<"top"lB>rt<"bottom"ip>',
+        buttons: ['excel'],
+        lengthMenu: [10, 25, 100, { label: "All", value: -1 }],
+        order: [],  // Disable default initial ordering
+        columnDefs: [
+            {
+                targets: 0,         // Disable sorting on S NO column
+                orderable: false
+            }
+        ],
+        footerCallback: function(row, data, start, end, display) {
+            var api = this.api();
+
+            // Initialize totals for displayed and filtered data
+            var displayedQuantity = 0;
+            var filteredQuantity = 0;
+
+            // Calculate totals for currently displayed rows (pagination-based)
+            api.rows({ page: 'current' }).every(function() {
+                var rowData = this.data();
+                displayedQuantity += parseFloat(rowData[21].replace(/,/g, '')) || 0;
+            });
+
+            // Calculate totals for filtered rows
+            api.rows({ filter: 'applied' }).every(function() {
+                var rowData = this.data();
+                filteredQuantity += parseFloat(rowData[21].replace(/,/g, '')) || 0;
+            });
+
+            // Update footer cells with formatted totals for displayed rows
+            $('#displayedQuantity').html(displayedQuantity.toLocaleString('en-IN'));
+
+            // Update footer cells with formatted totals for filtered rows
+            $('#totalQuantity').html(filteredQuantity.toLocaleString('en-IN'));
+
+            // Show or hide the footer based on filtered data
+            var filteredRows = api.rows({ filter: 'applied' }).count();
+            if (filteredRows > 0) {
+                $('tfoot').show();  // Show the footer if there are filtered rows
+            } else {
+                $('tfoot').hide();  // Hide the footer if no rows are visible
+            }
+        },
+        initComplete: function() {
+            this.api().columns().every(function() {
+                var that = this;
+
+                $('input', this.header()).on('keyup change clear', function() {
+                    if (that.search() !== this.value) {
+                        that
+                            .search(this.value)
+                            .draw();
+                    }
+                });
+            });
+        }
+    });
+
+
+    // Re-initialize Select2 on every table redraw
+    $('#example').on('draw.dt', function() {
+        $('.select-2').select2({
+            // width: '100%',
+            width: 'style',
+            tags: false,
+            placeholder: 'Select an option',
+        });
+    });
+
+
+
+    function Export_Excel(){
+        document.getElementById('customModal').classList.remove('hidden')
+
+        // const url = new URL(window.location.href);
+        // url.searchParams.set('call', 'get_excel');
+        // window.open(url.toString(), '_blank');  
+    }
+
+    function submitChoice() {
+        const selected = document.querySelector('input[name="target"]:checked');
+        if (!selected) {
+            alert("Please select 'Yourself' or 'Management' first.");
+            return;
+        }
+
+        const value = selected.value;
+        
+        const url = new URL(window.location.href);
+        url.searchParams.set('call', 'get_excel');
+        url.searchParams.set('type', value);  // optionally pass the selected value
+
+        window.location.href = url.toString();  // Triggers file download
+        document.getElementById('customModal').classList.add('hidden');
+    }
+
+    function closeChoice(){
+        document.getElementById('customModal').classList.add('hidden');
+    }
+
+    $(document).ready(function () {
+        // Create your custom button
+        const customBtn = $('<label class="bg-emerald-400 text-white px-4 rounded font-semibold cursor-pointer" id="export_excel" onclick="Export_Excel()"> Excel </label>');
+
+        // Append it inside the dt-buttons div
+        $('.dt-buttons').append(customBtn);
+    });
+    
+    // function filterRows(status) {
+    //     // Get all filtered rows from DataTable (based on search and pagination)
+    //     var rows = table.rows({ search: 'applied' }).nodes();  
+
+    //     // Loop through each row
+    //     $(rows).each(function() {
+    //         var row = this;  // `this` is the row DOM element
+            
+    //         // Check if row contains certain classes (e.g., bg-green-600 or bg-red-600)
+    //         const hasGreen = $(row).find('.bg-green-600').length > 0;
+    //         const hasRed = $(row).find('.bg-red-600').length > 0;
+
+    //         // Show all rows when "All" is selected
+    //         if (status === 'All') {
+    //             $(row).show();  // Use jQuery's show() method
+    //         } 
+    //         // Show only rows with a green background when "Selected" is chosen
+    //         else if (status === 'Selected') {
+    //             $(row).toggle(hasGreen);  // Show if hasGreen is true
+    //         } 
+    //         // Show only rows with a red background when "Dropped" is chosen
+    //         else if (status === 'Dropped') {
+    //             $(row).toggle(hasRed);  // Show if hasRed is true
+    //         } 
+    //         // Hide rows if status doesn't match
+    //         else {
+    //             $(row).hide();
+    //         }
+    //     });
+
+    //     // Redraw the table to ensure the layout is correct after filtering
+    //     table.draw();
+    // }
+
+    function filterRows(status) {
+        // Clear any previous custom search
+        $.fn.dataTable.ext.search.pop();
+
+        // Add a custom filter
+        $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+            var row = table.row(dataIndex).node();
+            const hasGreen = $(row).find('.bg-green-600').length > 0;
+            const hasRed = $(row).find('.bg-red-600').length > 0;
+            const hasYellow = $(row).find('.bg-yellow-600').length > 0;
+
+            if (status === 'All') {
+                return true;  // show all rows
+            } 
+            else if (status === 'Selected') {
+                return hasGreen;  // show rows with green
+            } 
+            else if (status === 'Running') {
+                return hasYellow;  // show rows with green
+            } 
+            else if (status === 'Dropped') {
+                return hasRed;  // show rows with red
+            } 
+            return false;  // hide all others
+        });
+
+        // Redraw the table to apply the custom filter
+        table.draw();
+    }
+
+    function countColors() {
+        // Get the DataTable instance
+        var table = $('#example').DataTable();
+
+        // Initialize counters
+        let greenCount = 0;
+        let redCount = 0;
+        let yellowCount = 0;
+        let totalCount = 0;
+
+        // Loop through all DataTable rows (not just visible ones)
+        table.rows().every(function () {
+            const row = this.node(); // Get the DOM node of the row
+
+            const closedStatus = row.querySelector('span.bg-green-600'); // Selected
+            const isDropStatus = row.querySelector('span.bg-red-600');   // Dropped
+            const isOngoing = !closedStatus && !isDropStatus;            // Ongoing
+
+            if (closedStatus) {
+                greenCount++;
+            } else if (isDropStatus) {
+                redCount++;
+            } else if (isOngoing) {
+                yellowCount++;
+            }
+
+            totalCount++;
+        });
+
+        // Update the UI with the color counts
+        document.getElementById('green-count').textContent = "( " + greenCount + " )";
+        document.getElementById('red-count').textContent = "( " + redCount + " )";
+        document.getElementById('yellow-count').textContent = "( " + yellowCount + " )";
+        document.getElementById('all-count').textContent = "( " + totalCount + " )";
+    }
+
+
+    // Call this function to update counts when the page loads or when the table data changes
+    document.addEventListener('DOMContentLoaded', function() {
+        countColors();
+    });
+
+</script>
+{% endblock extraJs %}

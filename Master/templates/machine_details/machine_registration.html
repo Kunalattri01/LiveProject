@@ -1,0 +1,227 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} Master | Machine Registration {% endblock Title %}
+{% block pageName %} Machine Registration {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" id="machine_code" name="machine_code" class="form-input hidden" value="{{ selected_data.0.Machine_Code }}">
+<input type="text" id="machine_no" name="machine_no" class="form-input hidden" value="{{ selected_data.0.Machine_No }}">
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit" class="form-labels">Unit :</label>
+    <select name="unit" id="unit" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      {% for row in dropdown_unit %}
+        <option value="{{ row.UnitCode }}" {% if row.UnitCode == selected_data.0.Unit_Code %} selected {% endif %}> {{ row.UnitName }} </option>
+        <!-- <option value="{{ row.UnitCode }}" {% if row.UnitCode == 'unit/2' %} selected {% endif %}> {{ row.UnitName }} </option> -->
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="machine_type" class="form-labels">Machine Type :</label>
+    <select name="machine_type" id="machine_type" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      {% for row in drp_machine_type %}
+        <option value="{{ row.Mc_Type_Code }}" {% if row.Mc_Type_Code == selected_data.0.Mc_Type_Code %} selected {% endif %}> {{ row.Machine_Type }} </option>
+        <!-- <option value="{{ row.Mc_Type_Code }}" {% if row.Mc_Type_Code == 52 %} selected {% endif %}> {{ row.Machine_Type }} </option> -->
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="machine_model" class="form-labels">Machine Model :</label>
+    <select name="machine_model" id="machine_model" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      {% for row in drp_machine_model %}
+        <option value="{{ row.Mc_Model_Code }}" {% if row.Mc_Model_Code == selected_data.0.Mc_Model_Code %} selected {% endif %}> {{ row.Model_Name }} </option>
+        <!-- <option value="{{ row.Mc_Model_Code }}" {% if row.Mc_Model_Code == 86 %} selected {% endif %}> {{ row.Model_Name }} </option> -->
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="machine_brand" class="form-labels">Machine Brand :</label>
+    <select name="machine_brand" id="machine_brand" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      {% for row in drp_machine_brand %}
+        <option value="{{ row.Mc_Brand_Code }}" {% if row.Mc_Brand_Code == selected_data.0.Mc_Brand_Code %} selected {% endif %}> {{ row.Brand_Name }} </option>
+        <!-- <option value="{{ row.Mc_Brand_Code }}" {% if row.Mc_Brand_Code == 24 %} selected {% endif %}> {{ row.Brand_Name }} </option> -->
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="serial_no" class="form-labels">Machine Serial No :</label>
+    <input type="text" id="serial_no" name="serial_no" class="form-input" {% if selected_data.0.Mc_Serial_No %} value="{{selected_data.0.Mc_Serial_No}}" {% endif %}  placeholder="Machine Brand here...">
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="service_days" class="form-labels">Service Days <span class="text-red-700">*</span> : </label>
+    <input type="number" id="service_days" name="service_days" class="form-input" placeholder="Service Days here..." min="0" {% if selected_data.0.Service_Days %} value="{{ selected_data.0.Service_Days }}" {% endif %}>
+    <!-- <input type="number" id="service_days" name="service_days" class="form-input" placeholder="Service Days here..." min="0" value="7"> -->
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="service_date" class="form-labels">Service Date <span class="text-red-700">*</span> : </label>
+    <input type="date" id="service_date" name="service_date" class="form-input" {% if selected_data.0.Service_Date %} value="{{ selected_data.0.Service_Date|date:'Y-m-d' }}"  {% endif %}>
+    <!-- <input type="date" id="service_date" name="service_date" class="form-input" value="2025-07-01"> -->
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="status" class="form-labels">Machine Status :</label>
+    <select name="status" id="status" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      <option value="A" {% if selected_data.0.Status == 'A' %} selected {% endif %}>Active</option>
+      <option value="S" {% if selected_data.0.Status == 'S' %} selected {% endif %}>Sold</option>
+      <option value="I" {% if selected_data.0.Status == 'I' %} selected {% endif %}>In-Active</option> 
+      <!-- <option value="A" selected>Active</option>
+      <option value="S">Sold</option>
+      <option value="I">In-Active</option> -->
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.0.Active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.0.Active == 0 %} selected {% endif %}>False</option> 
+      <!-- <option value="1" selected>True</option>
+      <option value="0">False</option>  -->
+    </select>
+</div>
+{% endblock bodyContent %}
+
+
+{% block thead %}
+<tr>
+    <th>S No</th>
+    {% if 'M' in base_rights %}
+        <th>Machine Code</th>
+    {% endif %}
+    <th>Machine No</th>
+    <th>Unit</th>
+    <th>Machine Type</th>
+    <th>Machine Model</th>
+    <th>Machine Brand</th>
+    <th>Machine Serial</th>
+    <th>Service Frequiency</th>
+    <th>Service Date</th>
+    <th>Machine Status</th>
+    <th>Active</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ..."></th>
+    {% endfor %}
+    {% if 'M' in base_rights %}
+        <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ..."></th>
+    {% endif %}
+</tr>
+{% endblock thead %}
+
+
+{% block tbody %}
+{% for row in data %}
+<tr class="hover {% if request.GET.machine_code == row.Machine_Code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td>{{ forloop.counter }}</td>
+    {% if 'M' in base_rights %}
+        <td><a href="/master/machine_registration/?machine_code={{ row.Machine_Code }}" class="link link-primary">{{ row.Machine_Code }}</a></td>
+    {% endif %}
+    <td>{{ row.Machine_No }}</td>
+    <td>{{ row.Unit_Name }}</td>
+    <td>{{ row.Machine_Type }}</td>
+    <td>{{ row.Model_Name }}</td>
+    <td>{{ row.Brand_Name }}</td>
+    <td>{{ row.Mc_Serial_No|default:'' }}</td>
+    <td>
+        {% if row.Service_Days %}
+            {{ row.Service_Days }}
+        {% endif %}
+    </td>
+    <td>
+        {{ row.Service_Date|date:'d-M-y' }}
+    </td>
+    <td> {{ row.Status }} </td>
+    <td> {{ row.Active }} </td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+
+        var unit = $("#unit").val();
+        var machine_type = $("#machine_type").val();
+        var machine_model = $("#machine_model").val();
+        var status = $("#status").val();
+
+        if (unit && machine_type && machine_model && status){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+    document.addEventListener('DOMContentLoaded', function () {
+      enableColumnSearch('example')
+    })
+    
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+    // Simple column search for a table
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+    var table = new DataTable('#example', {
+        ordering: true,  
+        scrollX: true, 
+        scrollY: '400px', 
+        dom: '<"top"lB>rt<"bottom"ip>',
+        buttons: ['excel'],
+        lengthMenu: [10, 25, 100, { label: "All", value: -1 }],
+        initComplete: function() {
+            this.api().columns().every(function() {
+                var that = this;
+
+                $('input', this.header()).on('keyup change clear', function() {
+                    if (that.search() !== this.value) {
+                        that
+                            .search(this.value)
+                            .draw();
+                    }
+                });
+            });
+        }
+    });
+
+</script>
+{% endblock extraJs %}

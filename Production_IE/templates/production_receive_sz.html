@@ -1,0 +1,351 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Production | Production Receive {% endblock Title %}
+{% block pageName %} Receive SizeWise {% endblock pageName %}
+
+{% block bodyContent %}
+<!-- Row 1 -->
+<div class="flex flex-wrap w-full">
+
+    <input type="text" name="row_count" id="row_count" class="hidden">
+    <input type="text" name="unit_name" id="unit_name" class="hidden">
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="vendor_code" class="form-labels">Vendor *:</label>
+        <select name="vendor_code" id="vendor_code" class="form-input select-2" onchange="bindIssueNo()">
+        <option value="">Select an option</option> 
+        {% for row in dropdown_vendor %}
+            <option value="{{ row.VENDOR_CODE }}">{{ row.VENDOR_NAME }} | {{ row.ALTER_VENDOR_NAME }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="issue_no" class="form-labels">Issue No *:</label>
+        <select name="issue_no" id="issue_no" class="form-input select-2" onchange="bindInput()">
+            <option value="">Select an option</option> 
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="issue_date" class="form-labels">Issue Date :</label>
+        <input type="date" id="issue_date" name="issue_date" class="form-input w-full" readonly required/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="issue_unit" class="form-labels">Issue Unit : </label>
+        <input type="text" id="issue_unit" name="issue_unit" class="form-input w-full" placeholder="Unit Name here..." readonly>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="issue_type" class="form-labels">Issue Type : </label>
+        <input type="text" id="issue_type" name="issue_type" class="form-input w-full" placeholder="Issue Type here..." readonly>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="process" class="form-labels">Process : </label>
+        <input type="text" id="process" name="process" class="form-input w-full" placeholder="Process here..." readonly>
+        <input type="text" id="process_id" name="process_id" class="hidden">
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="challan_no" class="form-labels">Delv Challan No : </label>
+        <input type="text" id="challan_no" name="challan_no" class="form-input w-full" placeholder="Delv Challan No here..." readonly>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="challan_date" class="form-labels">Delv Challan Date :</label>
+        <input type="date" id="challan_date" name="challan_date" class="form-input w-full" readonly/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="style_no" class="form-labels">Style No : </label>
+        <input type="text" id="style_no" name="style_no" class="form-input w-full" placeholder="Style No here..." readonly>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="order_no" class="form-labels">Order No : </label>
+        <input type="text" id="order_no" name="order_no" class="form-input w-full" placeholder="Order No here..." readonly>
+    </div>
+</div>
+
+<!-- Row 2 -->
+<div class="flex flex-wrap w-full">
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="rcv_challan" class="form-labels">Rcv Challan No *: </label>
+        <input type="text" id="rcv_challan" name="rcv_challan" class="form-input w-full" placeholder="Rcv Challan No here..." required>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="rcv_challan_date" class="form-labels">Rcv Challan Date *:</label>
+        <input type="date" id="rcv_challan_date" name="rcv_challan_date" class="form-input w-full" max="{{ current_date|date:'Y-m-d' }}"/ required>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="location" class="form-labels">Rcv Unit :</label>
+        <select name="location" id="location" class="form-input select-2" onchange="updateUnitText()" required>
+        <option value="">Select an option</option> 
+        {% for row in dropdown_unit %}
+            <option value="{{ row.unit_code }}">{{ row.unit_name }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="bill_no" class="form-labels">Bill No *: </label>
+        <input type="text" id="bill_no" name="bill_no" class="form-input w-full" placeholder="Bill No here...">
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="gate_no" class="form-labels">Gate No *: </label>
+        <input type="text" id="gate_no" name="gate_no" class="form-input w-full" placeholder="Gate No here..." required>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="rcv_type" class="form-labels">Rcv Type *:</label>
+        <select name="rcv_type" id="rcv_type" class="form-input select-2" required>
+            <option value="">Select an option</option>
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="remarks" class="form-labels">Remarks :</label>
+        <textarea id="remarks" name="remarks" placeholder="Remarks here" class="form-input w-full" cols="22" rows="1"></textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6 mt-5">
+        <button type="button" class="py-0.5 px-4 bg-blue-400 hover:bg-blue-600 text-white rounded" onclick="add_style()">Details</button>
+    </div>
+</div>
+    
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+
+    const bindIssueNo = () => {
+
+        let VendorCode = $('#vendor_code').val()
+
+        if (VendorCode) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_issue',
+                    'VendorCode' : VendorCode
+                }, success : (response) => {
+
+                    let IssueDropdown = $('#issue_no')
+                    IssueDropdown.empty()
+                    IssueDropdown.append('<option value=""> Select an option </option>')
+
+                    response.forEach(element => {
+                        IssueDropdown.append(`<option value="${element['Issue_No']}"> ${element['Issue_No']} </option>`)
+                    });
+                    
+                }, error : (xhr, data, error) => {
+                    console.log('alert unable to fetch the data : ', error)
+                }
+            })
+        }
+    }
+
+    const bindInput = () => {
+        let VendorCode = $('#vendor_code').val()
+        let Issue_No = $('#issue_no').val()
+
+        if (VendorCode && Issue_No) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_input',
+                    'VendorCode' : VendorCode,
+                    'Issue_No' : Issue_No
+                }, success : (response) => {
+                    // console.log('response : ',response)
+                    if (response) {
+                        let data = response[0]
+                        $('#issue_date').val(data['Issue_Date'])
+                        $('#issue_unit').val(data['Unit_Name'])
+                        $('#issue_type').val(data['Issue_Type'])
+                        $('#process_id').val(data['Process_Id'])
+                        $('#process').val(data['Process_Name'])
+                        $('#challan_no').val(data['Challan_No'])
+                        $('#challan_date').val(data['Challan_Date'])
+                        $('#style_no').val(data['Style_No'])
+                        $('#order_no').val(data['Order_No'])
+
+                        let RcvDropdown = $('#rcv_type')
+                        RcvDropdown.empty()
+                        RcvDropdown.append('<option value=""> Select an option </option>')
+
+                        let RcvUnit = $('#location option')
+                        RcvUnit.each(function() {
+                            if ($(this).val() === data['Unit_Code']) {
+                                $(this).prop('selected', true);
+                                updateUnitText()
+                            } else {
+                                $(this).prop('disabled', true)
+                            }
+                        });
+
+                        if (data['Issue_Type'] === 'FRESH') {
+
+                            RcvDropdown.append(`
+                                                    <option value="F"> FRESH </option>
+                                                    <option value="FR"> FRESH REJECT </option>
+                                                    <option value="R"> RETURN </option>
+                                            `)
+                        } else if (data['Issue_Type'] === 'ALTER') {
+
+                            RcvDropdown.append(`
+                                                    <option value="A"> ALTER </option>
+                                                    <option value="AR"> ALTER REJECT </option>
+                                                    <option value="R"> RETURN </option>
+                                            `)
+                        }
+
+                        $('.select-2').select2()
+                        $('.select2-search__field').prop('readonly', true);
+                    }
+                }, error : (xhr, data, error) => {
+                    console.log('alert unable to fetch the data : ', error)
+                }
+            })
+        }   
+    }
+
+
+    const add_style = () => {
+
+        let row_no = parseInt($('#row_count').val(0)) || 0;
+
+        let VendorCode = $('#vendor_code').val()
+        let Issue_No = $('#issue_no').val()
+
+        let RcvChallan = $('#rcv_challan').val()
+        let RcvChallanDate = $('#rcv_challan_date').val()
+        let BillNo = $('#bill_no').val()
+        let RcvType = $('#rcv_type').val()
+
+        if (VendorCode && Issue_No && RcvType) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_data',
+                    'VendorCode' : VendorCode,
+                    'Issue_No' : Issue_No,
+                }, success : (response) => {
+                    // console.log('response : ', response)
+                    $("thead").empty();
+                    $("tbody").empty();
+                    if (response && response.length > 0) {
+
+                        let tr_head = ''
+                        let tr_row = ''
+
+                        tr_head = `<tr class="text-black">
+                                        <th>S No</th>
+                                        <th>Color</th>
+                                        <th>Sizes</th>
+                                        <th>Issue Qty</th>
+                                        <th>Prev Rcv Qty</th>
+                                        <th>Balance Qty</th>
+                                        <th>Rcv Qty (Pcs)</th>
+                                    </tr>`
+
+                        $("thead").html(tr_head);
+
+                        response.forEach((element, index) => {
+                            tr_row += `
+                                <tr>
+                                    <td class="font-semibold !px-2">${index + 1}</td>
+
+                                    <td class="font-semibold">
+                                        <input type="text" class="bg-transparent w-full focus:outline-none px-2" value="${element.Color}" id="color_${index}" name="color_${index}" readonly>
+                                    </td>
+
+                                    <td class="font-semibold">
+                                        <input type="text" class="bg-transparent w-full focus:outline-none px-2" value="${element.Size}" id="size_${index}" name="size_${index}" readonly>
+                                    </td>
+
+                                    <td class="font-semibold">
+                                        <input type="text" class="bg-transparent w-full focus:outline-none px-2" value="${element.Issue_Qty}" id="issue_qty_${index}" name="issue_qty_${index}" readonly>
+                                    </td>
+
+                                    <td class="font-semibold">
+                                        <input type="text" class="bg-transparent w-full focus:outline-none px-2" value="${element.Rcv_Qty}" id="prev_rcv_${index}" name="prev_rcv_${index}" readonly>
+                                    </td>
+                                        
+                                    <td class="font-semibold"> ${element.Bal_Qty} </td>
+
+                                    <td class="${element.Issue_Qty == element.Rcv_Qty ? 'bg-green-100' : 'bg-yellow-100'}">
+                                        ${element.Issue_Qty == element.Rcv_Qty ? 'Rcv Already' :  `<input type="number" id="rcv_qty_${index}" name="rcv_qty_${index}" class="bg-transparent w-full focus:outline-none" placeholder="Rcv Qty here..."  min="0" oninput="calc_total_rcv(${index})">`} 
+                                    </td>
+                                </tr>
+                            ` 
+                            row_no += 1;
+                            $('#row_count').val(row_no);                      
+                        });
+
+                        $("tbody").append(tr_row);
+                    }
+
+                }, error: (xhr,data,error) => {
+                    console.log('alert unable to fetch the data : ', error)
+                }
+            })
+        } else {
+            alert('Kindly Select all the input Field For Getting the data')
+        }
+    }
+
+    const calc_total_rcv = (index) => {
+        let issue_qty = parseInt($(`#issue_qty_${index}`).val())
+
+        let prev_rcv = parseInt($(`#prev_rcv_${index}`).val())
+        let rcv_qty = parseInt($(`#rcv_qty_${index}`).val())
+        
+        let total_rcv = rcv_qty + prev_rcv
+
+        if (total_rcv > issue_qty) {
+            alert("Rcv Qty Can’t be More than Issue Qty")
+            $(`#rcv_qty_${index}`).val('')
+        }
+    }
+
+// ------------ Form Save Validation ----------------------
+    const updateUnitText = () => {
+        var select = document.getElementById("location");
+        var text = select.options[select.selectedIndex].text;
+        document.getElementById("unit_name").value = text;
+    }
+
+    $('#form-save-btn').on('click',function(){
+        var vendor_code = $("#vendor_code").val()
+        var issue_no = $("#issue_no").val()
+
+        var rcv_challan_date = $("#rcv_challan_date").val()
+        var rcv_challan = $("#rcv_challan").val()
+        var location = $("#location").val()
+        var rcv_type = $("#rcv_type").val()
+
+        if (vendor_code && issue_no){
+            if (rcv_challan_date && rcv_challan && location && rcv_type) {
+                $('input[type="submit"]').trigger('click')
+            } else {
+                alert('Kindly add the Style Details in the table to save properly')
+            }
+            
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+</script>
+{% endblock extraJs %}

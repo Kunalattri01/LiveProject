@@ -1,0 +1,125 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} PermissionList {% endblock Title %}
+{% block pageName %} Permission_List  {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="menu_code" class="form-labels">Menu Code :</label>
+  <select name="menu_code" id="menu_code" class="form-input select-2">
+    <option value="">---</option>
+  {% for row in menu_data %}
+    <option value="{{row.menu_code}}"  {% if selected_data.0.menu_code == row.menu_code %}selected{% endif %}>{{row.menu_name}}</option>
+  {% endfor %}
+    <!-- Add more options as needed -->
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="perm_type" class="form-labels">Permission Type :</label>
+    <select name="perm_type" id="perm_type" class="form-input select-2">
+      <option value="">---</option>
+      <option value="Base" {% if selected_data.0.perm_type == "Base" %} selected {% endif %}>Base</option>
+      <option value="Special" {% if selected_data.0.perm_type == "Special" %} selected {% endif %}>Special</option> 
+      <!-- Add more options as needed -->
+    </select>
+</div>
+<div class="p-1 w-1/2 md:w-1/6" id="base_perm_div">
+  <label for="base_perm_name" class="form-labels">Permission Name :</label>
+  <select name="base_perm_name" id="base_perm_name" class="form-input select-2" multiple>
+    <option value="">---</option>
+    <option value="R" {% for row in selected_data %}{% if row.perm_name == 'R' %}selected{% endif %}{% endfor %}>Read</option>
+    <option value="W" {% for row in selected_data %}{% if row.perm_name == 'W' %}selected{% endif %}{% endfor %}>Write</option> 
+    <option value="M" {% for row in selected_data %}{% if row.perm_name == 'M' %}selected{% endif %}{% endfor %}>Modify</option>
+    <option value="D" {% for row in selected_data %}{% if row.perm_name == 'D' %}selected{% endif %}{% endfor %}>Delete</option> 
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6" id="spcl_perm_div" style="display: none;">
+  <label for="spcl_perm_name" class="form-labels">Permission Name :</label>
+  <input id="spcl_perm_name" type="text" name="spcl_perm_name" value="{{selected_data.perm_name}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="active" class="form-labels">Active :</label>
+  <select name="active" id="active" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.0.active == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.0.active == 0 %} selected {% endif %}>False</option> 
+  </select>
+</div>
+
+{% endblock %}
+{% endif %}
+{% block extraHtml %}
+<!-- Show Button -->
+<!-- <label for="" class="btn btn-xs btn-info text-white px-6" onclick="showdata()" id="show-button">Show Data</label> -->
+{% endblock extraHtml %}
+{% block thead %}
+
+<tr>
+  <th>S no</th>
+  <th>Module</th>
+  <th>Menu Name</th>
+  <th>Permission Type</th>
+  <th>Rights</th>
+  <th>Active</th>
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in new_data %}
+<tr>
+  <td><a href="?menu_code={{row.menu_code}}&type={{row.perm_type }}&perm_code={% if row.perm_type == 'Special' %}{% for perm in row.permission %}{{ perm.perm_code }}{% endfor %}{% endif %}">{{forloop.counter}}</a></td>
+  <td>{{row.parentname}}</td>
+  <td>{{row.menuname}}</td>
+  <td>{{row.perm_type}}</td>
+  <td>
+    {% for perm in row.permission %}
+        {{ perm.perm_name }}{% if not forloop.last %} , {% endif %}
+    {% endfor %}
+  </td>
+  <td>{{row.active}}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+
+<script>
+
+    $(document).ready(function() {
+        // Input fields showing and hidding 
+        $('#perm_type').on('change', function() {
+            var permType = $(this).val();
+
+            // Hide both divs initially
+            $('#base_perm_div').hide();
+            $('#spcl_perm_div').hide();
+
+            // Show relevant input field based on selection
+            if (permType === 'Base') {
+                $('#base_perm_div').show();
+            } else if (permType === 'Special') {
+                $('#spcl_perm_div').show();
+            }
+        });        
+    });
+
+    $('#form-save-btn').on('click',function(){
+      var menu_code = $("#menu_code").val()
+      var perm_type = $("#perm_type").val()
+      // var perm_name = $("#name").val()
+      var Active = $("#active").val()
+
+      if (menu_code && perm_type && Active){
+        $('input[type="submit"]').trigger('click')
+      }else{
+        alert('Kindly fill data properly.')
+      }
+})
+
+
+</script>
+
+{% endblock extraJs %}

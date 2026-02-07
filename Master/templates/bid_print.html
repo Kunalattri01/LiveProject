@@ -1,0 +1,306 @@
+{% load static %}
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <title>Document</title>
+    
+</head>
+<body class="p-1">
+
+    <h4 class="bg-blue-200 p-2 text-center w-full font-bold rounded "> 
+        <span class="border-b border-black w-full">
+            Bid Report 
+        </span>
+        <label onclick="printDiv()" class="cursor-pointer text-white bg-blue-500 hover:bg-blue-600 px-3 py-1 rounded">
+            Print
+        </label>
+    </h4>
+    
+    <div class="p-1 overflow-auto" id="print_div">
+
+        <!-- <div class="flex flex-wrap gap-1 pb-3">
+            {% for row in bid_img %}
+                <div class="text-center border rounded">
+                    <img src="{{ row.Image }}" alt="Bid Image" class="h-48 w-48 mx-2 object-contain">
+                    <div class="px-2 font-semibold text-xs">
+                        {{ row.Item }}<br>
+                        {{ row.Qty|format_number }}
+                    </div>
+                </div>
+            {% endfor %}
+        </div> -->
+
+        <div class="flex flex-wrap gap-1 pb-3">
+            {% for row in bid_img %}
+                <div class="flex flex-col items-center border rounded p-1" style="width: 12rem;">
+                    <img src="{{ row.Image }}" alt="Bid Image" class="h-48 w-48 object-contain" />
+                    <div class="text-center font-semibold text-xs mt-1 leading-tight">
+                        {{ row.Item }}<br>
+                        {{ row.Qty|format_number }}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+
+        <h1 class="w-full text-center font-bold text-lg p-2"> Bid No : {{ request.GET.Bid_Code }} </h1>
+        
+        <table class="w-full border-collapse">
+            <thead class="bg-gray-200 text-gray-600 sticky top-0 z-10 whitespace-nowrap text-sm">
+                <tr>
+                    <th class="border border-black px-2">#</th>
+                    <th class="border border-black px-2">Buyer</th>
+                    <th class="border border-black px-2">Vendor</th>
+                    <th class="border border-black px-2">Style</th>
+                    <th class="border border-black px-2">Category</th>
+                    <th class="border border-black px-2">Sub Category</th>
+                    <th class="border border-black px-2">Item</th>
+                    <th class="border border-black px-2">Size</th>
+                    <th class="border border-black px-2">Brand</th>
+                    <th class="border border-black px-2">Qty</th>
+                    <th class="border border-black px-2">Provided <br> Rate</th>
+                    <th class="border border-black px-2">Ishman <br> Price</th>
+                    <th class="border border-black px-2">V. Revised <br> Price</th>
+                    <th class="border border-black px-2">Vendor <br> Remarks</th>
+                    <th class="border border-black px-2">Approval <br> Remarks</th>
+                    <th class="border border-black px-2">Status</th>
+                    <th class="border border-black px-2">V. Entry <br> Time</th>
+                    <th class="border border-black px-2">Approved <br> Time</th>
+                    <th class="border border-black px-2">Approved <br> By</th>
+                </tr>
+            </thead>
+            <tbody class="border border-black text-xs">
+                {% if formatted_data %}
+                    {% for row in formatted_data %}
+                        <tr>
+
+                            <td class="border border-black font-semibold px-2 py-1">{{ forloop.counter }}</td>
+                            <td class="border border-black font-semibold px-2 py-1">{{ row.Buyer_Name }}</td>
+                            <td class="border border-black font-semibold px-2 py-1">{{ row.Vendor_Name }}</td>
+
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% if row.Styles %}
+                                    {% for item in row.Styles %}
+                                        <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                            <li>{{ item.Style_No }}</li>
+                                        </ul>
+                                    {% endfor %}
+                                {% endif %}
+                            </td>
+
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.Categories %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Cat_Name }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+                            
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.SubCategories %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Sub_Cat_Name }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+                            
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.items %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Item }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+                            
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.Sizes %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Size }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.Brands %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Brand }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+                            
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.Quantites %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Qty|format_number }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.Vendor_Rates %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Vendor_Rate|default:'' }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.Ishman_Rates %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Quoted_Rate|default:'' }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.Revised_Vendor_Rates %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Revised_Vendor_Rate|default:'' }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+                            
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.Vendor_Remarks %}
+                                        <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                            <li>{{ item.Vendor_Remark|default:'' }}</li>
+                                        </ul>
+                                {% endfor %}
+                            </td>
+                            
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.Approval_Rate_Remarks %}
+                                    {% if item.Approval_Rate %}
+                                        <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                            <li>{{ item.Approval_Rate|default:'' }}</li>
+                                        </ul>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.apr_status %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Approved_Status }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+
+                            <td class="list-sizing whitespace-nowrap px-2 py-1 text-left border border-black">
+                                {% for item in row.vendor_entrytime %}
+                                    <ul style="margin: 0; padding-left: 20px; list-style-type: disc;">
+                                        <li>{{ item.Vendor_Entry_datetime|date:'d-M-y' }}</li>
+                                    </ul>
+                                {% endfor %}
+                            </td>
+
+                            <td class="border border-black font-semibold px-2 py-1">{{ row.Approved_On|default:'' }}</td>
+                            <td class="border border-black font-semibold px-2 py-1">{{ row.EmpName|default:'' }}</td>
+
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr class="text-center font-bold text-sm">
+                        <td colspan="19"> No Records </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+<script>
+function printDiv() {
+    const content = document.getElementById("print_div").innerHTML;
+    const printWindow = window.open('', '', 'height=1000,width=800');
+
+    printWindow.document.write(`
+        <html>
+            <head>
+                <title>Print Bid</title>
+                <link rel="stylesheet" href="{% static 'css/output.css' %}">
+                <style>
+                    @media print {
+                        @page {
+                            margin: 1cm;
+                        }
+
+                        h1 {
+                            width: 100% !important;
+                            text-align: right !important;
+                            font-weight: 700 !important;
+                            font-size: 20px !important;
+                            padding: 1rem !important;
+                        }
+
+                        html, body {
+                            width: 210mm;
+                            height: 297mm;
+                            margin: 0;
+                            padding: 0;
+                            font-size: 12px;
+                        }
+
+                        table {
+                            page-break-inside: auto;
+                        }
+
+                        tr {
+                            page-break-inside: avoid;
+                            page-break-after: auto;
+                        }
+
+                        thead {
+                            display: table-header-group;
+                        }
+
+                        tfoot {
+                            display: table-footer-group;
+                        }
+
+                        img {
+                            
+                            width: 250px !important;
+                            height: 250px !important;
+                        }
+
+                        .no-print {
+                            display: none;
+                        }
+                    }
+
+                    body {
+                        font-family: sans-serif;
+                        padding: 20px;
+                    }
+
+                    .print-container {
+                        width: 100%;
+                        overflow: visible !important;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="print-container">
+                    ${content}
+                </div>
+                <script>
+                    window.onload = function () {
+                        window.print();
+                        window.onafterprint = function () { window.close(); };
+                    }
+                <\/script>
+            </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+}
+</script>
+
+
+</body>
+</html>

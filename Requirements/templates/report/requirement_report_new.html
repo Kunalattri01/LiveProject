@@ -1,0 +1,371 @@
+{% extends '../base/base-form-table.html' %}
+{% load custom_filters %}
+{% block Title %} Requirements | Requirement Report {% endblock Title %}
+{% block pageName %} Requirement Report {% endblock pageName %}
+
+{% block titleRight %}
+
+<style>
+    tr th {
+        color: black;
+    }
+    .thick-border {
+        border-top: 3px solid #3b82f6; 
+    }
+</style>
+
+<div class="flex flex-wrap gap-2 items-center sm:text-sm text-xs">
+
+    <div class="flex items-center gap-2 w-full sm:w-auto">
+        <label for="from_date" class="font-semibold whitespace-nowrap">Generate From :</label>
+        <input type="date" name="from_date" id="from_date"
+            class="input input-xs border border-gray-600 w-full sm:w-40"
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}"
+            required>
+    </div>
+
+    <div class="flex items-center gap-2 w-full sm:w-auto">
+        <label for="to_date" class="font-semibold whitespace-nowrap">Generate To :</label>
+        <input type="date" name="to_date" id="to_date"
+            class="input input-xs border border-gray-600 w-full sm:w-40"
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}"
+            required>
+    </div>
+
+    <div class="flex items-center gap-2 w-full sm:w-auto">
+        <label for="unit_code" class="font-semibold whitespace-nowrap">Unit :</label>
+        <select name="unit_code" id="unit_code"
+            class="input input-xs border border-gray-600 w-full sm:w-40">
+            <option value="">Select an option</option>
+            {% for row in unit_data %}
+                <option value="{{ row.unit_code }}" {% if row.unit_code == request.GET.unit_code %} selected {% endif %}>{{ row.unit_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="flex items-center gap-2 w-full sm:w-auto">
+        <label for="req_type" class="font-semibold whitespace-nowrap">Req Type :</label>
+        <select name="req_type" id="req_type"
+            class="input input-xs border border-gray-600 w-full sm:w-40">
+            <option value="">Select an option</option>
+            {% for row in req_dropdown %}
+                <option value="{{ row.Req_Type_Code }}" {% if row.Req_Type_Code|stringformat:'s' == request.GET.req_type %} selected {% endif %}>{{ row.Req_Name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-2 py-1" id="go-btn">Show</label>
+        <a href="/master/req_print/?req_type={{request.GET.req_type}}&unit={{request.GET.unit_code}}&from_date={{request.GET.from_date}}&to_date={{request.GET.to_date}}" 
+                class="btn btn-xs btn-info text-white sm:px-8 px-2 py-1" target="_blank"> PREVIEW </a>
+    </div>
+    
+</div>
+{% endblock titleRight %}
+
+{% block thead %}
+<tr>
+    {% for row in table_head %}
+        <th class="text-center">{{ row }}</th>
+    {% endfor %}
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th>
+            <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead%}
+
+{% block tbody %}
+{% if request.GET.req_type %}
+    {% if report_data %}
+        {% for row in report_data %}
+
+                <tr>
+                    <td> {{ forloop.counter }} </td>
+                    <td> {{ row.Unit_Name }} </td>
+                    <td> {{ row.Req_Name }} </td>
+                    <td> {{ row.Requirement_Code }} </td>
+                
+                    {% if request.GET.req_type == "1" %}
+
+                        <td> {{ row.Machine_Type }} </td>
+                        <td> {{ row.Machine_No }} </td>
+                        <td> {{ row.Parts_Name }} </td>
+                        <td> {{ row.UOM }} </td>
+                        <td> {{ row.Quantity|indian_format }} </td>
+                        <td> {{ row.Parts_Rate }} </td>
+                        <td> {{ row.Last_Requirement_Date|date:'d-M-y' }} </td>
+                        <td> {{ row.Last_Requirement_Qty|indian_format }} </td>
+
+                    {% elif request.GET.req_type == "2"  %}
+
+                        <td>{{ row.Item_Group }}</td>
+                        <td>{{ row.Item_Sub_Group }}</td>
+                        <td>{{ row.Item_Code }}</td>
+                        <td>{{ row.UOM }}</td>
+                        <td>{{ row.Quantity }}</td>
+                        <td>{{ row.Parts_Rate }}</td>
+                        <td> {{ row.Last_Requirement_Date|date:'d-M-y' }} </td>
+                        <td> {{ row.Last_Requirement_Qty|indian_format }} </td>
+
+                    {% else %}
+
+                        <td>{{ row.Dept_From_Name }}</td>
+                        <td>{{ row.Dept_To_Name }}</td>
+                        <td>{{ row.Requirement }}</td>
+
+                    {% endif %}
+
+                    <td> {{ row.Remarks }} </td>
+                    {% if 'Perm0374' in rights_data %}
+                        <td class="text-center GM_td_{{row.Requirement_Code}}" id="GM_td_{{forloop.counter}}">
+                            {% if row.GM_Approval_Status %}
+                                <span class="font-semibold text-green-600"> APPROVED </span>
+                            {% else %}
+                                <!-- <label class="text-white font-semibold bg-blue-500 rounded px-2 py-0.5" 
+                                        onclick="approve('GM', '{{ forloop.counter }}')">Approve</label> -->
+                                <label class="text-white font-semibold bg-blue-500 rounded px-2 py-0.5 cursor-pointer GM_btn_{{row.Requirement_Code}}"
+                                        onclick="showModal('GM','{{ forloop.counter }}','{{ row.Requirement_Code }}','{{ row.Dt_Id }}')" 
+                                            id="GM_btn_{{forloop.counter}}">Approve</label>
+                            {% endif %}
+                        </td>
+                    {% endif %}
+
+                    <td class="GM_date_{{row.Requirement_Code}}" id="GM_date_{{forloop.counter}}"> {{ row.GM_Approve_Date|date:'d-M-y' }} </td>
+                    <td class="GM_name_{{row.Requirement_Code}}" id="GM_name_{{forloop.counter}}"> {{ row.GM_Approve_Name|default:'' }} </td>
+                    
+                    {% if 'Perm0375' in rights_data %}
+                    <td class="text-center MGT_td_{{row.Requirement_Code}}" id="MGT_td_{{forloop.counter}}"> 
+                        {% if row.MGT_Approval_Status %}
+                            <span class="font-semibold text-green-600"> APPROVED </span>
+                        {% else %}
+                            <label class="text-white font-semibold bg-blue-500 rounded px-2 py-0.5 cursor-pointer MGT_btn_{{row.Requirement_Code}}"
+                                    onclick="showModal('MGT','{{ forloop.counter }}','{{ row.Requirement_Code }}','{{ row.Dt_Id }}')" 
+                                        id="MGT_btn_{{forloop.counter}}">Approve</label>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+
+                    <td class="MGT_date_{{row.Requirement_Code}}" id="MGT_date_{{forloop.counter}}"> {{ row.MGT_Approve_Date|date:'d-M-y' }} </td>
+                    <td class="MGT_name_{{row.Requirement_Code}}" id="MGT_name_{{forloop.counter}}"> {{ row.MGT_Approve_Name|default:'' }} </td>
+
+                    {% if 'Perm0376' in rights_data %}
+                    <td class="text-center CLS_td_{{row.Requirement_Code}}" id="CLS_td_{{forloop.counter}}">
+                        {% if row.Closed_Status %}
+                            <span class="font-semibold text-green-600"> APPROVED </span>
+                        {% else %}
+                            <label class="text-white font-semibold bg-blue-500 rounded px-2 py-0.5 cursor-pointer CLS_btn_{{row.Requirement_Code}}"
+                                    onclick="showModal('CLS','{{ forloop.counter }}','{{ row.Requirement_Code }}','{{ row.Dt_Id }}')" 
+                                        id="CLS_btn_{{forloop.counter}}">Approve</label>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+
+                    <td class="CLS_date_{{row.Requirement_Code}}" id="CLS_date_{{forloop.counter}}"> {{ row.Closed_Date|date:'d-M-y' }} </td>
+                    <td class="CLS_name_{{row.Requirement_Code}}" id="CLS_name_{{forloop.counter}}"> {{ row.Closed_By_Name|default:'' }} </td>
+
+                    <td> {{ row.EmpName }} </td>
+                    <td> {{ row.Entry_On|date:'d-M-y' }} </td>
+                </tr>
+        {% endfor %}
+    {% endif %}
+{% else %}
+<tr>
+    <td class="text-center font-semibold">
+        Table Content 
+    </td>
+</tr>
+{% endif %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    const sessionUserId = "{{ request.session.empname }}";
+    const current_date = "{{ current_date|date:'d-M-y' }}";
+
+    const rights = "{{ rights_data|safe }}";
+
+    // function to send the the selected option into url 
+    $(document).ready(function(){       
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&unit_code='+$('#unit_code').val()+'&req_type='+$('#req_type').val()
+        })
+    })
+
+
+    // function to update the approval status of all the GM, MGT, Closed_Status
+    function approve() {
+
+        let req_code = $('#approving_req_code').val()
+        let row_count = document.getElementById('row_count').value
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'update_approval',
+                'req_code': req_code,
+                'req_item': $('#approving_req_item').val(),
+                'approval_by': $('#approval_by').val(),
+                'approve_count': $('#approve_count').val(),
+            },success: function(response){
+
+                let approved_by = response.approved_by
+                let approve_count = response.approve_count
+
+                alert(response.msg)
+                document.getElementById('apvl_mdl').classList.add('hidden');
+
+                if (approve_count === 'all') {
+
+                    let btn = document.getElementsByClassName(`${approved_by}_btn_${req_code}`)
+                    let td_btn = document.getElementsByClassName(`${approved_by}_td_${req_code}`)
+                    let td_date = document.getElementsByClassName(`${approved_by}_date_${req_code}`)
+                    let td_name = document.getElementsByClassName(`${approved_by}_name_${req_code}`)
+
+                    for (let b of btn) {
+                        b.classList.add('hidden');
+                    }
+                    for (let data of td_btn) {
+                        data.innerHTML = ''
+                        data.innerHTML = '<span class="font-semibold text-green-600"> APPROVED </span>'
+                    }
+                    for (let data of td_date) {
+                        data.innerHTML = ''
+                        data.innerHTML = `${current_date}`
+                    }
+                    for (let data of td_name) {
+                        data.innerHTML = ''
+                        data.innerHTML = `${sessionUserId}`
+                    }
+                }else{
+                    document.getElementById(`${approved_by}_btn_${row_count}`).classList.add('hidden')
+
+                    let td_btn = document.getElementById(`${approved_by}_td_${row_count}`)
+                    td_btn.innerHTML = ''
+                    td_btn.innerHTML = '<span class="font-semibold text-green-600"> APPROVED </span>'
+
+                    let td_date = document.getElementById(`${approved_by}_date_${row_count}`)
+                    td_date.innerHTML = ''
+                    td_date.innerHTML = `${current_date}`
+
+                    let td_name = document.getElementById(`${approved_by}_name_${row_count}`)
+                    td_name.innerHTML = ''
+                    td_name.innerHTML = `${sessionUserId}`
+                }
+
+            },error: function(xhr, data, error) {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+    // function to show the requirement approval modal
+    function showModal(user, index, req_code, id) {
+        document.getElementById('apvl_mdl').classList.remove('hidden');
+
+        let md_title = document.getElementById('modal_title')
+        md_title.innerHTML = ''
+        md_title.innerHTML = user + ' Approval '
+
+        document.getElementById('approving_req_code').value = req_code
+        document.getElementById('approving_req_item').value = id
+        document.getElementById('approval_by').value = user
+        document.getElementById('row_count').value = index
+    }
+
+    // function to close the req approval modal 
+    function closeModal() {
+        // Hide the modal
+        document.getElementById('apvl_mdl').classList.add('hidden');
+
+        document.getElementById('approving_req_code').value = ''
+        document.getElementById('approving_req_item').value = ''
+        document.getElementById('approval_by').value = ''
+        document.getElementById('row_count').value = ''
+    }
+
+
+    // Datatable with the border line for differenet req_code
+    let prevCode = null;
+
+    var table = new DataTable('#example', {
+        ordering: true,  
+        scrollX: true, 
+        scrollY: '400px', 
+        dom: '<"top"lB>rt<"bottom"ip>',
+        buttons: ['excel'],
+        lengthMenu: [10, 25, 100, { label: "All", value: -1 }],
+        initComplete: function() {
+            this.api().columns().every(function() {
+                var that = this;
+
+                $('input', this.header()).on('keyup change clear', function() {
+                    if (that.search() !== this.value) {
+                        that
+                            .search(this.value)
+                            .draw();
+                    }
+                });
+            });
+        },
+        createdRow: function(row, data, dataIndex) {
+            var currentCode = (data[3] || '').trim(); // adjust index as per column
+            if (prevCode !== null && currentCode !== prevCode) {
+                $(row).addClass("thick-border");
+            }
+
+            prevCode = currentCode;
+        }
+    });
+
+</script>
+{% endblock extraJs %}
+
+{% block extraHtml %}
+<!-- Modal Background -->
+<div id="apvl_mdl" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center px-4 hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-lg p-4">
+        
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold" id="modal_title">Title</h2>
+            <label onclick="closeModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <!-- Modal Body with Enhanced Layout -->
+        <div class="mt-4 max-h-60 overflow-y-auto space-y-4 text-gray-700">
+            <div class="text-center">
+                <span class="text-base font-bold text-black border-l-4 px-2"> # Note : </span>
+                <span class="text-base font-semibold px-2 border-r-4">Do you want to approve the requirements ?</span>
+            </div>
+            <div>
+
+                <input type="text" name="approving_req_code" id="approving_req_code" class="hidden">
+                <input type="text" name="approving_req_item" id="approving_req_item" class="hidden">
+                <input type="text" name="approval_by" id="approval_by" class="hidden">
+                <input type="text" name="row_count" id="row_count" class="hidden">
+
+                <label for="approve_count" class="block text-sm font-medium mb-1">Approval Option</label>
+                <select name="approve_count" id="approve_count" class="w-full px-3 py-2 border border-gray-300 rounded-md bg-white">
+                    <option value="all" selected>Approve All</option>
+                    <option value="selected">Approve Selected</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end">
+            <label onclick="approve()" class="px-4 py-1 bg-blue-500 text-white rounded hover:bg-blue-700 cursor-pointer">
+                APPROVE
+            </label>
+        </div>
+    </div>
+</div>
+{% endblock extraHtml %}

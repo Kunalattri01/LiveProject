@@ -1,0 +1,301 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Shipping | Audit {% endblock Title %}
+{% block pageName %} Audit {% endblock pageName %}
+
+{% block bodyContent %}
+<input id="audit_id" type="text" name="audit_id" class="form-input w-full hidden" value="{{ request.GET.audit_id }}"/>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="audit_type" class="form-labels">Audit Type :</label>
+    <select id="audit_type" name="audit_type" class="form-input select-2" onchange="togglevendor()" required>
+        <option value="">Select an option</option>
+        <option value="INH">INHOUSE AUDIT</option>
+        <option value="EX">EXTERNAL AUDIT</option>
+        <option value="TH">THIRD PARTY AUDIT</option>
+    </select>
+</div>
+
+ <!-- Visible In Case of 3rd Party Audit  -->
+<div class="p-1 w-1/2 md:w-1/6 hidden" id="audit_vendor_div">
+    <label for="audit_by" class="form-labels">Audit Party :</label>
+    <select id="audit_by" name="audit_by" class="form-input select-2">
+    <option value="">Select an option</option>
+    {% for row in audit_vendor %}
+        <option value="{{ row.Party_Code }}">{{ row.Party_Name }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="audit_date" class="form-labels">Audit Date :</label>
+    <input id="audit_date" type="date" name="audit_date" class="form-input w-full" required/>
+</div>
+
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="buyer_code" class="form-labels">Buyer Name :</label>
+    <select id="buyer_code" name="buyer_code" class="form-input select-2" onchange="bind_style()" required>
+    <option value="">Select an option</option>
+    {% for row in dropdown_buyers %}
+        <option value="{{row.apps_buyer_code}}">{{ row.buyer_name }} [{{ row.apps_buyer_code }}] </option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="unit_code" class="form-labels">Unit Code :</label>
+    <select id="unit_code" name="unit_code" class="form-input select-2" onchange="bind_style()" required>
+    <option value="">Select an option</option>
+    {% for row in dropdown_units %}
+        <option value="{{row.unit_code}}">{{row.unit_name}}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="style_no" class="form-labels">Style No :</label>
+    <select id="style_no" name="style_no" class="form-input select-2" onchange="OrderDropdown()" required>
+    <option value="">Select an option</option>
+    {% for row in dropdown_currency %}
+        <option value="{{row.auto_currency_code}}">{{row.currency_code}}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 hidden">
+    <label for="buyer_style_no" class="form-labels">Buyer Style No :</label>
+    <select id="buyer_style_no" name="buyer_style_no" class="form-input select-2">
+    <option value="">Select an option</option>
+    {% for row in dropdown_currency %}
+        <option value="{{row.auto_currency_code}}">{{row.currency_code}}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="order_no" class="form-labels">Order No :</label>
+    <select id="order_no" name="order_no" class="form-input select-2" required>
+    <option value="">Select an option</option>
+    {% for row in dropdown_currency %}
+        <option value="{{row.auto_currency_code}}">{{row.currency_code}}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="audit_qty" class="form-labels">Audit Qty :</label>
+    <input type="number" name="audit_qty" id="audit_qty" min="0" class="form-input" placeholder="Enter Qty here..." required>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="inspection_type" class="form-labels">Inspection Type :</label>
+    <select id="inspection_type" name="inspection_type" class="form-input select-2" required>
+    <option value="">Select an option</option>
+    {% for row in Inspection_Type %}
+        <option value="{{row.ID}}">{{row.INSEPCTION_TYPE}}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="audit_result" class="form-labels">Audit Result :</label>
+    <select id="audit_result" name="audit_result" class="form-input select-2" required>
+    <option value="">Select an option</option>
+    <option value="F">Fail</option>
+    <option value="P">Pass</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="remarks" class="form-labels">Remarks :</label>
+    <textarea id="remarks" type="text" name="remarks" placeholder="Type here" cols="22" rows="1" class="form-input w-full"></textarea>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="attachment1" class="form-labels">Attachment 1 :</label>
+    <input id="attachment1" type="file" name="attachment1" class="form-input w-full" />
+</div>
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="attachment2" class="form-labels">Attachment 2 :</label>
+    <input id="attachment2" type="file" name="attachment2" class="form-input w-full" />
+</div>
+{% endblock bodyContent %}
+
+{% block extraJs %}
+
+<script>
+    // function to show the styleNo in dropdown as per buyer
+    function bind_style(){
+
+        let buyer = $('#buyer_code').val()
+        let unit_code = $('#unit_code').val()
+
+        if ( buyer && unit_code ){
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_style',
+                    'buyer': buyer,
+                    'unit_code': unit_code,
+                },success : function(response){
+
+                    var styleDropdown = $('#style_no');
+                    styleDropdown.empty().append('<option value="">Select an option</option>'); // Clear previous options
+
+                    var $orderDropdown = $('#order_no');
+                    $orderDropdown.empty().append('<option value="">Select an option</option>'); // Clear previous options
+    
+                    $.each(response, function(index, styleNumber) {
+                        styleDropdown.append('<option value="' + styleNumber.STYLE_NO + '">' + styleNumber.STYLE_NO + '</option>');
+                    });
+                }
+            })
+        }
+    }
+
+    // function to show the styleNo in dropdown as per buyer
+    function OrderDropdown(){
+        let buyer = $('#buyer_code').val()
+        let style_no = $('#style_no').val()
+
+        // Check if the selected style status is "running"
+        if (buyer && style_no){
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_order',
+                    'buyer': buyer,
+                    'style_no': style_no,
+                },success : function(response){
+
+                    var $orderDropdown = $('#order_no');
+                    $orderDropdown.empty().append('<option value="">Select an option</option>'); // Clear previous options
+    
+                    $.each(response, function(index, orderNo) {
+                        $orderDropdown.append('<option value="' + orderNo.ORDER_NO + '">' + orderNo.ORDER_NO + '</option>');
+                    });
+                }
+            })
+        }
+    }
+
+    $(document).ready(function(){
+        FormUpdation()
+    })
+
+    function FormUpdation(){
+
+        let audit_id = $('#audit_id').val()
+
+        if (audit_id) {
+            $.ajax({
+                url: '',
+                data: {
+                    'calls': 'get_data',
+                    'audit_id': audit_id
+                },success: function(response){
+
+                    let record = response[0]
+
+                    if(record){
+
+                        if(record['Party_Code']){
+                            $('#audit_vendor_div').removeClass('hidden')
+
+                            $('#audit_by option').each(function(){
+                                if ($(this).val() == record['Party_Code']){
+                                    $(this).attr('selected',true)
+                                }
+                            })
+                        }
+
+                        $('#audit_date').val(record['AUDIT_DATE'])
+
+                        $('#audit_type option').each(function(){
+                            if ($(this).val() == record['AUDIT_TYPE']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#buyer_code').val(record['BUYER_CODE']).change();
+                        $('#unit_code').val(record['UNIT_CODE']).change();
+
+                        // $('#unit_code option').each(function(){
+                        //     if($(this).val() == record['UNIT_CODE']){
+                        //         $(this).attr('selected',true)
+                        //     }
+                        // })
+
+
+                        setTimeout(function(){
+                            $('#style_no').val(record['STYLE_NO']).change();
+                        },500)
+
+                        setTimeout(function(){
+                            $('#order_no').val(record['ORDER_NO']).change();
+                        },1000)
+
+
+
+                        $('#audit_qty').val(record.QTY)
+
+                        $('#inspection_type option').each(function(){
+                            if($(this).val() == record['INSP_TYPE']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#audit_result option').each(function(){
+                            if($(this).val() == record['AUDIT_RESULT']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#remarks').val(record.REMARKS)
+
+                        $('.select-2').select2()
+                        $('.select2-search__field').prop('readonly', true);
+                    }
+
+                    console.log(response)
+                    console.log(record)
+                },error: function(xhr,data,error){
+                    console.log("alert unable to fetch data : ", error)
+                }
+            })   
+        }
+    }
+
+    function togglevendor() {
+        let audit_type = $('#audit_type').val();
+        if (audit_type === 'TH') {
+            $('#audit_vendor_div').removeClass('hidden')
+            $('#audit_by').attr('required',true)
+        } else {
+            $('#audit_vendor_div').addClass('hidden')
+            $('#audit_by').removeAttr('required');
+        }
+    }
+
+
+    // Prevent form submission on Enter key
+    $('.main').on('keydown', function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault(); // Stop form submission
+        }
+    });
+
+    $('#form-save-btn').on('click',function(){
+        var style_no = $("#style_no").val()
+        var buyer = $("#buyer_code").val()
+        var order = $("#order_no").val()
+
+        if (style_no && buyer && order){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+</script>
+{% endblock extraJs %}

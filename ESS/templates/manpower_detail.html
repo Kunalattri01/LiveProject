@@ -1,0 +1,518 @@
+{% extends './base/base_ppm_report.html' %}
+{% load custom_filters %}
+{% block Title %} ESS | ManPower Details {% endblock Title %}
+{% block pageName %} ManPower Details {% endblock pageName %}
+
+{% block label %} Summary {% endblock label %}
+{% block label_1 %} Detailed {% endblock label_1 %}
+{% block label_2 %} Man Power {% endblock label_2 %}
+{% block label_3 %} Present ManPower {% endblock label_3 %}
+{% block label_4 %} Strength/Present {% endblock label_4 %}
+{% block label_5 %} Late/Absent {% endblock label_5 %}
+
+{% block primary_export %} PRINT {% endblock primary_export %}
+
+{% block titleRight %}
+<div class="flex flex-wrap sm:text-sm"> 
+
+    <input type="text" name="selected_dept" id="selected_dept" value="{{request.GET.department}}" class="hidden">
+
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="from_date" class="font-semibold mr-2 whitespace-nowrap">Dt From ( Late ) :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered w-full sm:w-auto" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="to_date" class="font-semibold mr-2 whitespace-nowrap">Dt To ( Late ) :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered w-full sm:w-auto" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div> 
+
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="minutes_relaxation" class="font-semibold mr-2 whitespace-nowrap">Minutes Relaxation :</label>
+        <input type="number" name="minutes_relaxation" id="minutes_relaxation" placeholder="Minutes here..." value="{{ request.GET.minutes }}" class="input input-xs input-bordered w-full sm:w-auto">
+    </div>
+
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="unit" class="font-bold mr-2 whitespace-nowrap">Unit ( Summ /Dtls ) :</label>
+        <select name="unit" id="unit" class="flex-wrap border rounded text-sm input-xs sm:w-auto w-full" onchange="bindDept()">
+            <option value="">Select an option</option>
+            {% for row in unit_dropdown %}
+                <option value="{{ row.payroll_unit_name }}" 
+                    {% if request.GET.unit %}
+                        {% if row.payroll_unit_name == request.GET.unit %}selected{% endif %}
+                    {% else %}
+                        {% if row.payroll_unit_name == "F-38" %}selected{% endif %}
+                    {% endif %}>
+                        {{ row.payroll_unit_name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="department" class="font-bold mr-2 whitespace-nowrap">Department ( Summ /Dtls ) :</label>
+        <select name="department" id="department" class="flex-wrap border rounded text-sm input-xs sm:w-auto w-full">
+            <option value="">Select an option</option>
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full flex justify-end items-center">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1 w-full" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+
+
+{% block thead %}
+    {% if ReportView  == 'UnitWise' or ReportView == 'AllDetails' or ReportView == 'NotRequired' %}
+        <tr>
+            <th class="report_thead border-2 border-black" colspan="2"></th>
+            {% for unit_name in unit_name_list %}
+                <th class="report_thead border-2 border-black" 
+                        {% if ReportView  == 'UnitWise' %} colspan="3" 
+                        {% elif ReportView == 'NotRequired' %} colspan="2" {% endif %}>{{ unit_name }}</th>
+            {% endfor %}
+
+            <th class="report_thead border-2 border-black"></th>
+            {% if ReportView == 'AllDetails' %}
+                <th class="report_thead border-2 border-black" colspan="2">Final Summary</th>
+            {% endif %}
+        </tr>
+
+        <tr>
+            <th class="report_thead border-2 border-black">Department</th>
+            <th class="report_thead border-2 border-black">Designation</th>
+
+            {% for _ in range3 %}
+                {% if ReportView  == 'UnitWise' %}
+                    <th class="report_thead border-2 border-black">PayRoll</th>
+                    <th class="report_thead border-2 border-black">Today <br> Present</th>
+                    <th class="report_thead border-2 border-black">Short <br> Excess</th>
+                {% elif ReportView == 'AllDetails' %}
+                    <th class="report_thead border-2 border-black">Present</th>
+                {% elif ReportView == 'NotRequired' %}
+                    <th class="report_thead border-2 border-black">Strength</th>
+                    <th class="report_thead border-2 border-black">Present</th>
+                {% endif %}
+            {% endfor %}
+
+            {% if ReportView  == 'UnitWise' or ReportView == 'NotRequired' %}
+                <th class="report_thead border-2 border-black">Today Present</th>
+            {% elif ReportView == 'AllDetails' %}
+                <th class="report_thead border-2 border-black">Total</th>
+                <th class="report_thead border-2 border-black" colspan="2"></th>
+            {% endif %}
+        </tr>
+    {% endif %}
+{% endblock thead %}
+
+
+<!-- Primary Report Starts  -->
+{% block tbody %}
+    {% if ReportView == 'BuyerWise' %}
+        <tr class="sticky top-0 z-10">
+            <td class="text-center text-md bg-gray-200 font-bold py-1"> S No </td>
+            <td class="text-center text-md bg-gray-200 font-bold py-1"> Department ( {{ request.GET.unit }} ) </td>
+            <td class="text-center text-md bg-gray-200 font-bold py-1"> ON Role Employee </td>
+        </tr>
+        {% for category_dict in final_sum_report %}
+            {% for category, departments in category_dict.items %}
+                <tr>
+                    <td colspan="3" class="bg-yellow-200 text-center font-bold py-2 border border-black sticky top-7 z-10">
+                        {{ category }}
+                    </td>
+                </tr>
+
+                {% for row in departments %}
+                    <tr>
+                        <td class="font-bold bg-blue-200 border border-black px-4 text-right"> {{ forloop.counter }} </td>
+                        <td class="font-bold bg-blue-200 border border-black px-4"> {{ row.DEPARTMENT }} </td>
+                        <td class="font-bold bg-blue-200 border border-black px-4"> ON ROLE : 
+                            {{ row.Total_Count }} | TODAY PRESENT : 
+                            <span class="{% if row.Total_Count > row.present_status %} text-red-600 {% else %} text-green-600 {% endif %}"> ( {{ row.present_status }} ) </span>
+                        </td>
+                    </tr>
+
+                    {% for val in row.Member_Dtls %}
+                        <tr class="hover:bg-gray-100">
+                            <td class="text-right border border-black px-4"> {{ forloop.parentloop.counter }}.{{ forloop.counter }} </td>
+                            <td class="border border-black px-2 py-1">
+                                <div class="w-full border rounded-md overflow-hidden">
+                                <div class="accordion-item border-b">
+                                    <label
+                                    class="w-full flex justify-between items-center px-4 py-2 text-left text-sm font-medium text-gray-700 bg-white focus:outline-none"
+                                    onclick="toggleAccordion(this)"
+                                    >
+                                    <span>{{ val.DESIGNATION }} <span class="text-xs text-gray-600"> ( {{ val.Count }} employees ) </span></span>
+                                    <svg class="w-4 h-4 transition-transform transform rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                    </label>
+                                    <div class="accordion-content max-h-0 overflow-hidden transition-all duration-300 px-4">
+                                    <table class="w-full text-sm border pt-2">
+                                        <thead class="bg-gray-200">
+                                            <tr class="text-center">
+                                                <td class="font-bold border border-gray-500">S No</td>
+                                                <td class="font-bold border border-gray-500">EmpCode</td>
+                                                <td class="font-bold border border-gray-500 px-4">NAME</td>
+                                                <td class="font-bold border border-gray-500">UNIT NAME</td>
+                                                <td class="font-bold border border-gray-500">TODAY STATUS</td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for emp in val.members %}
+                                            <tr class="hover:bg-gray-50 text-center">
+                                                <td class="border px-2 py-1 border-gray-600">{{ forloop.counter }}</td>
+                                                <td class="border px-2 py-1 border-gray-600">{{ emp.Emp_Code }}</td>
+                                                <td class="border px-2 py-1 border-gray-600">{{ emp.NAME }}</td>
+                                                <td class="border px-2 py-1 border-gray-600">{{ emp.PAYROLL_UNIT_NAME }}</td>
+                                                <td class="border px-2 py-1 border-gray-600">
+                                                    {% if emp.present_status %}
+                                                        <span class="text-green-600 font-bold"> PRESENT </span>
+                                                    {% else %}
+                                                        <span class="text-red-600 font-bold"> ABSENT </span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                    </div>
+                                </div>
+                                </div>
+                                </div>
+                            </td>
+                            <td class="border border-black px-4"> {{ val.Count }} </td>
+                        </tr>
+                    {% endfor %}
+                    <tr class="h-8"></tr>
+                {% endfor %}
+            {% endfor %}
+        {% endfor %}
+
+                    
+    {% elif ReportView == 'MerchantWise' %}
+        {% for category, departments in final_dtl_report.items %}
+            <tr> 
+                <td class="font-bold text-lg bg-yellow-200 sticky top-0 px-4" colspan="6"> {{ category }} </td> 
+            </tr>
+            {% for name, details in departments.items %}
+                <tr>
+                    <td class="font-bold text-lg bg-blue-200 sticky top-7 px-4" colspan="6"> {{ name }} </td>
+                </tr>
+                <tr class="sticky top-14">
+                    <td class="font-bold text-center bg-gray-200 border border-black">S No</td>
+                    <td class="font-bold text-center bg-gray-200 border border-black">EmpCode</td>
+                    <td class="font-bold bg-gray-200 border border-black px-4">NAME</td>
+                    <td class="font-bold text-center bg-gray-200 border border-black">DESIGNATION</td>
+                    <td class="font-bold text-center bg-gray-200 border border-black">UNIT NAME</td>
+                    <td class="font-bold text-center bg-gray-200 border border-black">TODAY PRESENT</td>
+                </tr>
+                {% for item in details %}
+                    <tr>
+                        <td class="text-center border border-black"> {{ forloop.counter }} </td> 
+                        <td class="text-center border border-black"> {{ item.Emp_Code }} </td> 
+                        <td class="border border-black px-4"> {{ item.NAME }} </td> 
+                        <td class="text-center border border-black"> {{ item.DESIGNATION }} </td> 
+                        <td class="text-center border border-black"> {{ item.PAYROLL_UNIT_NAME }} </td> 
+                        <td class="text-center border border-black"> 
+                            {% if item.present_status %}
+                                <span class="text-green-600 font-bold"> PRESENT </span>
+                            {% else %}
+                                <span class="text-red-600 font-bold"> ABSENT </span>
+                            {% endif %}
+                        </td> 
+                    </tr>
+                {% endfor %}
+                <tr class="h-4"></tr>
+            {% endfor %}
+            <tr class="h-8"></tr>
+        {% endfor %}
+
+
+    {% elif ReportView  == 'UnitWise' or ReportView == 'AllDetails' or ReportView == 'NotRequired' %}
+        {% for dept in final_ManPower %}
+            <tr>
+                <td rowspan="{{ dept.Details|length|add:'1' }}" class="border border-black px-2 font-semibold">{{ dept.Department }}</td>
+            </tr>
+            {% for detail in dept.Details %}
+                <tr class="font-semibold text-center {% if detail.Designation == 'TOTAL' %} bg-gray-300 border-b-2 border {% endif %}">
+
+                    <td class="border border-black px-2 text-left">{{ detail.Designation }}</td>
+
+                    <!-- A-113 -->
+                    {% if ReportView == 'UnitWise' or ReportView == 'NotRequired' %}
+                        <td class="border-l-2 border border-black">{{ detail.A113OnRoll|default:'-' }}</td>
+                    {% endif %}
+                    <td class="border border-black">{{ detail.A113TodayPresent|default:'-' }}</td>
+                    {% if ReportView == 'UnitWise' %}
+                        <td class="border-r-2 border border-black">{{ detail.A113ShortExcess|default:'-' }}</td>
+                    {% endif %}
+
+                    <!-- F29-30 -->
+                    {% if ReportView == 'UnitWise' or ReportView == 'NotRequired' %}
+                        <td class="border-l-2 border border-black">{{ detail.F2930OnRoll|default:'-' }}</td>
+                    {% endif %}
+                    <td class="border border-black">{{ detail.F2930TodayPresent|default:'-' }}</td>
+                    {% if ReportView == 'UnitWise' %}
+                        <td class="border-r-2 border border-black">{{ detail.F2930ShortExcess|default:'-' }}</td>
+                    {% endif %}
+
+                    
+                    <!-- F37 -->
+                    {% if ReportView == 'UnitWise' or ReportView == 'NotRequired' %}
+                        <td class="border-l-2 border border-black">{{ detail.F37OnRoll|default:'-' }}</td>
+                    {% endif %}
+                    <td class="border border-black">{{ detail.F37TodayPresent|default:'-' }}</td>
+                    {% if ReportView == 'UnitWise' %}
+                        <td class="border-r-2 border border-black">{{ detail.F37ShortExcess|default:'-' }}</td>
+                    {% endif %}
+
+
+                    <!-- F38 -->
+                    {% if ReportView == 'UnitWise' or ReportView == 'NotRequired' %}
+                        <td class="border-l-2 border border-black">{{ detail.F38OnRoll|default:'-' }}</td>
+                    {% endif %}
+                    <td class="border border-black">{{ detail.F38TodayPresent|default:'-' }}</td>
+                    {% if ReportView == 'UnitWise' %}
+                        <td class="border-r-2 border border-black">{{ detail.F38ShortExcess|default:'-' }}</td>
+                    {% endif %}
+
+
+                    <!-- G28-29 -->
+                    {% if ReportView == 'UnitWise' or ReportView == 'NotRequired' %}
+                        <td class="border-l-2 border border-black">{{ detail.G2829OnRoll|default:'-' }}</td>
+                    {% endif %}
+                    <td class="border border-black">{{ detail.G2829TodayPresent|default:'-' }}</td>
+                    {% if ReportView == 'UnitWise' %}
+                        <td class="border-r-2 border border-black">{{ detail.G2829ShortExcess|default:'-' }}</td>
+                    {% endif %}
+
+                    <td class="border-r-2 border border-black">{{ detail.TodayPresentTotal|default:'-' }}</td>
+                    
+                    {% if ReportView == 'AllDetails' %}
+                        <td class="text-left px-2 border-r-2 border border-black {% if not detail.Desg_Grp == 'Grand Total' %} bg-white {% else %} bg-gray-300 {% endif %}">{{ detail.Desg_Grp }}</td>
+                        <td class="border-r-2 border border-black {% if not detail.Desg_Grp == 'Grand Total' %} bg-white {% else %} bg-gray-300 {% endif %}">{{ detail.TotalPresent|indian_format }}</td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+        {% endfor %}
+
+
+    {% elif ReportView == 'Shipped' %}    
+        <tr>
+            <td class="py-1 px-2 font-bold text-lg text-center sticky top-0 bg-white border border-black" colspan="11">ISHMAN INTERNATIONAL ALL UNITS( STAFF )</td>
+        </tr>
+        <tr>
+            <td class="py-1 px-2 font-bold text-lg text-center sticky top-9 bg-white border border-black" colspan="11" id="late_absent_date">Date : {{from_date|to_date}} to {{to_date|to_date}}</td>
+        </tr>
+        {% for dept, dtls in late_absent_final.items %}
+                {% if not forloop.first %}
+                    <tr class="h-8">
+                        <td></td>
+                    </tr>
+                {% endif %}
+                <tr>
+                    <td class="bg-blue-200 py-1 px-2 font-bold text-lg text-center sticky top-16 border border-black" colspan="11"> {{ dept }} Report</td>
+                </tr>
+                <tr class="font-bold bg-gray-300 sticky top-24">
+                    <td class="border border-gray-700 px-2">S No</td>
+                    <td class="border border-gray-700 px-2">Date</td>
+                    <td class="border border-gray-700 px-2">EmpCode</td>
+                    <td class="border border-gray-700 px-2">Name</td>
+                    <td class="border border-gray-700 px-2">Department</td>
+                    <td class="border border-gray-700 px-2">Designation</td>
+                    <td class="border border-gray-700 px-2">Unit</td>
+                    <td class="border border-gray-700 px-2">Shift Time</td>
+                    <td class="border border-gray-700 px-2">Punch On</td>
+                    <td class="border border-gray-700 px-2">Late Minutes</td>
+                    <td class="border border-gray-700 px-2">Status</td>
+                </tr>
+                {% for row in dtls %}
+                    <tr class="hover:bg-gray-200 {% if not row.Emp_Code %} bg-gray-300 font-semibold {% endif %}">
+                        <td class="border border-gray-700 px-2">{{ row.serial_no }}</td>
+                        <td class="border border-gray-700 px-2">{{ row.dayno|date:'d-M-y' }}</td>
+                        <td class="border border-gray-700 px-2">{{ row.Emp_Code }}</td>
+                        <td class="border border-gray-700 px-2">{{ row.NAME }}</td>
+                        <td class="border border-gray-700 px-2">{{ row.DEPARTMENT }}</td>
+                        <td class="border border-gray-700 px-2">{{ row.DESIGNATION }}</td>
+                        <td class="border border-gray-700 px-2">{{ row.PAYROLL_UNIT_NAME }}</td>
+                        <td class="border border-gray-700 px-2">{{ row.Shift_time }}</td>
+                        <td class="border border-gray-700 px-2">{{ row.IN_TM }}</td>
+                        <td class="border border-gray-700 px-2">{{ row.Late_Minutes }}</td>
+                        <td class="border border-gray-700 px-2">{% if row.Emp_Code %} {{ row.Attendance_status }} {% endif %}</td>
+                    </tr>
+                {% endfor %}
+        {% endfor %}
+    {% endif %}
+{% endblock tbody %}
+<!-- Primary Report Ends  -->
+
+{% block extraJs %}
+<script>
+
+    const today_date = '{{ current_date|safe }}'
+    const selectedDropdown = document.getElementById('selected_dept').value;
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        bindDept()
+
+        let params = new URLSearchParams(window.location.search);
+        let primary_print = document.getElementById('primary_export');
+        
+        const View = params.get('view');
+
+        if (View !== 'Shipped') {
+            primary_print.setAttribute('onclick', 'printReportTable()');
+        } else {
+            primary_print.setAttribute('onclick', 'GetExcel()');
+        }
+    });
+
+    function bindDept() {
+        let unit = $('#unit').val();
+
+        if (unit) {
+            $.ajax({
+                url: '',
+                data: {
+                    'call': 'get_dept',
+                    'unit': unit
+                },
+                success: function(response) {
+
+                    let dept_data = response.dept
+
+                    let deptDropdown = $('#department')
+                    deptDropdown.empty()
+                    deptDropdown.append('<option value=""> Select an option </option>')
+
+                    dept_data.forEach(element => {
+                        deptDropdown.append(`<option value="${element.dept_name}" ${element.dept_name === selectedDropdown ? 'selected' : ''}> ${element.dept_name}  </option>`)
+                    });
+
+                },
+                error: function(xhr, status, error) {
+                    console.error('Unable to fetch the data:', error);
+                }
+            });
+        }
+    }
+
+
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            let params = new URLSearchParams(window.location.search);
+
+            // Update or add the new values
+            params.set('unit', $('#unit').val());
+            params.set('department', $('#department').val());
+            params.set('from_date', $('#from_date').val());
+            params.set('to_date', $('#to_date').val());
+            params.set('minutes', $('#minutes_relaxation').val());
+
+            // Redirect with the updated query string
+            window.location.search = params.toString();
+        });
+    });
+
+
+    // function to toggle the drilldown in the primary report
+    function toggleAccordion(button) {
+        const content = button.nextElementSibling;
+        const icon = button.querySelector('svg');
+
+        if (content.style.maxHeight) {
+            content.style.maxHeight = null;
+            icon.classList.remove('rotate-180');
+        } else {
+            content.style.maxHeight = content.scrollHeight + "px";
+            icon.classList.add('rotate-180');
+        }
+    }
+
+    // ------------------------[ PRINT Reports ] ---------------------------------
+    function printReportTable() {
+        const originalTable = document.querySelector('table');
+        const clonedTable = originalTable.cloneNode(true);
+
+        clonedTable.querySelectorAll('.accordion-item').forEach(item => {
+            const content = item.querySelector('.accordion-content');
+            const label = item.querySelector('label');
+
+            // Extract the designation text only (without arrow SVG)
+            let designationText = '';
+            if (label) {
+                // The first <span> inside label contains designation + count
+                const designationSpan = label.querySelector('span');
+                if (designationSpan) {
+                    designationText = designationSpan.outerHTML; // keep the inner span with count styling
+                }
+                label.remove();
+            }
+
+            // Insert a plain div with designationText before content
+            const designationDiv = document.createElement('div');
+            designationDiv.style.fontWeight = '600';
+            designationDiv.style.padding = '8px 16px';
+            designationDiv.style.backgroundColor = '#f9fafb'; // similar to bg-white
+            designationDiv.innerHTML = designationText;
+            item.insertBefore(designationDiv, content);
+
+            // Handle accordion content visibility
+            if (!content || content.style.maxHeight === "" || content.style.maxHeight === "0px") {
+                // Accordion is collapsed, remove content so it doesn't print
+                if (content) content.remove();
+            } else {
+                // Accordion expanded, make sure content fully visible
+                content.style.maxHeight = 'none';
+                content.style.overflow = 'visible';
+            }
+        });
+
+        const printWindow = window.open('', '_blank', 'width=900,height=600');
+        printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Print Table</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; }
+                        table { border-collapse: collapse; width: 100%; }
+                        th, td { border: 1px solid black; padding: 3px; font-size: 12px; vertical-align: top; }
+                        th { background-color: #f0f0f0; }
+                        .text-green-600 { color: green; font-weight: bold; }
+                        .text-red-600 { color: red; font-weight: bold; }
+                        .bg-gray-200 { background-color: #e5e7eb; }
+                        .bg-yellow-200 { background-color: #fef08a; }
+                        .bg-blue-200 { background-color: #bfdbfe; }
+                    </style>
+                </head>
+                <body>
+                    ${clonedTable.outerHTML}
+                    <script>
+                        window.onload = function() {
+                            window.print();
+                            window.onafterprint = function() {
+                                window.close();
+                            };
+                        };
+                    <\/script>
+                </body>
+            </html>
+        `);
+        printWindow.document.close();
+    }
+
+    // ------------ [ function to export the excel ] ----------------------------
+    function GetExcel () {
+        const url = new URL(window.location.href);
+        url.searchParams.set('excel', 'secondary_excel');
+        window.location.href = url.toString();
+    }
+
+</script>
+{% endblock extraJs %}

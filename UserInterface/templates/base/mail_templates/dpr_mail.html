@@ -1,0 +1,228 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Production Report</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f5f6fa;
+      color: #2f3640;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: 0 auto;
+      background-color: #ffffff;
+      padding: 20px 25px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.05);
+    }
+
+    .header {
+      background-color: #273c75;
+      color: white;
+      padding: 7px;
+      text-align: center;
+      border-radius: 8px 8px 0 0;
+    }
+
+    .header h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .unit-section {
+      margin-top: 10px;
+    }
+
+    h3.unit-title {
+      background-color: #dff9fb;
+      padding: 5px;
+      border-left: 3px solid #362f7f;
+      font-size: 13px;
+      margin: 0;
+      margin-top: 15px;
+      border-radius: 5px;
+    }
+
+    h4.buyer-title {
+      font-size: 12px;
+      color: #30336b;
+      margin: 0;
+      margin-top: 2px;
+      background-color: #e4feef;
+      padding: 5px;
+      border-radius: 5px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      border: 1px solid #dcdde1;
+      padding: 1px;
+      text-align: center;
+    }
+    td {
+      font-size: 13px;
+    }
+
+    th {
+      background-color: #40739e;
+      color: white;
+      font-size: 15px;
+    }
+
+    .footer {
+      font-size: 12px;
+      text-align: center;
+      color: #718093;
+      margin-top: 40px;
+      padding-top: 10px;
+      border-top: 1px solid #dcdde1;
+    }
+
+    @media only screen and (max-width: 600px) {
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+      th {
+        background-color: #273c75;
+      }
+      td {
+        padding: 1px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <h2>Daily Production Summary {{recipient}}</h2>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Unit Name</th>
+                <th>CUTTING</th>
+                <th>FABRICATION</th>
+                <th>FINISHING</th>
+                <th>PACKING</th>
+            </tr>
+        </thead>
+        <tbody>
+          {% comment %}
+            {% for row in brief_data %}
+              {% for val in unit_rights %}
+                {% if row.Unit_Name == val.UNIT_NAME %}
+                <tr>
+                    <td>{{row.Unit_Name}}</td>
+                    <td>{{row.TODAY_CUTTING|indian_format}}</td>
+                    <td>{{row.TODAY_FABRICATION|indian_format}}</td>
+                    <td>{{row.TODAY_FINISHING|indian_format}}</td>
+                    <td>{{row.TODAY_PACKING|indian_format}}</td>
+                </tr>
+                {% endif %}
+              {% endfor %}
+            {% endfor %}
+          {% endcomment %}
+
+          {% for row in brief_data %}
+                {% if recepient_desg == 'Factory_GM' %}
+                  {% for unit in unit_rights %}
+                    {% if unit.PPM_MAIL_TO == recipient and unit.UNIT_NAME == row.Unit_Name %}
+                      <tr>
+                        <td>{{ row.Unit_Name }}</td>
+                        <td>{{ row.TODAY_CUTTING|indian_format }}</td>
+                        <td>{{ row.TODAY_FABRICATION|indian_format }}</td>
+                        <td>{{ row.TODAY_FINISHING|indian_format }}</td>
+                        <td>{{ row.TODAY_PACKING|indian_format }}</td>
+                      </tr>
+                    {% endif %}
+                  {% endfor %}
+                {% else  %}
+                  <tr>
+                    <td>{{ row.Unit_Name }}</td>
+                    <td>{{ row.TODAY_CUTTING|indian_format }}</td>
+                    <td>{{ row.TODAY_FABRICATION|indian_format }}</td>
+                    <td>{{ row.TODAY_FINISHING|indian_format }}</td>
+                    <td>{{ row.TODAY_PACKING|indian_format }}</td>
+                  </tr>
+                {% endif %}
+          {% endfor %}
+
+        </tbody>
+    </table>
+
+    {% for unit_name, buyers in email_data.items %}
+      <div class="unit-section">
+        <h3 class="unit-title">Unit: {{ unit_name }}</h3>
+
+        {% with buyers|to_dict as clean_buyers %}
+            {% for buyer_code, styles in clean_buyers.items %}
+                <h4 class="buyer-title">{{ buyer_code }}</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Style No</th>
+                            <th>Order No</th>
+                            <th>Order QTY</th>
+                            <th>Today's Cutting</th>
+                            <th>Total Cutting</th>
+
+                            <th>Today's Fabrication</th>
+                            <th>Total Fabrication</th>
+
+                            <th>Today's Finishing</th>
+                            <th>Total Finishing</th>
+
+                            <th>Today's Packing</th>
+                            <th>Total Packing</th>
+
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for style in styles %}
+                            <tr>
+                                <td>{{ style.Style_No }}</td>
+                                <td>{{ style.Order_No }}</td>
+                                <td>{{ style.ORDER_QTY|indian_format }}</td>
+
+                                <td style="background-color: #D1FAE5;">{{ style.TODAY_CUTTING|indian_format }}</td>
+                                <td style="background-color: #FEF3C7;">{{ style.TOTAL_CUTTING|indian_format }}</td>
+
+                                <td style="background-color: #D1FAE5;">{{ style.TODAY_FABRICATION|indian_format }}</td>
+                                <td style="background-color: #FEF3C7;">{{ style.TOTAL_FABRICATION|indian_format }}</td>
+
+                                <td style="background-color: #D1FAE5;">{{ style.TODAY_FINISHING|indian_format }}</td>
+                                <td style="background-color: #FEF3C7;">{{ style.TOTAL_FINISHING|indian_format }}</td>
+
+                                <td style="background-color: #D1FAE5;">{{ style.TODAY_PACKING|indian_format }}</td>
+                                <td style="background-color: #FEF3C7;">{{ style.TOTAL_PACKING|indian_format }}</td>
+
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endfor %}
+        {% endwith %}
+
+      </div>
+    {% endfor %}
+
+    <div class="footer">
+      This is an automated report generated on {{ now|date:"d M Y" }}.<br>
+      Please contact the Production MIS team for queries.
+    </div>
+  </div>
+</body>
+</html>

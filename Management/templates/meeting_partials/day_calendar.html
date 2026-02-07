@@ -1,0 +1,19 @@
+<div class="p-4">
+    <div class="grid gap-4">
+        {% for hour in hours %}
+            <div class="outline outline-1 p-2 rounded">
+                <span class="font-bold">{{ hour|stringformat:"02d" }}:00</span>
+                {% for slot in time_slots %}
+                    {% if slot.start_time|slice:":2"|add:"0" == hour %}
+                        <div class="mt-2 p-2 bg-blue-100 rounded">
+                            <p class="font-bold">{{ slot.title }}</p>
+                            <p>{{ slot.start_time }} - {{ slot.end_time }}</p>
+                            <p>{{ slot.Visitor }}</p>
+                            <p>{{ slot.ishman_team }}</p>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+</div>

@@ -1,0 +1,109 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Buyer {% endblock Title %}
+{% block pageName %} Buyer {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<input type="text" class="hidden" value="{{request.GET.buyer_code}}" name="buyer_code">
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="buyer_name" class="form-labels">Buyer Name :</label>
+  <input id="buyer_name" type="text" name="buyer_name" value="{{selected_data.buyer_name}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="currency_code" class="form-labels">Currecy Code :</label>
+  <input id="currency_code" type="text" name="currency_code" value="{{selected_data.currency_code}}" placeholder="Type here" class="form-input" />
+</div>
+
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="app_buyer_code" class="form-labels">Apps Buyer Code :</label>
+  <input id="app_buyer_code" type="text" name="app_buyer_code" value="{{selected_data.app_buyer_code}}" placeholder="Type here" class="form-input" />
+</div>
+
+<!-- <div class="p-1 w-1/2 md:w-1/6">
+  <label for="app_buyer_code" class="form-labels">Apps Buyer Code :</label>
+  <select name="app_buyer_code" id="app_buyer_code" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="RI">RI</option>
+    <option value="PRMIR">PRMIR</option> 
+    <option value="PRMUK">PRMUK</option> 
+    <option value="MNG">MNG</option>
+    <option value="MNGO">MNGO</option>
+    <option value="SPF">SPF</option>
+    <option value="NLR">NLR</option>
+    <option value="DNS">DNS</option>
+    <option value="J-RIU">J-RIU</option>
+    <option value="AMD TH">AMD TH</option>
+    <option value="AMD TH">AMD TH</option>
+  </select>
+</div> -->
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="active" class="form-labels">Active :</label>
+  <select name="active" id="active" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+  </select>
+</div>
+{% endblock bodyContent %}
+{% endif %}
+
+{% block thead %}
+<tr>
+  <th>S No</th>
+  <th>Buyer Code</th>
+  <th>Buyer Name</th>
+  <th>App Buyer Name</th>
+  <th>Currency</th>
+  <th>Active</th>
+  <th>Created by</th>
+  <th>Created at</th>
+  <th>Modified by</th>
+  <th>Modified at</th>
+</tr>
+{% endblock thead %}
+{% block tbody %}
+{% for row in buyer_data %}
+<tr class="hover {% if request.GET.buyer_code == row.buyer_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td>{{ forloop.counter }}</td>
+    <td><a href="/master/buyer/?buyer_code={{ row.buyer_code }}" class="link link-primary">{{ row.buyer_code }}</a></td>
+    <td>{{row.buyer_name}}</td>
+    <td>{{row.app_buyer_code}}</td>
+    <td>{{ row.currency_code }}</td>
+    <td>
+      <span class="{% if row.active == False %}text-red-500 font-semibold{% else %}text-black{% endif %}">
+        {{ row.active }}
+      </span>
+    </td>
+    <td>{{row.created_by.empname}}</td>
+    <td>{{row.created_at|date:'d-M-y'}}</td>
+    <td>
+      {% if row.modified_by != None %}
+        {{row.modified_by.empname}}
+      {% endif %}
+    </td>
+    <td>{{row.modified_at|date:'d-M-y'}}</td>
+</tr> 
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+          var buyer = $("#buyer_name").val()
+          var apps_buyer = $("#app_buyer_code").val()
+          var currency_code = $('#currency_code').val()
+          var active =$("#active").val()
+
+          if (buyer && apps_buyer && currency_code && active){
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+    })
+</script>
+
+{% endblock extraJs %}

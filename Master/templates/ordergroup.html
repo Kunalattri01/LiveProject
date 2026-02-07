@@ -1,0 +1,60 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Order Group {% endblock Title %}
+{% block pageName %} Order Group {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+
+<input id="order_group_code" type="text" value="{{request.GET.order_group_code}}" name="order_group_code"  placeholder="Type here" class="hidden" />
+<!-- <input id="su_fabric_code" type="text" name="su_fabric_code" value="{{request.GET.su_fabric_code}}" placeholder="Type here" class="hidden"/> -->
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="order_group_name" class="form-labels">Order Group Name :</label>
+    <input id="order_group_name" type="text" value="{{selected_data.order_group_name}}" name="order_group_name"  placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+
+{% endblock%}
+{% endif %}
+
+{% block thead %}
+<tr>
+    <th>Order_Group_Code</th>
+    <th>Order_Group_Name</th>
+    <th>Active</th>
+    <!-- <th>Order Quantity</th> -->
+</tr>
+{% endblock %}
+
+{% block tbody %}
+{% for row in order_group_data %}
+<tr  class="hover {% if request.GET.order_group_code == row.order_group_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td><a href="/master/ordergroup/?order_group_code={{ row.order_group_code }}" class="link link-primary">{{ row.order_group_code }}</a></td>
+  <td>{{ row.order_group_name }}</td>
+  <td>{{ row.active }}</td>
+</tr>
+{% endfor %}
+{% endblock%}
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+          var order_group_name = $("#order_group_name").val()
+          var active =$("#active").val()
+
+          if (order_group_name && active) {
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+    })
+</script>
+{% endblock extraJs %}

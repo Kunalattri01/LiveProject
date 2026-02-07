@@ -1,0 +1,121 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} Master | Machine Parts {% endblock Title %}
+{% block pageName %} Machine Parts {% endblock pageName %}
+
+{% block bodyContent %}
+
+<input type="text" id="machine_parts_code" name="machine_parts_code" class="form-input hidden" value="{{ selected_data.0.Mc_Parts_Code }}">
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="machine_type" class="form-labels">Machine Type :</label>
+    <select name="machine_type" id="machine_type" class="form-input select-2" required>
+      <option value="">Select an option</option>
+        {% for row in dropdown_data %}
+            <option value="{{ row.Mc_Type_Code }}" {% if row.Mc_Type_Code == selected_data.0.Mc_Type_Code %} selected {% endif %} > {{ row.Machine_Type }} </option>
+        {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="machine_part" class="form-labels">Machine Part Name <span class="text-red-700">*</span> : </label>
+    <input type="text" id="machine_part" name="machine_part" class="form-input" placeholder="Machine Part here..." value="{{ selected_data.0.Parts_Name }}" required>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.0.Active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.0.Active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+    {% if 'M' in base_rights %}
+        <th>Machine Parts Code</th>
+    {% endif %}
+    <th>Machine Type</th>
+    <th>Machine Parts</th>
+    <th>Active</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+        <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ..."></th>
+    {% endfor %}
+    {% if 'M' in base_rights %}
+        <th class="p-1"><input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ..."></th>
+    {% endif %}
+</tr>
+{% endblock thead %}
+
+
+{% block tbody %}
+{% for row in data %}
+<tr class="hover {% if request.GET.machine_parts_code == row.Mc_Parts_Code|stringformat:'s'  %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    {% if 'M' in base_rights %}
+        <td><a href="/master/machine_parts/?machine_parts_code={{ row.Mc_Parts_Code }}" class="link link-primary">{{ row.Mc_Parts_Code }}</a></td>
+    {% endif %}
+    <td>{{ row.Machine_Type }}</td>
+    <td>{{ row.Parts_Name }}</td>
+    <td>{{ row.Active }}</td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+
+        var machine_type = $("#machine_type").val();
+        var machine_part = $("#machine_part").val();
+        var active = $("#active").val();
+
+        if (machine_type && machine_part && active){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+    document.addEventListener('DOMContentLoaded', function () {
+      enableColumnSearch('example')
+    })
+
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+    // Simple column search for a table
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+</script>
+{% endblock extraJs %}

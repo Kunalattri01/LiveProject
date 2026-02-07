@@ -1,0 +1,131 @@
+{% extends '../base/base-form-table-new.html' %}
+{% block Title %} Permissions | GlobalPermission {% endblock Title %}
+{% block pageName %} Global Permission  {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" class="hidden" value="0" name="counter" id="counter">
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="user_id" class="form-labels">User ID :</label>
+  <select name="user_id" id="user_id" class="form-input select-2">
+    <option value="">Select an option</option>
+    {% for row in employee_data %}
+      <option value="{{row.empcode}}">{{row.empname}} - [{{row.empcode}}]</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="perm_type" class="form-labels">Permission Type :</label>
+  <select name="perm_type" id="perm_type" class="form-input select-2">
+    <option value="">Select an Option</option>
+    <option value="Buyer">Buyer</option> 
+    <option value="Unit">Unit</option>
+    <option value="Other">Other</option>
+  </select>
+</div>
+
+<div style="display: flex; justify-content: center; align-items: end; margin-bottom: 5px;">
+  &nbsp;<label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn" onclick="getdata()">Show</label>
+</div>
+{% endblock bodyContent %}
+
+{% block extraJs %}
+
+<script>
+  function getdata(){
+    $.ajax({
+      url : '',
+      data : {
+        "call":"get_data",
+        "userid": $("#user_id").val(),
+        "permtype": $("#perm_type").val(),
+      },success: function(response){
+        // console.log('response : ', response)
+
+        var tr_row = ""
+        var PermType = $("#perm_type").val()
+        for(let i = 0; i < response.length; i++){
+          if (PermType == "Unit"){
+            tr_row += `<tr>
+                        <td>${i+1}</td>
+                        <td>${response[i].unit_name}<input type="text"class="hidden" name="unit[${i}]" value="${response[i].unit_code}"></td>
+                        <td><input type="checkbox" id="perm_check[${i}]" name="perm_check[${i}]" ${response[i].perm_check ? 'checked' : ''}></td>
+                    </tr>`
+          }else if (PermType == 'Buyer'){
+            tr_row += `<tr>
+                         <td>${i+1}</td>
+                         <td>${response[i].buyer_name}<input type="text" class="hidden" name="buyer[${i}]" value="${response[i].buyer_code}"></td>
+                         <td><input type="checkbox" id="perm_check[${i}]" name="perm_check[${i}]" ${response[i].perm_check ? 'checked' : ''}></td>
+                     </tr>`
+          }
+          else if(PermType == 'Other') {
+
+            details = response[i].dtls
+
+            tr_row += `
+                      <tr>
+                        <td colspan="5" class="bg-pink-200 text-lg font-bold !px-2 sticky top-0"> 
+                            ${i+1}. ${response[i].module}
+                            <input type="text" class="hidden" value="${details.length}" name="special_counter_${i}" id="special_counter_${i}">
+                        </td>
+                      </tr>`
+
+            details.forEach((element, index) => {
+
+              tr_row +=  `<tr>
+                              <td class="!px-4">${i+1}. ${index + 1}</td>
+                              <td>${element.menuname}<input type="text" class="hidden" name="menu_code_${i}_${index}" value="${element.menu_code}"></td>
+                              <td>${element.perm_name}<input type="text" class="hidden" name="perm_code_${i}_${index}" value="${element.perm_code}"></td>
+                              <td><input type="checkbox" id="perm_check_${i}_${index}" name="perm_check_${i}_${index}" ${element.perm_check ? 'checked' : ''}></td>
+                          </tr>
+                          `
+            });
+            tr_row += `<tr class="h-4"></tr>`
+          }
+
+          $("#counter").val(i)
+        }
+        $("tbody").html(tr_row)
+
+
+        var thead = ''
+        if (PermType == 'Unit'){
+          thead = `<tr>
+                        <th>S no</th>
+                        <th>Unit Name</th>
+                        <th></th>
+                      </tr>`
+        }else if (PermType == 'Buyer'){
+          thead = `<tr>
+                        <th>S no</th>
+                        <th>Buyer</th>
+                        <th></th>
+                    </tr>`
+        }
+      $("thead").html(thead)
+      }
+    })
+  }
+
+  document.addEventListener('DOMContentLoaded',function() {
+
+    let table = document.getElementById('inner_table_div')
+    table.classList.remove('max-h-[62vh]')
+    table.classList.add('max-h-[73vh]')
+  })
+
+  $('#form-save-btn').on('click',function() {
+
+    let user_id = $('#user_id').val()
+    let perm_type = $('#perm_type').val()
+
+    if (user_id && perm_type){
+      $('input[type="submit"]').trigger('click')
+    }else{
+      alert('Kindly fill data properly.')
+    }
+
+  })
+</script>
+{% endblock extraJs %}

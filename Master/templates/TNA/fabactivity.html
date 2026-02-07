@@ -1,0 +1,62 @@
+{% extends '../base/base-form-table.html' %}
+{% block Title %} Master | Fabactivity {% endblock Title %}
+{% block pageName %} Fabric Activity {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" class="hidden" value="{{request.GET.activity_code}}" name="activity_code" id="activity_code">
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="activity_name" class="form-labels">Activity Name :</label>
+  <input id="activity_name" type="text" name="activity_name" value="{{selected_data.activity_name}}" placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="seq_no" class="form-labels">Seq No :</label>
+  <input id="seq_no" type="number" name="seq_no" value="{{ selected_data.seq_no }}" placeholder="Type here" class="form-input" min="0" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="active" class="form-labels">Active :</label>
+  <select name="active" id="active" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+    <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+  </select>
+</div>
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+  <th>Activity Code</th>
+  <th>Seq No</th>
+  <th>Activity Name</th>
+  <th>Active</th>
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in activity_data %}
+<tr class="hover {% if request.GET.activity_code == row.activity_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td><a href="/master/fabactivity/?activity_code={{ row.activity_code }}" class="link link-primary">{{ row.activity_code }}</a></td>
+    <td>{{ row.seq_no }}</td>
+    <td>{{ row.activity_name }}</td>
+    <td>{{ row.active }}</td>
+</tr> 
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+  $('#form-save-btn').on('click',function(){
+    var ActivityName = $("#activity_name").val()
+    var active =$("#active").val()
+
+    if (ActivityName && active){
+      $('input[type="submit"]').trigger('click')
+    }else{
+      alert('Kindly fill data properly.')
+    }
+  })
+</script>
+
+{% endblock extraJs %}

@@ -1,0 +1,584 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPM | PPM Sheet</title>
+
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script src="{% static 'js/jquery.js' %}"></script>
+    <script src="{% static 'js/ckeditor.js' %}"></script>
+    <!-- <script src="https://cdn.ckeditor.com/ckeditor5/39.0.1/classic/ckeditor.js"></script> -->
+
+    <style>
+        /* Main container */
+        .ckeditor-output {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            color: #212529;
+            line-height: 1.6;
+            text-align: left;
+        }
+
+        /* Paragraphs */
+        .ckeditor-output p {
+            margin: 0.4em 0;
+        }
+
+        /* Headings */
+        .ckeditor-output h1 { font-size: 2em; margin: 0.67em 0; }
+        .ckeditor-output h2 { font-size: 1.75em; margin: 0.75em 0; }
+        .ckeditor-output h3 { font-size: 1.5em; margin: 0.83em 0; }
+        .ckeditor-output h4 { font-size: 1.25em; margin: 1.12em 0; }
+        .ckeditor-output h5 { font-size: 1em; margin: 1.5em 0; }
+        .ckeditor-output h6 { font-size: 0.875em; margin: 1.67em 0; }
+
+        /* Bold, italic, underline */
+        .ckeditor-output b,
+        .ckeditor-output strong {
+            font-weight: bold;
+        }
+
+        .ckeditor-output i,
+        .ckeditor-output em {
+            font-style: italic;
+        }
+
+        .ckeditor-output u {
+            text-decoration: underline;
+        }
+
+        /* Blockquote */
+        .ckeditor-output blockquote {
+            border-left: 3px solid #ccc;
+            padding-left: 1em;
+            margin: 1em 0;
+            color: #555;
+            background-color: #f9f9f9;
+            font-style: italic;
+        }
+
+        /* Lists */
+        .ckeditor-output ul {
+            list-style-type: disc;
+            padding-left: 1.2em;
+            
+        }
+
+        .ckeditor-output ol {
+            list-style-type: decimal;
+            padding-left: 1.2em;
+            
+        }
+
+        .ckeditor-output li {
+            text-align: left;
+            padding-left: 5px;
+        }
+
+        /* Code blocks */
+        .ckeditor-output pre,
+        .ckeditor-output code {
+            font-family: monospace;
+            background: #f4f4f4;
+            padding: 0.3em 0.6em;
+            border-radius: 4px;
+            display: block;
+            overflow-x: auto;
+        }
+
+        /* Images */
+        .ckeditor-output img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 1em 0;
+        }
+
+        /* Tables */
+        .ckeditor-output table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 1em 0;
+        }
+
+        .ckeditor-output th,
+        .ckeditor-output td {
+            border: 1px solid #ccc;
+            padding: 0.5em;
+            text-align: left;
+        }
+
+        /* Horizontal Rule */
+        .ckeditor-output hr {
+            border: 0;
+            border-top: 1px solid #ccc;
+            margin: 1.5em 0;
+        }
+
+        /* Links */
+        .ckeditor-output a {
+            color: #007bff;
+            text-decoration: underline;
+        }
+
+        /* Preserve line breaks and whitespace if necessary */
+        .ckeditor-output {
+            white-space: normal;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="p-2">
+        <h1 class="w-full p-1  bg-blue-200 font-bold text-center text-xl">
+            PPM SHEET
+        </h1>
+        <button type="button" class="bg-red-400 hover:bg-red-500 py-1 px-4 text-white rounded mt-2" onclick="printFullBody()">
+            PRINT
+        </button>
+    </div>
+
+    <form method="post" autocomplete="off" enctype="multipart/form-data">
+        {% csrf_token %}
+        <!-- input fields start -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border border-black mx-2">
+            <!-- Row 1 -->
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">PPM Code :</span>
+                <input type="text" id="ppm_code" name="ppm_code" placeholder="PPM Code here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.PPM_CODE }}" readonly>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">Order Type :</span>
+                <input type="text" id="order_type" name="order_type" placeholder="Order Type here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.STYLE_STATUS }}" readonly>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">File Handover Date :</span>
+                <input type="date" id="file_handover_date" name="file_handover_date" class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.FILE_HANDOVER_DATE|date:'Y-m-d' }}" readonly>
+            </div>
+
+            <!-- Row 2 -->
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">Buyer Name :</span>
+                <input type="text" id="buyer_name" name="buyer_name" placeholder="Buyer Name here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.Buyer_Name }}" readonly>
+                <input type="text" id="buyer_code" name="buyer_code" class="hidden" value="{{ input_data.0.BUYER_CODE }}" readonly>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">Product Category :</span>
+                <input type="text" id="category" name="category" placeholder="Product Category here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.Category_Code }}" readonly>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">Merchant :</span>
+                <input type="text" id="merchant_name" name="merchant_name" placeholder="Merchant Name here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.MERCHANT_NAME }}" readonly>
+                <input type="text" id="merchant_code" name="merchant_code" class="hidden" value="{{ input_data.0.MERCHANT_CODE }}" readonly>
+            </div>
+
+            <!-- Row 3 -->
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">PPM Plan Date :</span>
+                <input type="date" id="ppm_plan_date" name="ppm_plan_date" class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.PPM_DATE|date:'Y-m-d' }}" readonly>
+            </div> 
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">Style :</span>
+                <input type="text" id="style_no" name="style_no" placeholder="Style No here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.STYLE_NO }}" readonly>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">Process Type :</span>
+                <input type="text" id="process_type" name="process_type" placeholder="Process Type here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.Process_Type }}" readonly>
+            </div>
+
+            <!-- Row 4 -->
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">PPM Actual Date :</span>
+                <input type="date" id="ppm_actual_date" name="ppm_actual_date" class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.ACTUAL_DATE|date:'Y-m-d' }}" readonly>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">Order Grp :</span>
+                <input type="text" id="order_grp" name="order_grp" placeholder="Order Grp here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.Order_Group_Name }}" readonly>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">Order Qty :</span>
+                <input type="number" id="order_qty" name="order_qty" placeholder="Order Qty here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.ORDER_QTY }}" readonly>
+            </div>
+
+            <!-- Row 5 -->
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">Unit :</span>
+                <input type="text" id="unit_name" name="unit_name" placeholder="Unit here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.Unit_Name }}" readonly>
+                <input type="text" id="unit_code" name="unit_code" class="hidden" value="{{ input_data.0.UNIT_CODE }}" readonly>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">X-Factory :</span>
+                <input type="text" id="ex_factory" name="ex_factory" placeholder="Order Qty here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.EX_FACTORY_DATE|date:'Y-m-d' }}" readonly>
+            </div>
+
+            <div class="flex border-b border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">Order No :</span>
+                <input type="text" id="order_no" name="order_no" placeholder="Order No here..." class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.ORDER_NO }}" readonly>
+            </div>
+
+            <!-- Row 6 -->
+            <div class="flex border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">PP Approved :</span>
+                <input type="number" id="pp_approved" name="pp_approved" placeholder="Order Qty here..." class="border border-black py-0.5 px-1 text-sm w-full" readonly>
+            </div>
+
+            <div class="flex border-black py-0.5">
+                <span class="font-bold w-1/3 bg-blue-200 text-sm px-1">PPM Scheduled :</span>
+                <input type="text" id="ppm_schedule" name="ppm_schedule" placeholder="PPM Schedule Date/Time" class="border border-black py-0.5 px-1 text-sm w-full" value="{{ input_data.0.Schedule_Date }}"  readonly>
+            </div>
+        </div>
+        <!-- input fields ends -->
+
+        <div class="p-2">
+            <button type="submit" class="px-3 py-1 bg-blue-400 text-white rounded">Submit</button>
+        </div>
+
+        <div class="max-w-full bg-white rounded-md mx-2 px-4 py-2 border-2 flex justify-between" id="multiple_tabs">
+
+            <!-- Tab Options -->
+            <div class="flex border-b pb-1">
+
+                <label class="flex items-center gap-2 px-4 py-0.5 border-b-2 border-blue-500 text-blue-600 font-bold hover:text-blue-600 text-xs cursor-pointer" id="first_label">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 7h4v4H7V7zm0 6h4v4H7v-4zm6-6h4v4h-4V7zm0 6h4v4h-4v-4z"/>
+                    </svg>
+                    Report
+                </label>
+
+
+                <label class="flex items-center gap-2 px-4 py-0.5 text-gray-500 hover:text-blue-600 font-bold text-xs cursor-pointer" id="second_label">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 17v-4h4v4H7zm0-6V7h4v4H7zm6 6v-8h4v8h-4z"/>
+                    </svg>
+                    Merchant
+                </label>
+
+                <label class="flex items-center gap-2 px-4 py-0.5 text-gray-500 hover:text-blue-600 font-bold text-xs cursor-pointer" id="third_label">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 17v-4h4v4H7zm0-6V7h4v4H7zm6 6v-8h4v8h-4z"/>
+                    </svg>
+                    QA-Manager
+                </label>
+
+                <label class="flex items-center gap-2 px-4 py-0.5 text-gray-500 hover:text-blue-600 font-bold text-xs cursor-pointer" id="fourth_label">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 3h18v18H3V3zm16 16V5H5v14h14zM7 17v-4h4v4H7zm0-6V7h4v4H7zm6 6v-8h4v8h-4z"/>
+                    </svg>
+                    QA-Tech
+                </label>
+            </div>
+        </div>
+
+        <div id="Report" class="px-3">
+            <div class="py-1">
+                <input type="text" name="process_count" id="process_count" class="hidden" value="{{ report_manager|length }}">
+                <input type="text" name="ans_mt_id" id="ans_mt_id" class="hidden" {% if saved_id.0.ANS_MT_ID %} value="{{ saved_id.0.ANS_MT_ID }}" {% endif %}>
+                {% for process, items in report_manager.items %}
+                    <input type="text" name="ques_count_{{forloop.counter}}" id="ques_count_{{forloop.counter}}" class="hidden" value="{{ items|length }}">
+
+                    <div class="w-full p-2 bg-red-100 font-bold outline outline-1 rounded">
+                        {{ forloop.counter }}. {{ process }}
+                    </div>
+
+                    <div class="w-full py-1">
+                        <table class="w-full" style="table-layout: fixed;">
+                            <thead class="border bg-gray-200">
+                                <th class="border border-black px-2 w-24">S No</th>
+                                <th class="border border-black px-2 ">Questions</th>
+                                <th class="border border-black px-2 w-72">----</th>
+                                <th class="border border-black px-2 w-48">Sub Questions</th>
+                                <th class="border border-black px-2 w-72">----</th>
+                                <th class="border border-black px-2 w-56">Responsible</th>
+                            </thead>
+
+                            <!-- Important/Crucial-Part -->
+                            <tbody>
+                                {% for val in items %}
+                                    <tr class="{% if val.Field_Type == 'title' %} bg-blue-200 {% endif %}">
+                                        <td class="border border-black px-2 text-center">{{forloop.parentloop.counter}}.{{ forloop.counter }}</td>
+                                        <!-- <td class="border border-black px-2 text-center">{{ val.Seq_No }}</td> -->
+                                        <td class="border border-black px-2 font-semibold">
+                                            {{ val.Ques }}
+                                            <input type="text" name="ques_{{forloop.parentloop.counter}}_{{forloop.counter}}" 
+                                                    id="ques_{{forloop.parentloop.counter}}_{{forloop.counter}}" class="hidden" value="{{val.Ques_Id}}">
+
+                                        </td>
+                                        <td class="border border-black px-2 {% if request.GET.view == 'Report' %} text-center font-semibold text-blue-500 {% endif %}" {% if val.Field_Type == 'textarea' %} colspan="3" {% endif %}>
+                                            {% if not request.GET.view == 'Report' %}
+                                                {% if val.Field_Type == 'dropdown' %}
+                                                    <select name="ans_{{forloop.parentloop.counter}}_{{forloop.counter}}" id="ans_{{forloop.parentloop.counter}}_{{forloop.counter}}" class="border border-black px-2 py-0.5 w-full rounded">
+                                                        <option value="">Select an option</option>
+                                                        {% for option in val.options %}
+                                                            <option value="{{ option }}" {% if option ==  val.ANS %} selected {% endif %}>{{ option }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                {% elif val.Field_Type == 'input_text' %}
+                                                    <input type="text" name="ans_{{forloop.parentloop.counter}}_{{forloop.counter}}" 
+                                                            id="ans_{{forloop.parentloop.counter}}_{{forloop.counter}}" placeholder="Add Answer here..." 
+                                                            class="border border-black px-2 w-full rounded" {% if val.ANS %} value="{{ val.ANS }}" {% endif %}>
+
+                                                {% elif val.Field_Type == 'textarea' %}
+                                                    <textarea name="ans_{{forloop.parentloop.counter}}_{{forloop.counter}}" 
+                                                            id="ans_{{forloop.parentloop.counter}}_{{forloop.counter}}" 
+                                                            class="ckeditor">{{ val.ANS|default:'' }}</textarea>
+                                                {% endif %}
+                                            {% else %}
+                                                {% if val.ANS %}
+                                                    <span class="ckeditor-output">{{ val.ANS|safe|default:'' }}</span>
+                                                {% endif %}
+                                            {% endif %}
+                                        </td>
+                                        {% if val.Sub_Ques or val.Field_Type == 'input_text' or val.Field_Type == 'title' %}
+                                            <td class="border border-black px-2 font-semibold">{{ val.Sub_Ques }}</td>
+                                        {% endif %}
+
+                                        {% if val.Sub_Field_Type or val.Field_Type == 'input_text' or val.Field_Type == 'title' %}
+                                        <td class="border border-black px-2 pt-1 {% if request.GET.view == 'Report' %} text-center font-semibold text-blue-500 {% endif %}">
+                                            {% if not request.GET.view == 'Report' %}
+                                                {% if val.Sub_Field_Type %}
+                                                    <textarea placeholder="Comment Here..." 
+                                                        name="sub_ans_{{forloop.parentloop.counter}}_{{forloop.counter}}" 
+                                                        id="sub_ans_{{forloop.parentloop.counter}}_{{forloop.counter}}" rows="1" cols="40" 
+                                                        class="border-black border rounded px-2">{{ val.SUB_ANS|default:'' }}</textarea>
+                                                {% endif %}
+                                            {% else %}
+                                                {{ val.SUB_ANS|default:'' }}
+                                            {% endif %}
+                                        </td>
+                                        {% endif %}
+                                        <td class="border border-black px-2 {% if val.Field_Type != 'title' %} bg-yellow-100 {% endif %}">{{ val.Responsible }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </form>
+
+</body>
+
+<script>
+    // Report Showing labels 
+    const FirstTablelabel = document.getElementById('first_label')
+    const SecondTablelabel = document.getElementById('second_label')
+    const ThirdTablelabel = document.getElementById('third_label')
+    const FourthTablelabel = document.getElementById('fourth_label')
+
+    // ==================== [ FirstTablelabel ] =================
+    FirstTablelabel.addEventListener('click',function(){
+
+        FirstTablelabel.classList.remove('text-gray-600')
+        FirstTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+        
+        SecondTablelabel.classList.remove('text-blue-600', 'border-b-2', 'border-blue-500');
+        ThirdTablelabel.classList.remove('text-blue-600', 'border-b-2', 'border-blue-500');
+        FourthTablelabel.classList.remove('text-blue-600', 'border-b-2', 'border-blue-500');
+        
+        const lastView = sessionStorage.getItem('sheet_view');
+
+        if (lastView !== 'firstReport') {
+          const url = new URL(window.location);
+        //   url.searchParams.set('ppm_code','PPM/020625/1');
+          url.searchParams.set('view', 'Report');
+          window.location = url.toString();
+        }
+    })
+
+    SecondTablelabel.addEventListener('click',function(){
+
+        SecondTablelabel.classList.remove('text-gray-500')
+        SecondTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+        
+        FirstTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        ThirdTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        FourthTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        
+        const lastView = sessionStorage.getItem('sheet_view');
+
+        if (lastView !== 'secondReport') {
+          const url = new URL(window.location);
+        //   url.searchParams.set('ppm_code','PPM/020625/1');
+          url.searchParams.set('view', 'Merchant');
+          window.location = url.toString();
+        }
+
+    })
+
+    ThirdTablelabel.addEventListener('click',function(){
+
+        ThirdTablelabel.classList.remove('text-gray-500')
+        ThirdTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+
+        FirstTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        SecondTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        FourthTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+
+        const lastView = sessionStorage.getItem('sheet_view');
+
+        if (lastView !== 'thirdReport') {
+          const url = new URL(window.location);
+        //   url.searchParams.set('ppm_code','PPM/020625/1');
+          url.searchParams.set('view', 'QA-Manager');
+          window.location = url.toString();
+        }
+    })
+
+    FourthTablelabel.addEventListener('click',function(){
+
+        FourthTablelabel.classList.remove('text-gray-500')
+        FourthTablelabel.classList.add('border-b-2', 'border-blue-500', 'text-blue-600')
+
+        FirstTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        SecondTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+        ThirdTablelabel.classList.remove('text-blue-600','border-b-2', 'border-blue-500')
+
+        const lastView = sessionStorage.getItem('sheet_view');
+
+        if (lastView !== 'fourthReport') {
+          const url = new URL(window.location);
+        // url.searchParams.set('ppm_code','PPM/020625/1');
+          url.searchParams.set('view', 'QA-Tech');
+          window.location = url.toString();
+        }
+
+    })
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // Check last active view from sessionStorage
+        const lastView = sessionStorage.getItem('sheet_view');
+
+        if (lastView === 'secondReport') {
+            SecondTablelabel.click()
+        }else if (lastView === 'thirdReport') {
+            ThirdTablelabel.click()
+        }else if (lastView === 'fourthReport') {
+            FourthTablelabel.click()
+        }
+
+        // When switching to list view (you can tie this to your List button)
+        FirstTablelabel.addEventListener('click', function () {
+            sessionStorage.setItem('sheet_view', 'firstReport');
+        });
+
+        // Optional: If switching back to month view
+        SecondTablelabel.addEventListener('click', function () {
+            sessionStorage.setItem('sheet_view', 'secondReport');
+        });
+        // When switching to list view (you can tie this to your List button)
+        ThirdTablelabel.addEventListener('click', function () {
+            sessionStorage.setItem('sheet_view', 'thirdReport');
+        });
+
+        // Optional: If switching back to month view
+        FourthTablelabel.addEventListener('click', function () {
+            sessionStorage.setItem('sheet_view', 'fourthReport');
+        });
+    });
+
+    $('#ans_save_btn').on('click',function(){
+        var ppm_code = $("#ppm_code").val()
+        var buyer_name = $("#buyer_name").val()
+        var style_no =$("#style_no").val()
+
+        if (ppm_code && buyer_name && style_no){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+    function printFullBody() {
+            const originalContents = document.body.innerHTML;
+
+            // Clone the entire body to work on safely
+            const bodyClone = document.body.cloneNode(true);
+
+            // Remove all buttons from clone
+            bodyClone.querySelectorAll('button').forEach(btn => btn.remove());
+
+            // Remove element with id="multiple_tabs" from clone
+            const multipleTabs = bodyClone.querySelector('#multiple_tabs');
+            if (multipleTabs) multipleTabs.remove();
+
+            // Replace inputs with their values as plain text unless they have class 'hidden' or type hidden/password
+            bodyClone.querySelectorAll('input').forEach(input => {
+                if (
+                    input.classList.contains('hidden') || 
+                    input.type === 'hidden' || 
+                    input.type === 'password'
+                ) {
+                    // Remove hidden/password inputs completely
+                    input.remove();
+                } else {
+                    // Replace visible inputs with their current value as text node
+                    const textNode = document.createTextNode(input.value);
+                    input.parentNode.replaceChild(textNode, input);
+                }
+            });
+
+            // Replace body content with cloned content (cleaned)
+            document.body.innerHTML = bodyClone.innerHTML;
+
+            // Inject print styles for scaling and margins
+            const styleEl = document.createElement('style');
+            styleEl.textContent = `
+                @media print {
+                    @page {
+                        margin: 0.5cm;
+                        size: auto;
+                    }
+                    th {
+                        font-size: 13px;
+                    }
+                    td {
+                        font-size: 12px;
+                    }
+                    td:nth-child(2) {
+                        min-width: 200px; /* Adjust as needed */
+                    }
+                    body {
+                        margin: 0;
+                        height: 100vh;
+                        transform: scale(0.95);
+                        transform-origin: top left;
+                    }
+                }
+            `;
+            document.head.appendChild(styleEl);
+
+            setTimeout(() => {
+                window.print();
+
+                // Restore original page content after print
+                document.body.innerHTML = originalContents;
+
+                // Reload page to restore event handlers and scripts
+                location.reload();
+            }, 100);
+        }
+
+    document.querySelectorAll('.ckeditor').forEach(textarea => {
+        ClassicEditor
+            .create(textarea)
+            .catch(error => {
+                console.error(error);
+            });
+    });
+</script>
+</html>

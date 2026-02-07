@@ -1,0 +1,2311 @@
+{% extends './base/base_report.html' %}
+{% load static%}
+{% load custom_filters %}
+{% block Title %} Management | Order Summary Details {% endblock Title %}
+{% block pageName %} 
+    {% if request.GET.style_status %} 
+    <span class="{% if request.GET.style_status == 'Pre' %} text-green-600 {% elif request.GET.style_status == 'Post' %} text-red-600 {% endif %} px-1">
+        {{ request.GET.style_status }}   
+    </span>
+    Production 
+    {% else %} Order Summary 
+    {% endif %} Details 
+{% endblock pageName %}
+
+{% block report_label %} Summary {% endblock report_label %}
+{% block report_label1 %} Style Detail {% endblock report_label1 %}
+{% block report_label2 %} Production {% endblock report_label2 %}
+
+{% block primary_export %} EXCEL {% endblock primary_export %}
+{% block secondary_export %} PRINT {% endblock secondary_export %}
+
+{% block titleRight %}
+
+<style>
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #93c5fd;
+      display: flex;
+      padding: 0rem 0.75rem 0.25rem 0.25rem; /* top right bottom left */
+      /* align-items: center; Align the items vertically in the middle */
+      height: auto; /* Keep height consistent */
+      overflow-y: auto; /* Prevent vertical overflow */
+    }
+
+    .dt-orderable-none {
+      padding: 0;
+    }
+
+    .select2-container--default {
+      /* width: 100%; */
+      max-width: 100%; /* Prevent select2 from expanding too wide */
+    }
+
+    .select2-container--default .select2-dropdown {
+      z-index: 20; /* Adjust as necessary to be higher than other components */
+    }
+
+    /* Make the Select2 selection look like a regular dropdown */
+    .select2-container--default .select2-selection--single {
+      border: 1px solid #b6b6b6; /* Default border */
+      border-radius: 0.375rem; /* Rounded corners */
+      height: 24px; /* Height similar to default select */
+      width: auto;
+      background-color: white; /* Background color */
+      padding: 0.25rem;
+      display: flex; /* Use flex for alignment */
+      align-items: center; /* Center items vertically */
+      font-family: cursive;
+    }
+
+    /* Make the placeholder and selected text look similar */
+    .select2-container--default
+      .select2-selection--single
+      .select2-selection__rendered {
+      color: #555; /* Text color */
+      line-height: 36px; /* Align text vertically */
+    }
+
+    .select2-results__option {
+        font-size: small; /* You can adjust the size as needed */
+    }
+
+    .select2-container {
+        width: 100% !important; /* Ensure it remains within the parent */
+        max-width: 200px !important; /* Set a reasonable max width */
+        min-width: 200px !important;
+    }
+
+    .select2-container--default .select2-selection--single {
+        width: 100% !important;
+        text-overflow: ellipsis;
+        white-space: nowrap; /* Prevent text from wrapping */
+        overflow: hidden;
+    }
+
+    td.placeholder {
+        background-color: #f5f5f5;
+        min-width: 80px;
+        border: 1px solid #ddd;
+    }
+
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+
+    <!-- Order Date From -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="from_date" class="font-semibold mr-2 whitespace-nowrap">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered w-full sm:w-auto" 
+        value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <!-- Order Date To -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="to_date" class="font-semibold mr-2 whitespace-nowrap">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered w-full sm:w-auto"
+        value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <!-- Season -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="style_status" class="font-semibold mr-2 whitespace-nowrap">Style Status :</label>
+        <select name="style_status" id="style_status" class="border rounded text-sm input-xs w-full sm:w-40 select-2">
+            <option value="">Select an option</option>
+            <option value="All" {% if request.GET.style_status == 'All' %} selected {% endif %}>All</option>
+            <option value="Pre" {% if request.GET.style_status == 'Pre' %} selected {% endif %}>Pre Production</option>
+            <option value="Post" {% if request.GET.style_status == 'Post' %} selected {% endif %}>Post Production</option>
+        </select>
+    </div>
+
+    <!-- Season -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="season_code" class="font-semibold mr-2 whitespace-nowrap">Season :</label>
+        <select name="season_code" id="season_code" class="border rounded text-sm input-xs w-full sm:w-40 select-2" onchange="BindBuyer()">
+            <option value="">Select an option</option>
+            {% for row in dropdown_season %}
+                <option value="{{ row.code_id }}" {% if request.GET.season_code == row.code_id|stringformat:"s" %} selected {% endif %}>{{ row.season_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Buyer -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="buyer_code" class="font-semibold mr-2 whitespace-nowrap">Buyer Name :</label>
+        <select name="buyer_code" id="buyer_code" class="border rounded text-sm input-xs w-full sm:w-40 select-2" onchange="BindBuyer()">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyer %}
+                <option value="{{ row.apps_buyer_code }}" {% if request.GET.buyer_code == row.apps_buyer_code %} selected {% endif %}>{{ row.buyer_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Order Group -->
+    <div class="p-1 sm:w-auto w-full flex items-center">
+        <label for="style_no" class="font-semibold mr-2 whitespace-nowrap">Style No :</label>
+        <select name="style_no" id="style_no" class="border rounded text-sm input-xs w-full sm:w-40 select-2">
+            <option value="">Select an option</option>
+            {% for row in orderGrp_data %}
+                <option value="{{ row.order_group_code }}" {% if request.GET.orderGrp == row.order_group_code %} selected {% endif %}>{{ row.order_group_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Show Button -->
+    <div class="p-1 sm:w-auto w-full flex justify-end items-center">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1 w-full sm:w-auto" id="go-btn">Show</label>
+    </div>
+</div>
+{% endblock titleRight %}
+
+
+{% block thead %}
+    <tr class="sticky top-0"> <!--top-5 -->
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">S No</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Image</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Merchant</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Style No</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Order No</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Order Date</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Delv Date</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Fabric Group</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Item Code</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Order Color</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Average</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Cut Excess</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">No of Pcs</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Req QTY (mtr)</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">PO QTY</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">RECEIVE QTY</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Prod Issue QTY</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Bal (to be issue)</th>
+        <th class="text-center px-1 bg-blue-200 font-bold py-0.5 border border-black">Bulk Allocation</th>
+    </tr>
+
+    <tr class="bg-blue-200">
+        {% for row in search_indices %}
+        <th class="border border-black px-1 py-0.5 bg-blue-200"> <!-- sticky top-14 -->
+            <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+        </th>
+        {% endfor %}
+    </tr>
+{% endblock thead %}
+
+
+{% block tbody %}
+    {% regroup report_data by ORDER_NO as image_groups %}
+    {% for group in image_groups %}
+        {% for row in group.list %}
+            <tr class="hover:bg-gray-300 {% if row.ITEM_CODE == 'Grand Total' %} bg-gray-300 sticky bottom-0 font-bold {% else %} {{ row.row_color }} {% endif %}">
+                <td class="text-center px-1 border border-black">
+                    {% if not row.ITEM_CODE == 'Grand Total' and group and forloop.first %} {{ forloop.parentloop.counter0|add:forloop.counter }} {% endif %}
+                </td>
+
+                {% if forloop.first %}
+                    <td class="px-1 border border-black align-middle" rowspan="{{ group.list|length }}">
+                        {% if row.Garment_Img %}
+                            <img src="/media/{{ row.Garment_Img }}" alt="Image" loading="lazy"
+                                class="h-14 w-auto mx-auto rounded border border-gray-400 cursor-pointer"
+                                    onclick="Imagefilteration('/media/{{ row.Garment_Img }}')">
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                {% endif %}
+
+                <td class="text-center px-1 border border-black">
+                    {{ row.MERCHANT }}
+                    <img src="/media/{{ row.Garment_Img }}" alt="Image" class="hidden">
+                </td>
+                <td class="text-center px-1 border border-black">{{ row.STYLE_NO }}</td>
+                <td class="order_no text-center px-1 border border-black text-cyan-600 font-semibold underline cursor-pointer" 
+                        onclick="getfabdtls('{{ row.ORDER_NO }}', '{{ row.STYLE_NO }}')">{{ row.ORDER_NO }}</td>
+                <td class="text-center px-1 border border-black">{{ row.ORDER_DATE|date:'d-M-y' }}</td>
+                <td class="text-center px-1 border border-black">{{ row.ACT_DELV_DATE|date:'d-M-y' }}</td>
+                <td class="text-left px-2 border border-black">{{ row.FAB_GROUP }}</td>
+                <td class="text-left px-2 border border-black">{{ row.ITEM_CODE }}</td>
+                <td class="text-left px-2 border border-black">{{ row.ORDER_COLOR }}</td>
+                <td class="text-center px-1 border border-black">{{ row.AVERAGE|floatformat:2 }}</td>
+                <td class="text-center px-1 border border-black">{{ row.CUT_EXCESS }}</td>
+                <td class="text-center px-1 border border-black">{{ row.NO_OF_PCS|indian_format|default:0 }}</td>
+                <td class="text-center px-1 border border-black">{{ row.REQ_QTY|format_number }}</td>
+                <td class="text-center px-1 border border-black">{{ row.PO_QTY|format_number }}</td>
+                <td class="text-center px-1 border border-black">
+                    {{ row.RECEIVE_QTY|format_number }} 
+                    <div class="text-green-600 font-bold">
+                        {{ row.Rcv_Perc|indian_format}} % 
+                    </div>
+                </td>
+                <td class="text-center px-1 border border-black">{{ row.PROD_ISSUE_QTY|format_number }}</td>
+                <td class="text-center px-1 border border-black">{{ row.Balance_Qty|format_number }}</td>
+                <td class="text-center px-1 border border-black">{{ row.Allocate_Qty|format_number }}</td>
+            </tr>
+        {% endfor %}
+    {% endfor %}
+
+    <tfoot>
+        <tr class="bg-blue-200 font-bold border border-black sticky bottom-0 p-2">
+            <td class="text-center px-1"></td>
+            <td class="text-center px-1">{{ grand_total.MERCHANT }}</td>
+            <td class="text-center px-1">{{ grand_total.Garment_Img }}</td>
+            <td class="text-center px-1">{{ grand_total.STYLE_NO }}</td>
+            <td class="text-center px-1">{{ grand_total.ORDER_NO }}</td>
+            <td class="text-center px-1">{{ grand_total.ORDER_DATE }}</td>
+            <td class="text-center px-1">{{ grand_total.ACT_DELV_DATE }}</td>
+            <td class="text-left px-2">{{ grand_total.FAB_GROUP }}</td>
+            <td class="text-left px-2">{{ grand_total.ITEM_CODE }}</td>
+            <td class="text-left px-2">{{ grand_total.ORDER_COLOR }}</td>
+            <td class="text-center px-1">{{ grand_total.AVERAGE }}</td>
+            <td class="text-center px-1">{{ grand_total.CUT_EXCESS }}</td>
+            <td class="text-center px-1 border border-black" id="NO_OF_PCS">{{ grand_total.NO_OF_PCS|indian_format|default:0 }}</td>
+            <td class="text-center px-1 border border-black" id="REQ_QTY">{{ grand_total.REQ_QTY|format_number }}</td>
+            <td class="text-center px-1 border border-black" id="PO_QTY">{{ grand_total.PO_QTY|format_number }}</td>
+            <td class="text-center px-1 border border-black whitespace-nowrap" id="RECEIVE_QTY">{{ grand_total.RECEIVE_QTY|format_number }} 
+                <!-- <span class="text-green-600 font-bold ">
+                    | ( {{ grand_total.Total_Rcv_Perc|indian_format }} % )
+                </span> -->
+            </td>
+            <td class="text-center px-1 border border-black" id="PROD_ISSUE_QTY">{{ grand_total.PROD_ISSUE_QTY|format_number }}</td>
+            <td class="text-center px-1" id="BAL_QTY">{{ grand_total.Balance_Qty|format_number }}</td>
+            <td class="text-center px-1 border border-black"></td>
+        </tr>
+    </tfoot>
+{% endblock tbody %}
+
+
+{% block tbody1 %}
+    {% for category, data in final_data.items %}
+    {% with outer_counter=forloop.counter %}
+
+        {% if not forloop.first %}
+            <tr class="h-10"></tr>
+        {% endif %}
+
+        {% if category != 'Picture'  %}
+            <tr class="sticky top-40">
+                <td colspan="13" class="text-left px-4 text-md bg-red-200 font-bold py-1 border border-black">
+                    {% if category == 'PRODUCTION' %}
+                        <span class="text-blue-600 cursor-pointer underline"
+                            onclick="openInNewWindow('/master/print_production/?buyer={{ request.GET.buyer_code }}&style={{ request.GET.StyleNo }}&Order={{ request.GET.SelectedOrder }}'); return false;">
+                            {{ outer_counter|add:"-1" }}. {{ category }}
+                        </span>
+                    {% else %}
+                        {{ outer_counter|add:"-1" }}. {{ category }}    
+                    {% endif %}
+                </td>
+            </tr>
+        {% endif %}
+
+        {% if category == "Picture" %}
+            {% if data.items %}
+                <tr class="bg-white border-t border-b border-gray-200 hover:bg-gray-50 text-center sticky top-0 h-40 ">
+
+                    <!-- Image Column -->
+                    <td class="align-middle bg-white">
+                        {% if data.Image %}
+                            <a onclick="openModal('{{ data.Image }}')">
+                                <img src="/media/{{ data.Image }}" alt="Image" loading="lazy"
+                                    class="h-40 w-40 object-cover rounded-xl shadow-lg border border-gray-300 mx-auto" />
+                            </a>
+                        {% else %}
+                            <span class="text-gray-400 italic text-sm">No image available</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Style No -->
+                    <td class="align-middle bg-white">
+                        <div class="bg-gray-100 text-xs font-semibold text-gray-700 px-2 py-1 border-t border-x border-black rounded-t">
+                            STYLE NO
+                        </div>
+                        <div class="text-sm font-medium text-gray-700 px-2 py-2 border-x border-b border-black rounded-b min-w-[8rem]">
+                            {{ request.GET.StyleNo|default:"—" }} ( {{ carriage_by }} ) 
+                        </div>
+                    </td>
+
+                    <!-- ORDER NO -->
+                    <td class="align-middle bg-white">
+                        <div class="bg-gray-100 text-xs font-semibold text-gray-700 px-2 py-1 border-t border-x border-black rounded-t">
+                            ORDER NO
+                        </div>
+                        <div class="text-sm font-medium text-gray-800 px-2 py-2 border-x border-b border-black rounded-b min-w-[8rem]">
+                            {{ request.GET.SelectedOrder|default:"—" }}
+                        </div>
+                    </td>
+
+                    <!-- Color -->
+                    <td class="align-middle bg-white">
+                        <div class="bg-gray-100 text-xs font-semibold text-gray-700 px-2 py-1 border-t border-x border-black rounded-t">
+                            Color
+                        </div>
+                        <div class="text-sm font-medium text-gray-800 px-2 py-2 border-x border-b border-black rounded-b min-w-[8rem]">
+                            {{ Color_Combo_Str|default:'--' }}
+                        </div>
+                    </td>
+
+                    <!-- Planning Units -->
+                    <td class="align-middle bg-white">
+                        <div class="bg-gray-100 text-xs font-semibold text-gray-700 px-2 py-1 border-t border-x border-black rounded-t">
+                            PLANNING UNITS
+                        </div>
+                        <div class="text-sm text-gray-600 px-2 py-2 border-x border-b border-black rounded-b min-w-[8rem]">
+                            {{ planning_units|default:"—" }}
+                        </div>
+                    </td>
+
+                    <!-- Planning Units -->
+                    <td class="align-middle bg-white">
+                        <div class="bg-gray-100 text-xs font-semibold text-gray-700 px-2 py-1 border-t border-x border-black rounded-t">
+                            ORDER CONFIRM
+                        </div>
+                        <div class="text-sm text-gray-600 px-2 py-2 border-x border-b border-black rounded-b min-w-[8rem]">
+                            {{ order_confirm_date|date:'d-M-y' }}
+                        </div>
+                    </td>
+
+
+                    <!-- BOM MAKING -->
+                    <td class="align-middle bg-white">
+                        <div class="bg-gray-100 text-xs font-semibold text-gray-700 px-2 py-1 border-t border-x border-black rounded-t">
+                            BOM MAKING
+                        </div>
+                        <div class="text-sm text-gray-600 px-2 py-2 border-x border-b border-black rounded-b min-w-[8rem]">
+                            {{ apps_make_date|date:'d-M-y' }} 
+                            ( 
+                                <span class="{% if bom_days_diff > 3 %} text-red-600 {% else %} text-green-600 {% endif %} font-semibold">
+                                    {{bom_days_diff}}  D
+                                </span>
+                            )
+                        </div>
+                    </td>
+
+                    <!-- MIN SHIP DATE -->
+                    <td class="align-middle bg-white">
+                        <div class="bg-gray-100 text-xs font-semibold text-gray-700 px-2 py-1 border-t border-x border-black rounded-t">
+                            MIN SHIP DATE
+                        </div>
+                        <div class="text-sm font-medium text-gray-800 px-2 py-2 border-x border-b border-black rounded-b min-w-[8rem]">
+                            {{ min_ship_date|date:"d-M-y" }}
+                        </div>
+                    </td>
+                    
+                    <!-- Optional Spacer -->
+                    <td class="bg-white px-2">
+                        <label class="px-1 py-0.5 bg-blue-500 text-white cursor-pointer font-semibold rounded" onclick="save_comment()">Save</label>
+                        <label class="ml-1 px-1 py-0.5 bg-blue-500 text-white cursor-pointer font-semibold rounded" onclick="ShowRemarks()">Preview  <span class="bg-red-400 text-white rounded">@{{cmt_count.0.COMMENT_COUNT}}</span></label>
+                    </td>
+                    <td colspan="13" class="bg-white">
+                        <textarea name="remarks" id="remarks" placeholder="Add Comments (if any)" class="w-full px-3 py-2 text-sm border rounded-xl shadow-sm border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-y transition"></textarea>
+                    </td>
+                </tr>
+            {% endif %}
+        {% endif %}
+
+        {% if category == 'BUYER PO/HIT WISE DETAIL' %}
+            {% if data %}
+                    <tr class="text-center">
+                        {% for key in data.0.keys %}
+                            {% if not key == 'namaste' %}
+                                <td class="border border-orange-400 px-2 py-1 bg-orange-100 font-bold">{{ key }}</td>
+                            {% else %}
+                                <td></td>
+                            {% endif %}
+                        {% endfor %}
+                    </tr>
+                    {% for item in data %}
+                        <tr class="text-center {% if not item.BUYER_PO_NO == 'Grand Total' %}hover:bg-orange-50{% endif %}">
+                            {% for val in item.values %}
+                                {% if not val == '' %}
+                                    <td class="border border-orange-300 px-1 {% if item.BUYER_PO_NO == 'Grand Total' and forloop.counter < 6 or item.Color == 'Grand Total' and forloop.counter < 11 and forloop.counter > 6 %} bg-gray-300 font-semibold {% endif %}">
+                                        {% if val|date:"" != "" %}
+                                            {{ val|date:"d-M-y" }}
+                                        {% elif val|stringformat:"f"|default_if_none:"" != "" %}
+                                            {{ val|format_number }}
+                                        {% else %}
+                                            {{ val|default:"-" }}
+                                        {% endif %}
+                                    </td>
+                                {% else %}
+                                    <td></td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="13" class="text-center text-gray-500 italic">No Common Data available</td>
+                </tr>
+            {% endif %}
+        {% endif %}
+
+        {% if category == "DESIGNER" %}
+            {% if data.items %}
+                    <tr class="text-center bg-yellow-100 font-bold">
+                        {% for key, value in data.items %}
+                            <td class="border px-2 py-1 border-yellow-400">{{ key }}</td>
+                        {% endfor %}
+                    </tr>
+                    <tr class="text-center hover:bg-yellow-50">
+                        {% for key, value in data.items %}
+                            <td class="border border-yellow-400 px-1">
+                                {% if value|date:"" != "" %}
+                                    {{ value|date:"d-M-y" }}
+                                {% elif value|stringformat:"f"|default_if_none:"" != "" %}
+                                    {{ value|format_number }}
+                                {% else %}
+                                    {{ value|default:"-" }}
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+            {% endif %}
+        {% endif %}
+
+        {% if category == "BOM & TRIMS" %}
+            {% for group_name, group_data in data.items %}
+                
+                {% if group_name == "TRIMS & ACCESSORIES" %}
+                    <!-- Accordion for TRIMS & ACCESSORIES -->
+                    <tr>
+                        <td colspan="13" class="bg-teal-300 text-left font-bold text-gray-800 px-4 py-2 border border-teal-400">
+                            <label class="w-full flex justify-between items-center" onclick="toggletableAccordion(this)">
+                                <span>
+                                    {{ group_name }}
+                                    ( PO Created / Total Trims :
+                                    <span class="rounded-lg bg-green-600 font-bold text-white px-2">{{ po_created }}</span> / 
+                                    <span class="rounded-lg bg-red-600 font-bold text-white px-2">{{ total_trims }}</span> )
+                                </span>
+                                <span>
+                                    <span class="text-red-600 font-bold"> ** Red Cell means no PO is created ** </span>
+                                </span>
+                                <span>
+                                    Trims Pending Approvals : <span class="rounded-lg bg-red-600 font-bold text-white px-2">{{ po_pending }}</span> / 
+                                    <span class="rounded-lg bg-red-600 font-bold text-white px-2">{{ total_trims }}</span>
+                                </span>
+                                <svg class="w-4 h-4 transition-transform transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr class="accordion-content hidden">
+                        <td colspan="13" class="p-0">
+                            <div class="overflow-x-auto">
+                                {% if group_data %}
+                                    <table class="w-full border-collapse">
+                                        <thead>
+                                            <tr class="text-center bg-teal-100 font-bold">
+                                                {% for key in group_data.0.keys %}
+                                                    <th class="border px-2 py-1 border-teal-400">{{ key|upper }}</th>
+                                                {% endfor %}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for row in group_data %}
+                                            <!-- {% if key == 'ITEM_CODE' or key == 'VENDOR_NAME' or key == 'HANDOVER_BY' or key == 'RECEIVING_BY' %} 
+                                                                text-left px-2 
+                                                            {% else %} 
+                                                                text-center 
+                                                            {% endif %} -->
+                                                            
+                                                <tr class="hover:bg-teal-50">
+                                                    {% for key, value in row.items %}
+                                                        <td class="border border-teal-400 px-1 text-center 
+                                                            {% if not row.PO_NO %}
+                                                                {% if key == 'PO_NO' or key == 'PO_DATE' or key == 'ITEM_GROUP' or key == 'Remarks' or key == 'PO_Reason' %}
+                                                                    {% if not row.Remarks and not row.PO_Reason and not row.Approval_Status %}
+                                                                        bg-red-400 
+                                                                    {% else %}
+                                                                        bg-cyan-300 
+                                                                    {% endif %}
+                                                                {% endif %}
+                                                            {% else %}
+                                                                {% if key == 'BAL_QTY' and row.BAL_QTY > 0 %}
+                                                                    bg-red-300
+                                                                {% elif key == 'TRIMS_STATUS' and row.TRIMS_STATUS|slice:':3' == 'N -' %}
+                                                                        bg-red-200 font-bold
+                                                                {% elif key == 'TRIMS_STATUS' and row.TRIMS_STATUS|slice:':3' == 'Y -' %}
+                                                                        bg-green-200 font-bold
+                                                                {% endif %}
+                                                            {% endif %}
+                                                        ">
+                                                            {% if value|date:"" != "" %}
+                                                                {{ value|date:"d-M-y" }}
+                                                            {% elif value|stringformat:"f"|default_if_none:"" != "" %}
+                                                                {{ value|format_number }}
+                                                            {% elif value == True %}
+                                                                Yes
+                                                            {% elif value == False %}
+                                                                No
+                                                            {% else %}
+                                                                {{ value|default:"-" }}
+                                                            {% endif %}
+                                                        </td>
+                                                    {% endfor %}
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                {% else %}
+                                    <p class="text-red-500 italic px-2">No data found in {{ group_name }}</p>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+
+                {% else %}
+                    <!-- Regular display for other BOM & TRIMS groups -->
+                    <tr>
+                        <td class="text-md text-left font-bold bg-teal-200 text-gray-800 px-2 py-1 border border-teal-300" colspan="13">
+                            {{ group_name }}
+                        </td>
+                    </tr>
+                    <tr class="text-center bg-teal-100 font-bold">
+                        {% for key in group_data.0.keys %}
+                            <td class="border px-2 py-1 border-teal-400">{{ key|upper }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% for row in group_data %}
+                        <tr class="hover:bg-teal-50">
+                            {% for key, value in row.items %}
+                                <td class="border border-teal-400 px-1 
+                                        {% if not row.PO_NO and key == 'PO_NO' or not row.PO_NO and key == 'PO_DATE' or not row.PO_NO and key == 'ITEM_GROUP' %}bg-red-400 {% endif %}
+                                        {% if key == 'ITEM_CODE' or key == 'VENDOR_NAME' or key == 'HANDOVER_BY' or key == 'RECEIVING_BY' %} text-left px-2 
+                                        {% else %} text-center{% endif %}">
+
+                                    {% if value == True %}
+                                        Yes
+                                    {% elif value == False %}
+                                        No
+                                    {% elif value|date:"" != "" %}
+                                        {{ value|date:"d-M-y" }}
+                                    {% elif value|stringformat:"f"|default_if_none:"" != "" %}
+                                        {{ value|format_number }}
+                                    {% else %}
+                                        {{ value|default:"-" }}
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                {% endif %}
+
+            {% endfor %}
+        {% endif %}
+
+
+        {% if category == "MERCHANT" %}
+            {% for group in data %}
+                {% with group_counter=forloop.counter %}
+                    {% for po_type, items in group.items %}
+                        <tr class="bg-violet-100">
+                            <td colspan="13" class="text-center font-bold border border-violet-400">
+                                {{ outer_counter|add:"-1" }}.{{ group_counter }} 
+                                {% if po_type == 'PPM' %}
+                                    {% if items and items.0.PPM_CODE %}
+                                        <span class="cursor-pointer underline"
+                                            onclick="openInNewWindow('/production/ppm_answer/?ppm_code={{ items.0.PPM_CODE|urlencode }}&view=Report'); return false;">
+                                            {{ po_type }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-red-500">{{ po_type }}</span>
+                                    {% endif %}
+                                {% else %}
+                                    {% if items %}
+                                        {{ po_type }}
+                                    {% else %}
+                                        <span class="text-red-500">{{ po_type }}</span>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% if po_type != 'INQ DETAILS' and po_type != 'FACTORY PLANNING' and po_type != 'PPM' and po_type != 'APPROVALS' %}
+                            <tr>
+                                <td colspan="13">
+                                    <div class="w-full border border-gray-600 bg-gray-50 rounded-md overflow-hidden">
+                                        <div class="accordion-item border-b">
+                                            <label class="w-full flex justify-between items-center px-4 py-2 text-left text-sm font-medium text-gray-700
+                                                bg-white focus:outline-none" onclick="toggleAccordion(this)">
+                                                <span>Graphical Representation</span>
+                                                <svg class="w-4 h-4 transition-transform transform rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </label>
+                                            <div class="accordion-content max-h-0 overflow-hidden transition-all duration-300 px-4">
+                                                {% if items.0.labels %}
+                                                    <div class="w-full h-96">
+                                                        <canvas class="fit-chart"
+                                                            data-labels='{{ items.0.labels|safe }}'
+                                                            data-plan='{{ items.0.plan_dates|safe }}'
+                                                            data-actual='{{ items.0.actual_dates|safe }}'
+                                                            data-fit_app_status='{{ items.0.fit_app_status|safe }}'
+                                                            data-comments='{{ items.0.comments|safe }}'>
+                                                        </canvas>
+                                                    </div>
+                                                {% else %}
+                                                    <div class="text-gray-500 p-2">No chart data available.</div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+
+                        {% if po_type == 'APPROVALS' %}
+                            {% for item in items %}
+                                
+                                <!--  Graphical Section FIRST -->
+                                {% if item.graph %}
+                                    <tr>
+                                        <td colspan="13">
+                                            <div class="w-full border border-gray-600 bg-gray-50 rounded-md overflow-hidden">
+                                                <div class="accordion-item border-b">
+                                                    <label class="w-full flex justify-between items-center px-4 py-2 text-left text-sm font-medium text-gray-700 bg-white focus:outline-none" onclick="toggleAccordion(this)">
+                                                        <div class="w-full flex flex-wrap justify-center">
+                                                            Graphical Representation
+                                                            <span class="text-center">( {{ item.graph.title }} )</span>
+                                                        </div>
+
+                                                        <svg class="w-4 h-4 transition-transform transform rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                        </svg>
+                                                    </label>
+                                                    <div class="accordion-content max-h-0 overflow-hidden transition-all duration-300 px-4">
+                                                        {% if item.graph.labels %}
+                                                            <div class="w-full h-96">
+                                                                <canvas class="fit-chart"
+                                                                    data-title='{{ item.graph.title }}'
+                                                                    data-labels='{{ item.graph.labels_json|safe }}'
+                                                                    data-plan='{{ item.graph.plan_dates_json|safe }}'
+                                                                    data-actual='{{ item.graph.actual_dates_json|safe }}'
+                                                                    data-comments='{{ item.graph.comments_json|safe }}'>
+                                                                </canvas>
+                                                            </div>
+                                                        {% else %}
+                                                            <div class="text-gray-500 p-2">No chart data available.</div>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+
+                                <!-- Tabular Section SECOND -->
+                                <tr class="bg-violet-200 font-semibold text-center">
+                                    {% for key in item.table.keys %}
+                                        {% if key != 'CP_Id' %}
+                                            <td class="border border-violet-400">{{ key }}</td>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tr>
+
+                                <tr class="text-center hover:bg-violet-50">
+                                    {% for key, val in item.table.items %}
+                                        {% if key != 'CP_Id' %}
+                                            <td class="border border-violet-300 px-1 
+                                                {% if item.table.COLOR and not item.table.STATUS %}
+                                                    {% if key == 'STATUS' or key == 'APPROVAL_DATE' or key == 'FOB_STATUS' or key == 'FOB_APPROVAL_DATE' %}
+                                                        bg-red-400
+                                                    {% endif %}
+                                                {% elif item.table.Cost_Price and item.table.Closed_Price %}
+                                                    {% if item.table.Cost_Price < item.table.Closed_Price and key == 'Closed_Price' %}
+                                                        text-green-500 font-semibold
+                                                    {% elif item.table.Cost_Price > item.table.Closed_Price and key == 'Closed_Price' %}
+                                                        text-red-600 font-semibold
+                                                    {% endif %}
+                                                {% endif %}">
+                                                
+                                                {% if val|date:"" != "" %}
+                                                    {{ val|date:"d-M-y" }}
+                                                {% elif val|stringformat:"f"|default_if_none:"" != "" %}
+                                                    {{ val|format_number }}
+                                                {% else %}
+                                                    <span class="{% if val|slice:':3' == 'N -' %}text-red-500 font-semibold{% elif val|slice:':3' == 'Y -' %}text-green-500 font-semibold{% endif %}">
+                                                        {{ val|default:"-" }}
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tr>
+
+                                <!-- Spacing Between Blocks -->
+                                <tr><td colspan="13" class="h-4"></td></tr>
+
+                            {% endfor %}
+
+                            {% if items|length == 0 %}
+                                <tr><td colspan="13" class="text-center text-gray-400 py-4">No approvals found.</td></tr>
+                            {% endif %}
+                        {% endif %}
+
+
+
+
+                        {% if po_type == 'INQ DETAILS' or  po_type == 'FACTORY PLANNING' or po_type == 'PPM' %}
+
+                            <tr class="bg-violet-200 font-semibold text-center">
+                                {% for key in items.0.keys %}
+                                    {% if key != 'Cost_Price' or request.session.userid != 'EMP/39' %}
+                                        <td class="border border-violet-400">
+                                            {{ key }}
+                                            {% if key == 'Handover_Date' %}
+                                                <br>
+                                                    (Start Date)
+                                            {% elif key == 'Ex_Factory_Date' %}
+                                                <br>
+                                                    ( End Date )
+                                            {% endif %}
+                                        </td>
+                                    {% endif %}
+                                {% endfor %}
+                            </tr>
+
+                            {% for item in items %}
+                                <tr class="text-center hover:bg-violet-50">
+                                    {% for key, val in item.items %}
+                                        {% if key != 'Cost_Price' or request.session.userid != 'EMP/39' %}
+                                            <!-- <td class="border border-violet-300 px-1 {% if key == 'STATUS' or key == 'APPROVAL_DATE' or key == 'FOB_STATUS' or key == 'FOB_APPROVAL_DATE' and item.COLOR and not item.STATUS %}bg-red-300{% endif %}"> -->
+                                            <td class="border border-violet-300 px-1 
+                                                {% if item.COLOR and not item.STATUS %}
+                                                    {% if key == 'STATUS' or key == 'APPROVAL_DATE' or key == 'FOB_STATUS' or key == 'FOB_APPROVAL_DATE' %}
+                                                        bg-red-400
+                                                    {% endif %}
+                                                {% elif item.Cost_Price and item.Closed_Price %}
+                                                    {% if item.Cost_Price < item.Closed_Price and key == 'Closed_Price' %}
+                                                        text-green-500 font-semibold
+                                                    {% elif item.Cost_Price > item.Closed_Price and key == 'Closed_Price' %}
+                                                        text-red-600 font-semibold
+                                                    {% endif %}
+                                                {% endif %}">
+                                                {% if val|date:"" != "" %}
+                                                    {{ val|date:"d-M-y" }}
+                                                {% elif val|stringformat:"f"|default_if_none:"" != "" %}
+                                                    {{ val|format_number }}
+                                                {% else %}
+                                                    <span class="{% if val|slice:':3' == 'N -' %}text-red-500 font-semibold {% elif val|slice:':3' == 'Y -' %} text-green-500 font-semibold {% endif %}">
+                                                        {{ val|default:"-" }}
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                            
+                            {% if group_counter != 5 %}
+                                <tr><td colspan="13" class="h-4"></td></tr>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                {% endwith %}
+            {% endfor %}
+        {% endif %}
+
+        {% if category == "FABRIC" %}
+            {% for group in data %}
+                {% with group_counter=forloop.counter %}
+                    {% for po_type, items in group.items %}
+                        <tr class="bg-blue-100">
+                            <td colspan="13" class="text-center font-bold border border-blue-400">
+                                {% if items %}
+                                    <a href="#" onclick="openInNewWindow('/master/print_fabric/?buyer={{ request.GET.buyer_code }}&style={{ request.GET.StyleNo }}&Order={{ request.GET.SelectedOrder }}&is_process={{po_type}}'); return false;">
+                                        <span class="underline">
+                                            {% if po_type == 'P' %}
+                                                {{ outer_counter|add:"-1" }}.{{ group_counter }}  PROCESS
+                                            {% else %}
+                                                {{ outer_counter|add:"-1" }}.{{ group_counter }}  GREIGE
+                                            {% endif %}
+                                        </span>
+                                    </a>
+                                {% else %}
+                                    {% if po_type == 'P' %}
+                                        {{ outer_counter|add:"-1" }}.{{ group_counter }}  <span class="text-red-500 font-bold">PROCESS</span> 
+                                    {% else %}
+                                        {{ outer_counter|add:"-1" }}.{{ group_counter }}  <span class="text-red-500 font-bold">GREIGE</span> 
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        
+                        <tr class="bg-blue-200 font-semibold text-center">
+                            {% for key in items.0.keys %}
+                                <td class="border border-blue-400">{{ key }}</td>
+                            {% endfor %}
+                        </tr>
+
+                        {% for item in items %}
+                            <tr class="text-center hover:bg-blue-50">
+                                {% for val in item.values %}
+                                    <td class="border border-blue-300 px-1">
+                                        {% if val|date:"" != "" %}
+                                            {{ val|date:"d-M-y" }}
+                                        {% elif val|stringformat:"f"|default_if_none:"" != "" %}
+                                            {{ val|format_number }}
+                                        {% else %}
+                                            {{ val|default:"-" }}
+                                        {% endif %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                        {% if group_counter == 1 %}
+                            <tr><td colspan="13" class="h-4"></td></tr>
+                        {% endif %}
+                    {% endfor %}
+                {% endwith %}
+            {% endfor %}
+        {% endif %}
+
+
+        {% if category == "PRODUCTION" %}
+            {% for key, values in data.items %}
+                <tr class="bg-green-100 font-bold">
+                    <td class="border border-green-400 px-2" colspan="13">{{ key }}</td>
+                </tr>
+
+                <tr class="bg-green-100 font-semibold text-center">
+                    {% for key in values.0.keys %}
+                        <td class="border border-green-400">{{ key }}</td>
+                    {% endfor %}
+                </tr>
+
+                {% for process in values %}
+                    <tr class="text-center hover:bg-green-50">
+                        {% for val in process.values %}
+                            <td class="border border-green-300 px-1
+                                {% if val == 'approved' %} bg-green-200 font-semibold 
+                                {% elif val == 'pending' %} bg-yellow-200 font-semibold 
+                                {% elif val == 'rejected' %} bg-red-200 font-semibold 
+                                {% endif %}">
+                                {% if val|date:"" != "" %}
+                                    {{ val|date:'d-M-y' }}
+                                {% elif val|stringformat:"f"|default_if_none:"" != "" %}
+                                    {{ val|format_number }}
+                                {% else %}
+                                    {{ val|default:"-" }}
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            {% endfor %}
+        {% endif %}
+
+        {% if category == "AUDIT" %}
+            <tr class="bg-orange-100 font-semibold text-center">
+                {% for key in data.0.keys %}
+                    <td class="border border-orange-400 px-2 py-1">{{ key }}</td>
+                {% endfor %}
+            </tr>
+            {% for row in data %}
+                <tr class="text-center">
+                    <td class="border border-orange-300 px-2 py-1 text-blue-600 font-semibold"> 
+                        <a onclick="openModal('/Audit/EXT_Audit{{ row.FILE_NAME }}')">
+                            {% if row.FILE_NAME %}
+                                Attachment-1
+                            {% endif %}
+                        </a>
+                    </td>
+                    <td class="border border-orange-300 px-2 py-1 text-blue-600 font-semibold">
+                        <a onclick="openModal('/Audit/EXT_Audit{{ row.FILE_NAME2 }}')">
+                            {% if row.FILE_NAME %}
+                                Attachment-2
+                            {% endif %}
+                        </a>
+                    </td>
+
+                    <td class="border border-orange-300 px-2 py-1"> {{ row.Audit_No }} </td>
+                    <td class="border border-orange-300 px-2 py-1"> {{ row.AUDIT_DATE|date:'d-M-y' }} </td>
+                    <td class="border border-orange-300 px-2 py-1"> {{ row.QTY|indian_format }} </td>
+                    <td class="border border-orange-300 px-2 py-1"> {{ row.INSEPCTION_TYPE }} </td>
+                    <td class="border border-orange-300 px-2 py-1 {% if row.Audit_Result == 'PASS' %} bg-green-200 {% else %} bg-red-200 {% endif %}"> {{ row.Audit_Result }} </td>
+                    <td class="border border-orange-300 px-2 py-1"> {{ row.REMARKS }} </td>
+                    <td class="border border-orange-300 px-2 py-1"> {{ row.Party_Name|default:'-' }} </td>
+                    <td class="border border-orange-300 px-2 py-1"> {{ row.AUDIT_TYPE }} </td>
+                </tr>
+            {% endfor %}
+        {% endif %}
+
+
+    {% endwith %}
+    {% endfor %}
+{% endblock tbody1 %}
+
+
+{% block tbody2 %}
+    <tr class="sticky top-0 bg-white">
+        <td colspan="8">
+            <input type="text" id="orderSearchInput" placeholder="Search Order..." class="mb-4 p-2 border border-gray-400 rounded">
+
+            <!-- <label for="unit_code" class="font-semibold mr-2 whitespace-nowrap">Planning Unit :</label>
+            <input type="text" id="unitSearchInput" placeholder="Search Unit..." class="mt-2 p-2 border border-gray-400 rounded w-full sm:w-40"> -->
+
+            <select id="unitDropdown" class="mt-2 p-2 border border-gray-400 rounded w-full sm:w-40">
+                <option value="">All Units</option>
+                {% for row in dropdown_unit %}
+                    <option value="{{ row.unit_name|lower }}">{{ row.unit_name }}</option>
+                {% endfor %}
+            </select>
+
+        </td>
+    </tr>
+
+    {% for order, dtls in all_final_proc.items %}
+            {% for key, values in dtls.items %}
+
+                <tr class="bg-violet-100 font-semibold" data-dtl="{{ order|lower }}">
+                    <td class="text-black py-1 px-2 rounded bg-red-300 border border-black sticky top-14 font-bold" colspan="8">
+                        {% if key == 'Production' %}
+                            <div class="flex justify-between w-full cursor-pointer">
+                                <!-- Left: Order -->
+                                <div class="w-1/3 text-left text-blue-600">
+                                    <span class="order_no underline" onclick="getfabdtls('{{ values.ORDER_NO }}', '{{ values.STYLE_NO }}')">
+                                        {{ values.STYLE_NO }} | {{ values.ORDER_NO }} | PLAN UNIT : {{ values.Unit_Name }}
+                                    </span>
+                                </div>
+
+                                <!-- Center: Plan Delv Date -->
+                                <div class="w-1/3 text-center">
+                                    COLOR/QTY : {{ values.COLOR_COMBO }}
+                                </div>
+
+                                <!-- Right: Ship Date -->
+                                <div class="w-1/3 text-right">
+                                    <strong>PLAN DELV DATE:</strong> {{ values.DELIVERY_DATE|date:'d-M-y' }} | 
+                                    <strong>SHIP DATE:</strong> {{ values.SHIP_DATE|date:'d-M-y' }} 
+                                </div>
+                            </div>
+                        {% else %}
+                            {{ key }}
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% if key == 'Production' %}
+                    <tr data-dtl="{{ order|lower }}">
+                        <td class="bg-cyan-600 border border-gray-400 text-white font-semibold text-center">GARMENT IMG</td>
+                        <td class="bg-cyan-600 border border-gray-400 text-white font-semibold text-center">PROCESS</td>
+                        <td class="bg-cyan-600 border border-gray-400 text-white font-semibold text-center">START DATE</td>
+                        <td class="bg-cyan-600 border border-gray-400 text-white font-semibold text-center">END DATE</td>
+                        <td class="bg-cyan-600 border border-gray-400 text-white font-semibold text-center">ORDER QTY</td>
+                        <td class="bg-cyan-600 border border-gray-400 text-white font-semibold text-center">TILL DATE</td>
+                        <td class="bg-cyan-600 border border-gray-400 text-white font-semibold text-center">BALANCE QTY</td>
+                        <td class="bg-cyan-600 border border-gray-400 text-white font-semibold text-center">COMPLETE %</td>
+                    </tr>
+
+                    {% for row in values.PROCESSES %}                
+                        <tr class="group" data-dtl="{{ order|lower }}">
+                            {% if forloop.first %}
+                                <td class="px-1 font-semibold text-center border border-gray-400 group-hover:bg-sky-100 transition-colors w-40" rowspan="{{ values.PROCESSES|length }}">
+                                    {% if row.Garment_Img %}
+                                        <a onclick="openModal('{{ row.Garment_Img }}')">
+                                            <img src="/media/{{ row.Garment_Img }}" alt="Image" loading="lazy"
+                                                class="h-40 w-40 object-cover rounded-xl shadow-lg border border-gray-300 mx-auto" />
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                            <td class="px-1 font-semibold text-center border border-gray-400 group-hover:bg-sky-100 transition-colors">{{ row.PROCESS }}</td>
+                            <td class="px-1 font-semibold text-center border border-gray-400 group-hover:bg-sky-100 transition-colors">{{ row.START_DATE|date:'d-M-y' }}</td>
+                            <td class="px-1 font-semibold text-center border border-gray-400 group-hover:bg-sky-100 transition-colors">{{ row.END_DATE|date:'d-M-y' }}</td>
+                            <td class="px-1 font-semibold text-center border border-gray-400 bg-green-100 group-hover:bg-green-200 transition-colors">{{ row.ORDER_QTY|format_number }} </td>
+                            <td class="px-1 font-semibold text-center border border-gray-400 bg-yellow-100 group-hover:bg-yellow-200 transition-colors">{{ row.TILL_DATE|format_number }} </td>
+                            <td class="px-1 font-semibold text-center border border-gray-400 bg-green-100 group-hover:bg-green-200 transition-colors">{{ row.BALANCE_QTY|format_number }} </td>
+                            <td class="px-1 font-semibold text-center border border-gray-400 bg-green-100 group-hover:bg-green-200 transition-colors">{{ row.COMPLETION_PERCENT }} %</td>
+                        </tr>
+                    {% endfor %}
+
+                    <tr data-dtl="{{ order|lower }}">
+                        <td class="h-4"></td>
+                    </tr>
+
+                {% elif key == 'Size Set and R&D ( 2 Pcs )' %}
+
+                    <tr class="bg-violet-100 font-semibold text-center" data-dtl="{{ order|lower }}">
+                        <td class="border border-violet-400">Title</td>
+                        <td class="border border-violet-400">Plan_Date</td>
+                        <td class="border border-violet-400">Actual_Date</td>
+                        <td class="border border-violet-400">Approve_Status</td>
+                        <td class="border border-violet-400">Approval_Date</td>
+                    </tr>
+
+                    {% for row in values %}                    
+                        <tr class="text-center hover:bg-violet-50" data-dtl="{{ order|lower }}">
+                            <td class="border border-violet-300 px-1">
+                                {{ row.Title }}
+                            </td>
+                            <td class="border border-violet-300 px-1">
+                                {{ row.Plan_Date|date:'d-M-y' }}
+                            </td>
+                            <td class="border border-violet-300 px-1">
+                                {{ row.Actual_Date|date:'d-M-y' }}
+                            </td>
+                            <td class="border border-violet-300 px-1">
+                                {{ row.Approve_Status|default:'' }}
+                            </td>
+                            <td class="border border-violet-300 px-1">
+                                {{ row.Approval_Date|date:'d-M-y' }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    
+                    <tr data-dtl="{{ order|lower }}">
+                        <td class="h-4"></td>
+                    </tr>
+                    
+                {% endif %}
+            {% endfor %}
+    {% endfor %}
+    
+{% endblock tbody2 %}
+
+
+{% block extraJs %}
+<script>
+
+    const BindBuyer = () => {
+        const buyerCode = document.getElementById('buyer_code').value;
+        const seasonDropdown = document.getElementById('season_code');
+        const seasonText = seasonDropdown.options[seasonDropdown.selectedIndex].text;
+
+        if (buyerCode) {
+            $.ajax({
+                url: "",
+                type: "GET",
+                data: {
+                    'call': 'get_style',
+                    'buyer_code': buyerCode,
+                    'season_code': seasonText
+                },
+                success: function(response) {
+
+                    const dropdown = $('#style_no');
+                    dropdown.empty()
+                    dropdown.append('<option value="">Select an option</option>');
+
+                    const selectedStyleNo = new URLSearchParams(window.location.search).get('style_no');
+
+                    if (response && response.length > 0) {
+                        response.forEach(function(item) {
+                            dropdown.append(`<option value="${item.STYLE_NO}" ${item.STYLE_NO == selectedStyleNo ? 'selected' : ''} >${item.STYLE_NO}</option>`);
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error fetching styles:", error);
+                }
+            });
+        }
+    };
+
+
+    $(document).ready(function(){
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&season_code='+$('#season_code').val()+'&buyer_code='+$('#buyer_code').val()+'&style_no='+$('#style_no').val()+'&style_status='+$('#style_status').val()
+        })
+
+        $('#reportTable thead').removeClass('text-xs')
+
+        $('#RateTable thead').removeClass('text-xs')
+        BindBuyer()
+
+        enableColumnSearch('reportTable')
+    })
+
+
+    const getfabdtls = (OrderNo, StyleNo) => {
+        const url = new URL(window.location);
+        url.searchParams.set('SelectedOrder', OrderNo); // add or update order
+        url.searchParams.set('StyleNo', StyleNo);       // add or update style
+        window.location = url.toString(); // redirect with updated query
+    };
+
+    function openInNewWindow(url) {
+        window.open(url, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+    }
+
+
+
+    Chart.register(ChartDataLabels);
+
+    document.querySelectorAll('.fit-chart').forEach(canvas => {
+
+        const title        = canvas.dataset.title || 'TNA Activity Plan vs Actual';
+        const labels        = JSON.parse(canvas.dataset.labels || '[]');
+        const planData      = JSON.parse(canvas.dataset.plan || '[]');
+        const actualData    = JSON.parse(canvas.dataset.actual || '[]');
+        const comments      = JSON.parse(canvas.dataset.comments || '[]');
+        const fit_app_status      = JSON.parse(canvas.dataset.fit_app_status || '[]');
+
+        const toTimestamps = arr => arr.map(d => d ? new Date(d).getTime() : null);
+        const planTimestamps = toTimestamps(planData);
+        const actualTimestamps = toTimestamps(actualData);
+        const oneDay = 86400000;
+
+        const allTs = [...planTimestamps, ...actualTimestamps].filter(v => v !== null);
+        const minDate = Math.min(...allTs) - oneDay * 5;
+        const maxDate = Math.max(...allTs) + oneDay * 5;
+
+        const ctx = canvas.getContext('2d');
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [
+                    { label: 'Date', data: planTimestamps, backgroundColor: 'rgba(54,162,235,0.7)' },
+                    { label: 'Actual Date', data: actualTimestamps, backgroundColor: 'rgba(255,99,132,0.7)' }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                indexAxis: 'x',
+                scales: {
+                    y: {
+                        type: 'linear',
+                        min: minDate,
+                        max: maxDate,
+                        ticks: {
+                            color: '#000',
+                            font: { weight: 'bold', size: 13 },
+                            callback: v => fmtDDMonYY(v)
+                        },
+                        title: {
+                            display: true,
+                            text: 'Date',
+                            color: '#000',
+                            font: { size: 18, weight: 'bold' }
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: '#000',
+                            font: { weight: 'bold', size: 13 }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Activity - Sub‑Activity',
+                            color: '#000',
+                            font: { size: 16, weight: 'bold' }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { font: { weight: 'bold', size: 11 } }
+                    },
+                    title: {
+                        display: true,
+                        text: title,
+                        color: '#000',
+                        font: { size: 18 },
+                        padding: { bottom: 50 }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label(ctx) {
+                                const dateTxt = ctx.raw != null ? fmtDDMonYY(ctx.raw) : 'N/A';
+                                const base = `${ctx.dataset.label}: ${dateTxt}`;
+                                const cmt = comments[ctx.dataIndex];
+                                return cmt ? [base, `💬 ${cmt}`] : base;
+                            }
+                        }
+                    },
+                    datalabels: {
+                        display: ctx => {
+                            if (ctx.dataset.label !== 'Actual Date') return false;
+                            const i = ctx.dataIndex;
+                            return planTimestamps[i] != null && actualTimestamps[i] != null;
+                        },
+                        formatter: (v, ctx) => {
+                            // const diff = Math.round((v - planTimestamps[ctx.dataIndex]) / oneDay);
+                            const diff = Math.round((planTimestamps[ctx.dataIndex] - v) / oneDay);
+                            return diff >= 0 ? `+${diff}` : diff;
+                        },
+                        anchor: 'end',
+                        align: 'start',
+                        offset: -60,
+                        color: ctx => {
+                            const diff = Math.round((actualTimestamps[ctx.dataIndex] - planTimestamps[ctx.dataIndex]) / oneDay);
+                            return diff > 0 ? '#b91c1c' : diff < 0 ? '#15803d' : '#000';
+                        },
+                        font: { weight: 'bold', size: 14 }
+                    }
+                }
+            },
+            plugins: [
+                {
+                    id: 'customGapBoxAndLines',
+                    afterDatasetsDraw(chart) {
+                        const { ctx, scales: { y } } = chart;
+                        const meta = chart.getDatasetMeta(1); // Actual Dates dataset
+
+                        const labels = chart.config.data.labels;
+                        const planTimestamps = chart.config.data.datasets[0].data;
+                        const actualTimestamps = chart.config.data.datasets[1].data;
+
+                        // ✅ Only continue if there is at least one non-null plan AND one non-null actual date
+                        const hasBothDates = planTimestamps.some(p => p != null) && actualTimestamps.some(a => a != null);
+                        if (!hasBothDates) return;
+
+                        const barW = meta.data[0]?.width || 10;
+
+                        // Draw background box and diagonal lines between plan & actual bars
+                        ctx.save();
+                        labels.forEach((_, i) => {
+                            const plan = planTimestamps[i], act = actualTimestamps[i];
+                            if (plan == null || act == null || plan === act) return;
+
+                            const x = meta.data[i].x,
+                                yPlan = y.getPixelForValue(plan),
+                                yAct = y.getPixelForValue(act),
+                                top = Math.min(yPlan, yAct),
+                                h = Math.abs(yPlan - yAct),
+                                lft = x - barW / 2,
+                                rgt = x + barW / 2;
+
+                            ctx.fillStyle = act < plan ? 'rgba(0,150,0,.2)' : 'rgba(255,0,0,.2)';
+                            ctx.fillRect(lft, top, barW, h);
+
+                            ctx.save(); ctx.beginPath(); ctx.rect(lft, top, barW, h); ctx.clip();
+                            ctx.strokeStyle = 'black'; ctx.lineWidth = 1;
+                            for (let yy = top - barW; yy < top + h + barW; yy += 5) {
+                                ctx.beginPath(); ctx.moveTo(lft, yy); ctx.lineTo(rgt, yy + barW); ctx.stroke();
+                            }
+                            ctx.restore();
+                        });
+                        ctx.restore();
+
+                        // Draw vertical lines to separate main activities
+                        ctx.save(); ctx.strokeStyle = 'black'; ctx.lineWidth = 2;
+                        let prev = null;
+                        labels.forEach((lb, i) => {
+                            const act = lb.split(' – ')[0];
+                            if (i && act !== prev) {
+                                const x = meta.data[i - 1]?.x + barW / 2;
+                                ctx.beginPath(); ctx.moveTo(x, y.top); ctx.lineTo(x, y.bottom); ctx.stroke();
+                            }
+                            prev = act;
+                        });
+                        ctx.restore();
+
+                        // ✅ Draw activity title above the bars (only if both dates exist)
+                        ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                        ctx.fillStyle = 'black'; ctx.font = 'bold 14px sans-serif';
+
+                        // let start = 0, curr = labels[0]?.split(' – ')[0];
+                        // for (let i = 1; i <= labels.length; i++) {
+                        //     const next = labels[i]?.split(' – ')[0];
+                        //     if (next !== curr || i === labels.length) {
+                        //         const mid = (meta.data[start].x + meta.data[i - 1].x) / 2;
+
+                        //         // ✅ Check if any sub-activities in this group are approved
+                        //         const isApproved = fit_app_status.slice(start, i).some(v => v === true);
+                        //         const title = isApproved ? `${curr}  -  ( Approved )` : curr;
+
+                        //         ctx.fillText(title, mid, y.top - 25);
+                        //         start = i;
+                        //         curr = next;
+                        //     }
+                        // }
+
+                        let start = 0, curr = labels[0]?.split(' – ')[0];
+                        for (let i = 1; i <= labels.length; i++) {
+                            const next = labels[i]?.split(' – ')[0];
+                            if (next !== curr || i === labels.length) {
+                                const mid = (meta.data[start].x + meta.data[i - 1].x) / 2;
+
+                                const statuses = fit_app_status.slice(start, i);
+                                const dates = actualData.slice(start, i);
+
+                                const approvedDates = dates
+                                    .map((d, idx) => (statuses[idx] === true && d ? new Date(d) : null))
+                                    .filter(d => d !== null)
+                                    .map(d => d.toLocaleDateString('en-GB', {
+                                        day: '2-digit', month: 'short', year: '2-digit'
+                                    }));
+
+                                const uniqueDates = [...new Set(approvedDates)];
+
+                                let title = curr;
+                                if (uniqueDates.length === 1) {
+                                    title += ` - (Approved: ${uniqueDates[0]})`;
+                                } else if (uniqueDates.length > 1) {
+                                    title += ` - (Approved: ${uniqueDates.join(', ')})`;
+                                } else if (statuses.some(v => v === true)) {
+                                    title += ' - (Approved)';
+                                }
+
+                                ctx.fillText(title, mid, y.top - 25);
+                                start = i;
+                                curr = next;
+                            }
+                        }
+
+                        ctx.restore();
+
+
+                        // // ✅ Draw activity title above the bars (only if both dates exist)
+                        // ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                        // ctx.fillStyle = 'black'; ctx.font = 'bold 14px sans-serif';
+
+                        // let start = 0, curr = labels[0]?.split(' – ')[0];
+                        // for (let i = 1; i <= labels.length; i++) {
+                        //     const next = labels[i]?.split(' – ')[0];
+                        //     if (next !== curr || i === labels.length) {
+                        //         const mid = (meta.data[start].x + meta.data[i - 1].x) / 2;
+                        //         ctx.fillText(curr, mid, y.top - 25);
+                        //         start = i;
+                        //         curr = next;
+                        //     }
+                        // }
+                        // ctx.restore();
+                    }
+                },
+                {
+                    id: 'commentMarkers',
+                    afterDatasetsDraw(chart) {
+                        const { ctx, scales: { y } } = chart;
+                        const meta = chart.getDatasetMeta(1);
+                        if (!meta.data.length) return;
+
+                        ctx.save();
+                        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                        ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = '#d97706';
+
+                        comments.forEach((txt, i) => {
+                            if (!txt) return;
+                            const bar = meta.data[i];
+                            if (bar) ctx.fillText('❗', bar.x, y.top - 4);
+                        });
+                        ctx.restore();
+                    }
+                }
+            ]
+        });
+
+        function fmtDDMonYY(ts) {
+            const d = new Date(ts);
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mon = d.toLocaleString('en-GB', { month: 'short' });
+            const yy = String(d.getFullYear()).slice(-2);
+            return `${dd}-${mon}-${yy}`;
+        }
+    });
+    
+    // Block Search 
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = Array.from(table.querySelectorAll('tbody tr'));
+
+        const totalFields = {
+            'NO_OF_PCS': 12,
+            'REQ_QTY': 13,
+            'PO_QTY': 14,
+            'RECEIVE_QTY': 15,
+            'PROD_ISSUE_QTY': 16,
+            'BAL_QTY': 17
+        };
+
+        function formatIndianNumber(n) {
+            return n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
+
+        inputs.forEach(input => {
+            input.addEventListener('keyup', () => {
+            const filters = Array.from(inputs).map(inp => inp.value.trim().toLowerCase());
+
+            const rowsToShow = new Set();
+            for (let i = 0; i < tbodyRows.length; i++) {
+                const row = tbodyRows[i];
+                const cells = row.cells;
+
+                const matched = filters.every((filter, colIndex) => {
+                if (!filter) return true;
+
+                let cell = cells[colIndex];
+                let text = '';
+
+                if (cell) {
+                    text = cell.textContent.toLowerCase().replace(/,/g, '');
+                } else {
+                    // Look upward for rowspan cell in the same column
+                    for (let r = i - 1; r >= 0; r--) {
+                    const prevCell = tbodyRows[r].cells[colIndex];
+                    if (prevCell?.hasAttribute('rowspan')) {
+                        cell = prevCell;
+                        text = cell.textContent.toLowerCase().replace(/,/g, '');
+                        break;
+                    }
+                    }
+                }
+
+                return text.includes(filter);
+                });
+
+                if (matched) {
+                // Determine rowspan group start and spanCount
+                let hasRowspan = false;
+                let spanCount = 1;
+                let startIndex = i;
+
+                for (let c = 0; c < row.cells.length; c++) {
+                    const cell = row.cells[c];
+                    if (cell.hasAttribute('rowspan')) {
+                    hasRowspan = true;
+                    spanCount = parseInt(cell.getAttribute('rowspan'), 10);
+                    break;
+                    }
+                }
+
+                if (!hasRowspan) {
+                    for (let j = i - 1; j >= 0; j--) {
+                    const prevRow = tbodyRows[j];
+                    for (let c = 0; c < prevRow.cells.length; c++) {
+                        const cell = prevRow.cells[c];
+                        if (cell.hasAttribute('rowspan')) {
+                        hasRowspan = true;
+                        spanCount = parseInt(cell.getAttribute('rowspan'), 10);
+                        startIndex = j;
+                        break;
+                        }
+                    }
+                    if (hasRowspan) break;
+                    }
+                }
+
+                // Add all rows in group
+                for (let k = 0; k < spanCount; k++) {
+                    const targetRow = tbodyRows[startIndex + k];
+                    if (targetRow) rowsToShow.add(targetRow);
+                }
+                }
+            }
+
+            // Hide all rows first
+            tbodyRows.forEach(row => (row.style.display = 'none'));
+
+            // Show filtered rows
+            rowsToShow.forEach(row => (row.style.display = ''));
+
+            // ======= Updated totals calculation =======
+            // Initialize totals
+            const totals = Object.fromEntries(Object.keys(totalFields).map(k => [k, 0]));
+
+            // For handling rowspans in totals calculation
+            const activeRowspans = [];
+            const totalColumns = Object.values(totalFields);
+            const maxColIndex = Math.max(...totalColumns);
+
+            tbodyRows.forEach(row => {
+                if (row.style.display === 'none') return;
+
+                const cells = Array.from(row.cells);
+                const effectiveCells = [];
+                let cellCursor = 0;
+
+                for (let i = 0; i <= maxColIndex; i++) {
+                if (activeRowspans[i] && activeRowspans[i].count > 0) {
+                    effectiveCells[i] = activeRowspans[i].cell;
+                    activeRowspans[i].count--;
+                } else {
+                    const cell = cells[cellCursor];
+                    if (cell) {
+                    const rowspan = parseInt(cell.getAttribute('rowspan') || '1', 10);
+                    if (rowspan > 1) {
+                        activeRowspans[i] = { count: rowspan - 1, cell: cell };
+                    } else {
+                        activeRowspans[i] = null;
+                    }
+                    effectiveCells[i] = cell;
+                    cellCursor++;
+                    } else {
+                    effectiveCells[i] = null;
+                    }
+                }
+                }
+
+                // Sum totals from effective cells
+                for (const [id, index] of Object.entries(totalFields)) {
+                const cell = effectiveCells[index];
+                if (cell) {
+                    const val = parseFloat(cell.textContent.trim().replace(/,/g, '')) || 0;
+                    totals[id] += val;
+                }
+                }
+            });
+
+            // Update footer cells
+            for (const [id, val] of Object.entries(totals)) {
+                const cell = document.getElementById(id);
+                if (cell) cell.textContent = formatIndianNumber(val);
+            }
+            });
+        });
+    }
+    
+
+    // function enableColumnSearch(tableId) {
+    //     const table = document.getElementById(tableId);
+    //     const inputs = Array.from(table.querySelectorAll('thead tr:nth-child(2) input'));
+    //     const tbody = table.querySelector('tbody');
+
+    //     const originalRows = Array.from(tbody.rows).map(r => r.cloneNode(true));
+
+    //     // Update column indexes per your screenshot:
+    //     const totalFields = { NO_OF_PCS: 12, REQ_QTY: 13, PO_QTY: 14,
+    //                             RECEIVE_QTY: 15, PROD_ISSUE_QTY: 16, BAL_QTY: 17 };
+
+    //     function formatIndianNumber(n) {
+    //         return n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    //     }
+
+    //     function restoreOriginal() {
+    //         tbody.innerHTML = '';
+    //         originalRows.forEach(r => tbody.appendChild(r.cloneNode(true)));
+    //     }
+
+    //     function getRowGroups(rows) {
+    //         const groups = [];
+    //         let i = 0;
+    //         while (i < rows.length) {
+    //         const row = rows[i];
+    //         const imgCell = row.cells[1];
+    //         const rs = imgCell?.hasAttribute('rowspan') ? parseInt(imgCell.getAttribute('rowspan')) : 1;
+    //         const group = rows.slice(i, i + rs);
+    //         groups.push({ group, imgText: imgCell?.textContent.trim() || '', rowspan: rs });
+    //         i += rs;
+    //         }
+    //         return groups;
+    //     }
+
+    //     inputs.forEach(input => {
+    //         input.addEventListener('keyup', () => {
+    //         restoreOriginal();
+
+    //         const filters = inputs.map(inp => inp.value.trim().toLowerCase());
+    //         const allRows = Array.from(tbody.rows);
+    //         const totals = Object.fromEntries(Object.keys(totalFields).map(k => [k, 0]));
+
+    //         tbody.innerHTML = '';
+    //         const groups = getRowGroups(allRows);
+
+    //         groups.forEach(({ group, imgText, rowspan }) => {
+    //             group.forEach((row) => {
+    //             const cells = row.cells;
+    //             const matched = filters.every((flt, idx) => {
+    //                 if (!flt) return true;
+    //                 const txt = cells[idx]?.textContent.toLowerCase().replace(/,/g, '') || '';
+    //                 return txt.includes(flt);
+    //             });
+
+    //             if (!matched) return;
+
+    //             if (rowspan > 1) {
+    //                 // Clone the image cell for this row only
+    //                 const clone = row.cloneNode(true).cells[1].cloneNode(true);
+    //                 row.insertBefore(clone, row.cells[1] || null);
+    //             }
+
+    //             tbody.appendChild(row);
+
+    //             // Sum totals
+    //             Object.entries(totalFields).forEach(([id, idx]) => {
+    //                 const cell = row.cells[idx];
+    //                 if (cell) {
+    //                 totals[id] += parseFloat(cell.textContent.replace(/,/g, '')) || 0;
+    //                 }
+    //             });
+    //             });
+    //         });
+
+    //         // Update footer totals
+    //         Object.entries(totals).forEach(([id, val]) => {
+    //             const fc = document.getElementById(id);
+    //             if (fc) fc.textContent = formatIndianNumber(val);
+    //         });
+    //         });
+    //     });
+    // }
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+    // Accordion toggle for the Graph
+    function toggleAccordion(button) {
+        const content = button.nextElementSibling;
+        const icon = button.querySelector('svg');
+
+        if (content.style.maxHeight) {
+            content.style.maxHeight = null;
+            icon.classList.remove('rotate-180');
+        } else {
+            content.style.maxHeight = content.scrollHeight + "px";
+            icon.classList.add('rotate-180');
+        }
+    }
+
+    // Accordion toggle for the table 
+    function toggletableAccordion(button) {
+        const row = button.closest('tr').nextElementSibling;
+        if (row.classList.contains('hidden')) {
+            row.classList.remove('hidden');
+            button.querySelector('svg').classList.add('rotate-180');
+        } else {
+            row.classList.add('hidden');
+            button.querySelector('svg').classList.remove('rotate-180');
+        }
+    }
+
+    // let lastFilteredPath = null;
+
+    // const Imagefilteration = (path) => {
+    //     const rows = document.querySelectorAll('#reportTable tbody tr');
+    //     const shouldReset = lastFilteredPath === path;
+
+    //     // Reset condition – show all rows
+    //     if (shouldReset) {
+    //         rows.forEach(row => row.style.display = '');
+    //         lastFilteredPath = null;
+
+    //         enableColumnSearch('reportTable'); // Optional
+    //         updateVisibleRowsTotal('reportTable'); // Optional
+    //         return;
+    //     }
+
+    //     lastFilteredPath = path;
+
+    //     // Hide all rows initially
+    //     rows.forEach(row => row.style.display = 'none');
+
+    //     // Loop through all rows and show those with matching image
+    //     for (let i = 0; i < rows.length; i++) {
+    //         const img = rows[i].querySelector('img');
+    //         if (img && img.getAttribute('src') === path) {
+    //             rows[i].style.display = ''; // Show row with image
+
+    //             const tdWithImage = img.closest('td');
+    //             const rowspan = parseInt(tdWithImage?.getAttribute('rowspan')) || 1;
+
+    //             // Show next (rowspan - 1) rows for this group
+    //             for (let j = 1; j < rowspan; j++) {
+    //                 if (i + j < rows.length) {
+    //                     rows[i + j].style.display = '';
+    //                 }
+    //             }
+
+    //             // No break here — continue to find all matching images
+    //         }
+    //     }
+
+    //     updateVisibleRowsTotal('reportTable'); // Optional
+    // };
+
+
+    let lastFilteredPath = null;
+
+const Imagefilteration = (path) => {
+    const rows = document.querySelectorAll('#reportTable tbody tr');
+    const shouldReset = lastFilteredPath === path;
+
+    // Reset condition – show all rows
+    if (shouldReset) {
+        rows.forEach(row => row.style.display = '');
+        lastFilteredPath = null;
+        sessionStorage.removeItem('imageFilterPath');  // clear stored filter
+
+        enableColumnSearch('reportTable'); // Optional
+        updateVisibleRowsTotal('reportTable'); // Optional
+        return;
+    }
+
+    lastFilteredPath = path;
+    sessionStorage.setItem('imageFilterPath', path);  // store filter path
+
+    // Hide all rows initially
+    rows.forEach(row => row.style.display = 'none');
+
+    // Loop through all rows and show those with matching image
+    for (let i = 0; i < rows.length; i++) {
+        const img = rows[i].querySelector('img');
+        if (img && img.getAttribute('src') === path) {
+            rows[i].style.display = ''; // Show row with image
+
+            const tdWithImage = img.closest('td');
+            const rowspan = parseInt(tdWithImage?.getAttribute('rowspan')) || 1;
+
+            // Show next (rowspan - 1) rows for this group
+            for (let j = 1; j < rowspan; j++) {
+                if (i + j < rows.length) {
+                    rows[i + j].style.display = '';
+                }
+            }
+        }
+    }
+
+    updateVisibleRowsTotal('reportTable'); // Optional
+};
+
+// On page load, reapply the filter if stored in sessionStorage
+window.addEventListener('DOMContentLoaded', () => {
+    const savedPath = sessionStorage.getItem('imageFilterPath');
+    if (savedPath) {
+        Imagefilteration(savedPath);
+    }
+});
+
+
+
+
+    function updateVisibleRowsTotal(tableId) {
+        const table = document.getElementById(tableId);
+        const tbodyRows = Array.from(table.querySelectorAll('tbody tr'));
+        
+        const totalFields = {
+            'NO_OF_PCS': 12,
+            'REQ_QTY': 13,
+            'PO_QTY': 14,
+            'RECEIVE_QTY': 15,
+            'PROD_ISSUE_QTY': 16,
+            'BAL_QTY': 17,
+        };
+
+        function formatIndianNumber(num) {
+            return num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
+
+        let totals = {
+            'NO_OF_PCS': 0,
+            'REQ_QTY': 0,
+            'PO_QTY': 0,
+            'RECEIVE_QTY': 0,
+            'PROD_ISSUE_QTY': 0,
+            'BAL_QTY': 0,
+        };
+
+        let activeRowspans = [];
+        const totalColumns = Object.values(totalFields);
+
+        tbodyRows.forEach(row => {
+            if (row.style.display === 'none') return;
+
+            const cells = Array.from(row.cells);
+            let effectiveCells = [];
+            let cellCursor = 0;
+
+            for (let i = 0; i < Math.max(...totalColumns) + 1; i++) {
+                if (activeRowspans[i] && activeRowspans[i].count > 0) {
+                    effectiveCells[i] = activeRowspans[i].cell;
+                    activeRowspans[i].count--;
+                } else {
+                    const cell = cells[cellCursor];
+                    if (cell) {
+                        const rowspan = parseInt(cell.getAttribute('rowspan') || '1');
+                        if (rowspan > 1) {
+                            activeRowspans[i] = { count: rowspan - 1, cell: cell };
+                        } else {
+                            activeRowspans[i] = null;
+                        }
+                        effectiveCells[i] = cell;
+                        cellCursor++;
+                    } else {
+                        effectiveCells[i] = null;
+                    }
+                }
+            }
+
+            // Accumulate totals
+            for (const [id, index] of Object.entries(totalFields)) {
+                const cell = effectiveCells[index];
+                if (cell) {
+                    const value = parseFloat(cell.textContent.replace(/,/g, '')) || 0;
+                    totals[id] += value;
+                }
+            }
+        });
+
+        // Update footer
+        for (const [id, total] of Object.entries(totals)) {
+            const footerCell = document.getElementById(id);
+            if (footerCell) {
+                footerCell.textContent = formatIndianNumber(total);
+            }
+        }
+    }
+
+
+    // --------- To Export the Excel of the Main Report ---------------------------------
+    document.getElementById('primary_export').addEventListener('click', function () {
+        const url = new URL(window.location.href);
+        url.searchParams.set('call', 'get_excel');
+        window.location.href = url.toString();  // Redirect to updated URL
+    });
+
+    function submitChoice(){
+        const selected = document.querySelector('input[name="target"]:checked')
+
+        if(!selected){
+            alert("Please select 'Yourself' or 'Management' first.");
+            return;
+        }
+
+        const value = selected.value;
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('call', 'get_excel');
+        url.searchParams.set('type', value);  // optionally pass the selected value
+
+        window.location.href = url.toString();  // Triggers file download
+        document.getElementById('customModal').classList.add('hidden');
+    }
+
+
+    // ---------- To Auto Select the Fabric / Production Tab -----------------------------
+    document.addEventListener('DOMContentLoaded', function () {
+        const summaryLabel = document.getElementById('bid-dtls');
+        const prodFabLabel = document.getElementById('bid-rate');
+
+        const lastView = sessionStorage.getItem('summary_view');
+
+        if (lastView == 'fab_prod') {
+            prodFabLabel.click();
+        } else {
+            summaryLabel.click();
+        }
+    });
+
+    document.getElementById('bid-dtls').addEventListener('click', function () {
+        sessionStorage.setItem('summary_view', 'summary');
+    });
+
+    document.getElementById('bid-rate').addEventListener('click', function () {
+        sessionStorage.setItem('summary_view', 'fab_prod');
+    });
+
+    document.getElementById('bid-ranking').addEventListener('click', function () {
+        sessionStorage.setItem('summary_view', 'production');
+    });
+
+    window.addEventListener('beforeunload', function () {
+        sessionStorage.removeItem('summary_view');
+    });
+
+    document.querySelectorAll('.order_no').forEach(function (elem) {
+        elem.addEventListener('click', function () {
+            sessionStorage.setItem('summary_view', 'fab_prod');
+        });
+    });
+
+    document.querySelectorAll('.order_no').forEach(function (elem) {
+        elem.addEventListener('click', function () {
+            sessionStorage.setItem('summary_view', 'fab_prod');
+        });
+    });
+
+
+    // document.querySelectorAll('.ckeditor').forEach(textarea => {
+    //     ClassicEditor
+    //         .create(textarea)
+    //         .catch(error => {
+    //             console.error(error);
+    //         });
+    // });
+
+
+// function printRateTable() {
+//   const table = document.getElementById('RateTable');
+//   if (!table) return alert("RateTable not found");
+
+//   // Open a new print window
+//   const printWindow = window.open('', '_blank', 'width=1200,height=900');
+
+//   // Attempt to clone all CSS stylesheets (inline + external, ignoring CORS issues)
+//   const styleSheets = Array.from(document.styleSheets).map((styleSheet) => {
+//     try {
+//       return [...styleSheet.cssRules].map(rule => rule.cssText).join('\n');
+//     } catch (e) {
+//       return ''; // Skip cross-origin rules
+//     }
+//   }).join('\n');
+
+//   // HTML for printing
+//   const printHTML = `
+//     <html>
+//     <head>
+//       <title>Print Rate Table</title>
+//       <style>
+//         ${styleSheets}
+
+//         @page {
+//           size: A4 landscape;
+//           margin: 10mm;
+//         }
+
+//         @media print {
+//           html, body {
+//             margin: 0;
+//             padding: 0;
+//             -webkit-print-color-adjust: exact;
+//             print-color-adjust: exact;
+//           }
+
+//           #RateTable {
+//             width: 100%;
+//           }
+
+//           thead {
+//             display: table-header-group;
+//           }
+
+//           tr {
+//             page-break-inside: avoid;
+//           }
+//         }
+//       </style>
+//     </head>
+//     <body>
+//       ${table.outerHTML}
+//       <script>
+//         window.onload = function () {
+//           setTimeout(() => {
+//             window.print();
+//             window.close();
+//           }, 300);
+//         };
+//       <\/script>
+//     </body>
+//     </html>
+//   `;
+
+//   printWindow.document.write(printHTML);
+//   printWindow.document.close();
+// }
+
+
+function printRateTable() {
+  const table = document.getElementById('RateTable');
+  if (!table) return alert("RateTable not found");
+
+  // Clone the table to avoid messing with original
+  const clonedTable = table.cloneNode(true);
+
+  // Replace all canvas elements inside clonedTable with images of their content
+  const canvases = clonedTable.querySelectorAll('canvas');
+  canvases.forEach((canvas, index) => {
+    // Find the original canvas on the page to get its content (assuming same order)
+    const originalCanvas = table.querySelectorAll('canvas')[index];
+    if (!originalCanvas) return;
+
+    const img = document.createElement('img');
+    img.src = originalCanvas.toDataURL('image/png');
+    img.style.width = originalCanvas.style.width || originalCanvas.width + 'px';
+    img.style.height = originalCanvas.style.height || originalCanvas.height + 'px';
+
+    canvas.parentNode.replaceChild(img, canvas);
+  });
+
+  // Collect CSS rules
+  const styleSheets = Array.from(document.styleSheets).map(styleSheet => {
+    try {
+      return [...styleSheet.cssRules].map(rule => rule.cssText).join('\n');
+    } catch (e) {
+      return ''; // Ignore cross-origin stylesheets
+    }
+  }).join('\n');
+
+  // Compose print window HTML
+  const printHTML = `
+    <html>
+    <head>
+      <title>Print Rate Table</title>
+      <style>
+        ${styleSheets}
+
+        @page {
+          size: A4 landscape;
+          margin: 10mm;
+        }
+
+        @media print {
+          html, body {
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          #RateTable {
+            width: 100%;
+          }
+          thead {
+            display: table-header-group;
+          }
+          tr {
+            page-break-inside: avoid;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      ${clonedTable.outerHTML}
+      <script>
+        window.onload = function () {
+          setTimeout(() => {
+            window.print();
+            window.close();
+          }, 300);
+        };
+      <\/script>
+    </body>
+    </html>
+  `;
+
+  const printWindow = window.open('', '_blank', 'width=1200,height=900');
+  printWindow.document.write(printHTML);
+  printWindow.document.close();
+}
+
+
+document.getElementById('secondary_export').addEventListener('click', printRateTable);
+
+    function save_comment() {
+        let remarks = $('#remarks').val()
+
+        $.ajax({
+            url: '',
+            type: 'GET',
+            data: {
+                'call': 'submit_comment',
+                'remarks': remarks,
+            },
+            success: function (response) {
+                alert(response.message)
+                console.log('Saved:', response);
+            },
+            error: function (xhr, status, error) {
+                console.error('Error:', error);
+            }
+        });
+    }
+
+
+    function ShowRemarks(){
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_remarks',
+            },success: function(response){
+
+                console.log('response : ', response)
+
+                let remark_table = document.getElementById('remarks_dtl_table');
+                remark_table.innerHTML = ''; // Clear existing data
+
+                 // Function to format date
+                function formatDate(dateString) {
+                    if (!dateString) return '-';
+                    let date = new Date(dateString);
+                    return date.getDate().toString().padStart(2, '0') + '-' +
+                        date.toLocaleString('en-US', { month: 'short' }) + '-' +
+                        date.getFullYear().toString().slice(-2);
+                }
+
+                if (response && response.length > 0) {
+                    response.forEach((remark, index) => {
+                        let row = document.createElement('tr');
+                        let formattedEntryDate = formatDate(remark.Entry_On);
+
+                        // Create table cells
+                        row.innerHTML = `
+                            <td class="border border-gray-300 px-3 py-0.5 text-center">${index + 1}</td>
+                            <td class="border border-gray-300 px-3 py-0.5 text-center">${formattedEntryDate || '-'}</td>
+                            <td class="border border-gray-300 px-3 py-0.5 text-center">${remark.EmpName}</td>
+                            <td class="border border-gray-300 px-3 py-0.5">${remark.Comment || '-'}</td>
+                        `;
+
+                        remark_table.appendChild(row);
+                    });
+                } else {
+                    // If no remarks are found
+                    let row = document.createElement('tr');
+                    row.innerHTML = `<td colspan="3" class="text-center py-1 font-semibold">No remarks available</td>`;
+                    remark_table.appendChild(row);
+                }
+
+                // Show the modal
+                document.getElementById('RemarksModal').classList.remove('hidden');
+
+            },error: function(xhr,data,error){
+                console.log('alert unable to fetch the remarks : ', error)
+            }
+        })
+    }
+
+    function closeRemarksModal() {
+        document.getElementById('RemarksModal').classList.add('hidden');
+    }
+
+    function closeModal() {
+        // Hide the modal
+        document.getElementById('imageModal').classList.add('hidden');
+        
+        // Optionally, clear the image source to free memory
+        const modalImage = document.getElementById('modal-image');
+        modalImage.src = ""; // Clear the image source
+    }
+
+    function openModal(imagePath) {
+        
+        const modalImage = document.getElementById('modal-image');
+        modalImage.src = "/media/" + imagePath; // Set the correct image path
+
+        // Show the modal
+        document.getElementById('imageModal').classList.remove('hidden');
+    }
+
+
+    // document.getElementById('orderSearchInput').addEventListener('input', function () {
+    //     const filter = this.value.toLowerCase().trim();
+    //     const allRows = document.querySelectorAll('[data-dtl]');
+
+    //     if (filter === "") {
+    //         // Show everything when input is empty
+    //         allRows.forEach(row => row.style.display = '');
+    //         return;
+    //     }
+
+    //     const matchingKeys = new Set();
+
+    //     // First pass: find matching order headers
+    //     allRows.forEach(row => {
+    //         const dtl = row.getAttribute('data-dtl');
+    //         if (dtl.includes(filter)) {
+    //             matchingKeys.add(dtl);
+    //         }
+    //     });
+
+    //     // Second pass: show/hide rows based on matchingKeys
+    //     allRows.forEach(row => {
+    //         const dtl = row.getAttribute('data-dtl');
+    //         row.style.display = matchingKeys.has(dtl) ? '' : 'none';
+    //     });
+    // });
+
+
+document.addEventListener('DOMContentLoaded', function () {
+    const orderInput = document.getElementById('orderSearchInput');
+    const unitDropdown = document.getElementById('unitDropdown');
+
+    function filterRows() {
+        const orderFilter = orderInput.value.toLowerCase().trim();
+        const unitFilter = unitDropdown.value.toLowerCase(); // dropdown value
+
+        const allRows = document.querySelectorAll('tr[data-dtl]');
+        const matchingKeys = new Set();
+
+        // First pass: Match only header rows that satisfy both filters
+        allRows.forEach(row => {
+            const dtl = row.getAttribute('data-dtl');
+            const isHeader = row.querySelector('.flex');
+
+            if (isHeader) {
+                const rowText = row.textContent.toLowerCase();
+
+                const orderMatch = !orderFilter || dtl.includes(orderFilter);
+                const unitMatch = !unitFilter || rowText.includes(unitFilter);
+
+                if (orderMatch && unitMatch) {
+                    matchingKeys.add(dtl);
+                }
+            }
+        });
+
+        // Second pass: Show/hide all rows based on matching keys
+        allRows.forEach(row => {
+            const dtl = row.getAttribute('data-dtl');
+            row.style.display = matchingKeys.has(dtl) ? '' : 'none';
+        });
+    }
+
+    // Bind both inputs
+    orderInput.addEventListener('input', filterRows);
+    unitDropdown.addEventListener('change', filterRows);
+});
+
+</script>
+{% endblock extraJs %}
+
+
+{% block extraHtml %}
+<div id="imageModal" class="fixed inset-0 hidden bg-black bg-opacity-60 flex items-center justify-center z-50 transition-opacity duration-300 ease-in-out">
+    <div class="bg-white rounded-lg overflow-hidden p-4 shadow-xl w-full max-w-xl mx-4 sm:max-w-2xl lg:max-w-3xl">
+        <div class="flex justify-between items-center mb-4">
+            <h5 class="text-xl font-semibold text-gray-800">Final Image</h5>
+            <label onclick="closeModal()" class="text-gray-500 hover:text-gray-700 focus:outline-none cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </label>
+        </div>
+        <div class="relative flex justify-center items-center h-96">
+            <!-- Modal Image -->
+            <img src="" id="modal-image" alt="Final Garment Image" class="max-w-full max-h-full object-contain">
+        </div>
+    </div>
+</div>
+
+<div id="RemarksModal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+    <!-- Modal Container -->
+    <div class="bg-white rounded-lg shadow-lg w-2/3 p-3">
+        <!-- Modal Header -->
+        <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-lg font-semibold">Remarks Details</h2>
+            <label onclick="closeRemarksModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                ✖
+            </label>
+        </div>
+
+        <!-- Modal Body with Scrollable Table -->
+        <div class="mt-3 max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+            <table class="w-full border-collapse border border-gray-300">
+                <!-- Sticky Header -->
+                <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10">
+                    <tr>
+                        <th class="border border-gray-300 px-3 py-0.5">S No</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Comment On</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Comment By</th>
+                        <th class="border border-gray-300 px-3 py-0.5">Remarks</th>
+                    </tr>
+                </thead>
+                <tbody id="remarks_dtl_table" class="text-gray-700 min-h-[50px]">
+                    <!-- Dynamic Comments will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="mt-2 flex justify-end">
+            <label onclick="closeRemarksModal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                Close
+            </label>
+        </div>
+    </div>
+</div>
+{% endblock extraHtml %}

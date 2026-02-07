@@ -1,0 +1,538 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Sampling | Pannel Design {% endblock Title %}
+{% block pageName %} Pannel Design {% endblock pageName %}
+
+{% block bodyContent %}
+
+<input type="text" id="count" name="count" class="hidden" value="0">
+<input type="text" id="panel_code" name="panel_code" class="hidden" value="{{request.GET.panel_code}}">
+<!-- <input type="text" id="panel_code" name="panel_code" class="hidden" value="PNL/020725/1"> -->
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="pannel_type" class="form-labels">Pannel Type <span class="text-red-600"> * </span> :</label>
+    <select name="pannel_type" id="pannel_type" class="form-input select-2" required>
+        <option value="">Select an option</option>
+        <option value="BUYERWISE">BUYERWISE DEVELOPMENT</option>
+        <option value="GENERAL">GENERAL DEVELOPMENT</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="buyer_code" class="form-labels">Buyer Name <span class="text-red-600"> * </span> :</label>
+    <select name="buyer_code" id="buyer_code" class="form-input select-2" required>
+        <option value="">Select an option</option>
+        {% for row in dropdown_buyer %}
+            <option value="{{ row.buyercode }}">{{ row.buyer_name }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="order_grp" class="form-labels">Order Grp <span class="text-red-600">*</span> :</label>
+    <select name="order_grp" id="order_grp" class="form-input select-2" required>
+        <option value="">Select an option</option>
+        {% for row in dropdown_orderGrp %}
+            <option value="{{ row.order_group_code }}">{{ row.order_group_name }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<!-- <div class="p-1 w-1/2 md:w-1/6">
+    <label for="panel_name" class="form-labels">Pannel Name <span class="text-red-600"> * </span> :</label>
+    <input type="text" id="panel_name" name="panel_name" placeholder="Panel Name here..." class="form-input" required>
+</div> -->
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="shell_fab" class="form-labels">Fabric <span class="text-red-600"> * </span> :</label>
+    <select name="shell_fab" id="shell_fab" class="form-input select-2" multiple required>
+        <option value="">Select an option</option>
+        {% for row in dropdown_shell %}
+            <option value="{{ row.quality_name }}">{{ row.quality_name }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<!-- <div class="p-1 w-1/2 md:w-1/6">
+    <label for="lining_fab" class="form-labels">Lining Fabric <span class="text-red-600"> * </span> :</label>
+    <select name="lining_fab" id="lining_fab" class="form-input select-2" multiple required>
+        <option value="">Select an option</option>
+        {% for row in dropdown_lining %}
+            <option value="{{ row.quality_name }}">{{ row.quality_name }}</option>
+        {% endfor %}
+    </select>
+</div> -->
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="qty" class="form-labels">Quantity <span class="text-red-600">*</span> :</label>
+    <input type="number" id="qty" name="qty" placeholder="Type here" class="form-input w-full" min="0" required />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="rcv_date" class="form-labels">RCV Date <span class="text-red-400">*</span> :</label>
+    <input type="date" id="rcv_date" name="rcv_date" class="form-input w-full" max="{{ current_date|date:'Y-m-d' }}" onchange="validateDates()" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="buyer_submission_date" class="form-labels">Buyer Submission Date <span class="text-red-400">*</span> :</label>
+    <input id="buyer_submission_date" type="date" name="buyer_submission_date" placeholder="Type here" class="form-input w-full"  min="{{ current_date|date:'Y-m-d' }}" required />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="ready_target_date" class="form-labels">Ready Target Date <span class="text-red-400">*</span> :</label>
+    <input id="ready_target_date" type="date" name="ready_target_date" placeholder="Type here" class="form-input w-full" min="{{ current_date|date:'Y-m-d' }}" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="ready_date" class="form-labels">Ready Date :</label>
+    <input id="ready_date" type="date" name="ready_date" placeholder="Type here" class="form-input w-full" max="{{ current_date|date:'Y-m-d' }}" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="comments" class="form-labels">Comments :</label>
+    <textarea id="comments" name="comments" placeholder="Type here" cols="22" rows="1" class="form-input w-full"></textarea>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="activity_type" class="form-labels">Activity Type <span class="text-red-600">*</span> :</label>
+    <select name="activity_type" id="activity_type" class="form-input select-2" multiple required>
+        <option value="">Select an option</option>
+        {% for row in fab_activity %}
+            <option value="{{ row.code_id }}">{{ row.activity_name }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="rcv_pic" class="form-labels">RCV Pic ( jpg, jpeg ) <span class="text-red-600"> * </span> : 
+        <a target="_blank" class="text-xs text-blue-700 hidden" id="uploaded_rcvpic">
+            Show Image
+        </a>
+    </label>
+    <input id="rcv_pic" type="file" name="rcv_pic" class="form-input w-full" accept=".jpg,.jpeg" />
+
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label class="form-labels">Final Pic ( jpg, jpeg ) :
+        <a target="_blank" class="text-xs text-blue-700 hidden cursor-pointer" id="uploaded_finalpic">
+            Show Image
+        </a>
+    </label>
+    <input id="final_pic" type="file" name="final_pic" class="form-input w-full" accept=".jpg,.jpeg" />
+
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="artwork_pic" class="form-labels">Art-Work Pic ( jpg, jpeg ) :
+        <a target="_blank" class="text-xs text-blue-700 hidden" id="uploaded_artwork">
+            Show Image
+        </a>
+    </label>
+    <input id="artwork_pic" type="file" name="artwork_pic" class="form-input w-full" accept=".jpg,.jpeg" />
+
+</div>
+
+<div class="flex items-end mb-1 justify-center ml-1">
+    <label class="bg-blue-400 text-white font-bold px-6 rounded-md shadow hover:bg-blue-500 focus:outline-none cursor-pointer" 
+        onclick="showRecord()"> Show </label>
+</div>
+{% endblock bodyContent %}
+
+{% block extraJs %}
+<script>
+// ============================== [ Form Save Validation ] =======================================
+    document.getElementById('rcv_pic').addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+            const allowedTypes = ['image/jpeg'];
+            if (!allowedTypes.includes(file.type)) {
+                alert("Only JPEG files are allowed!");
+                this.value = '';  // Clear the file input
+            }
+        }
+    });
+
+    document.getElementById('final_pic').addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+            const allowedTypes = ['image/jpeg'];
+            if (!allowedTypes.includes(file.type)) {
+                alert("Only JPEG files are allowed!");
+                this.value = '';  // Clear the file input
+            }
+        }
+    });
+
+// ---------------- To show the table for fresh Entry ------------------------------
+    const showRecord = () => { 
+
+        // let activity_type = $('#activity_type').val()
+        let activity_type = $('#activity_type option:selected')   // jQuery collection
+               .map(function () {                   // → jQuery map()
+                   return $(this).text();           // each <option>'s text
+               })
+               .get();
+
+        if (activity_type && activity_type.length > 0) {
+            let counter = $('#count').val(activity_type.length)
+
+            let tr_thead = ''
+            let tr_row = ''
+
+            tr_thead = `<tr class="text-black text-center text-sm">
+                            <th>S No</th>
+                            <th>Process</th>
+                            <th>Vendor / Activity</th>
+                            <th>Vendor Name</th>
+                            <th>Send Date</th>
+                            <th>Rcv Date</th>
+                        </tr>`
+
+            activity_type.forEach((proc, idx) => {
+                let vendor_activity = '';
+
+                if (proc === 'Labdip') {
+                    
+                    vendor_activity = `<select class="form-input select-2" id="sub_type_${idx}" name="sub_type_${idx}">
+                                                <option value="">Select an Option</option>
+                                                <option value="LOCAL DYER">LOCAL DYER</option>
+                                                <option value="MILL DYER">MILL DYER</option>
+                                            </select>`;
+
+                } else if (proc === 'Strikeoff') {
+                    
+                    vendor_activity = ` <select class="form-input select-2" id="sub_type_${idx}" name="sub_type_${idx}">
+                                                <option value="">Select an Option</option>
+                                                <option value="DIGITAL">DIGITAL</option>
+                                                <option value="DISCHARGE">DISCHARGE</option>
+                                                <option value="PIGMENT">PIGMENT</option>
+                                                <option value="PROCION">PROCION</option>
+                                            </select>`;
+
+                } else if (proc === 'Bitloom') {
+                    vendor_activity = `<select class="form-input select-2" id="sub_type_${idx}" name="sub_type_${idx}">
+                                                <option value="">Select an Option</option>
+                                            </select>`;
+
+                } else if (proc === 'Embroidery') {
+                    
+                    vendor_activity = ` <select class="form-input select-2" id="sub_type_${idx}" name="sub_type_${idx}">
+                                                <option value="">Select an Option</option>
+                                                <option value="HAND EMB">HAND EMB</option>
+                                                <option value="ADDA">ADDA</option>
+                                            </select>`;
+                }
+
+                tr_row += `
+                    <tr>
+                        <td class="text-center font-semibold">${idx + 1}</td>
+
+                        <td class="font-semibold text-sm !px-3">
+                            ${proc}
+                        </td>
+
+                        <td id="activities_clm_${idx}" class="w-96 !px-2">${vendor_activity}</td>
+
+                        <td class="w-96 !px-2">
+                            <select id="vendor_code_${idx}" name="vendor_code_${idx}" class="form-input select-2">
+                                <option value="">Select an Option</option>
+                                {% for row in dropdown_vendor %}
+                                    <option value="{{ row.VENDOR_CODE }}">{{ row.VENDOR_NAME }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+
+                        <td class="w-64 !px-2">
+                            <input type="date" id="send_date_${idx}" name="send_date_${idx}" class="px-2 w-full text-black bg-transparent rounded border border-gray-500" onchange="ValidateRcvDate()" max="{{ current_date|date:'Y-m-d' }}">
+                        </td>
+
+                        <td class="w-64 !px-2">
+                            <input type="date" id="rcv_date_${idx}" name="rcv_date_${idx}" class="px-2 w-full text-black bg-transparent rounded border border-gray-500" max="{{ current_date|date:'Y-m-d' }}">
+                        </td>
+                    </tr>`;
+            });
+
+            $('#example thead').html(tr_thead);
+            $('#example tbody').html(tr_row);
+
+            // Nuke old widgets (good hygiene if you refresh the table)
+            // $('#example .select-2').each(function () {
+            // if ($(this).hasClass('select2-hidden-accessible')) {
+            //     $(this).select2('destroy');
+            // }
+            // });
+
+            // Re‑init with a *fixed* size ⬇︎
+            $('#example .select-2').select2({
+                width: '100%',
+                dropdownAutoWidth: false,
+                placeholder: 'Select an Option',
+                allowClear: true
+            });
+            
+        } else {
+            alert('Please Set all the Occuring Process to Show the Table')
+        }
+    }
+
+// ---------------- To validate the dates ------------------------
+
+    const validateDates = () => {
+
+        let RcvDate = $('#rcv_date').val()
+
+        // const buyer_submission_input = $('#buyer_submission_date')
+        // const ready_target_input = $('#ready_target_date')
+        // const ready_input = $('#ready_date')
+
+        $('#buyer_submission_date').attr('min', RcvDate)
+        $('#ready_target_date').attr('min', RcvDate)
+        $('#ready_date').attr('min', RcvDate)
+    }
+
+    const ValidateRcvDate = () => {
+
+        let row = parseInt($('#count').val())
+
+        for (let i = 0; i < row ; i++) {
+            let send_date = $(`#send_date_${i}`).val()
+
+            if (send_date) {
+                $(`#rcv_date_${i}`).attr('min', send_date)
+            }else {
+                $(`#rcv_date_${i}`).removeAttr('min')
+            }
+        } 
+    }
+
+// -------------- To Fill the Saved Record ---------------
+    const updateRecord = () => {
+        let panel_code = $('#panel_code').val()
+
+        if (panel_code) {
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_data',
+                    'panel_code' : panel_code
+                }, success : (response) => {
+                    // console.log('response : ', response)
+                    if (response && response.length > 0) {
+                        let hdr_data = response[0]
+                        let dtls = response[0]['Details']
+
+                        let tr_thead = ''
+                        let tr_row = ''
+
+                        $('#pannel_type option').each(function(){
+                            if($(this).val() == hdr_data['Panel_Type']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#buyer_code option').each(function(){
+                            if($(this).val() == hdr_data['Buyer_Code']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#order_grp option').each(function(){
+                            if($(this).val() == hdr_data['Order_Group_Code']){
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        let shell_fab = (hdr_data['Shell_Fabric']).split(',')
+                        $('#shell_fab option').each(function(){
+                            if (shell_fab.includes($(this).val())) {
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        let lining_fab = (hdr_data['Lining_Fabric']).split(',')
+                        $('#lining_fab option').each(function(){
+                            if (lining_fab.includes($(this).val())) {
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        $('#qty').val(hdr_data['Qty']).attr('readonly', true)
+
+                        if (hdr_data['Receiving_Date']) {
+                            $('#rcv_date').val(hdr_data['Receiving_Date'])
+                            $('#rcv_date').attr('readonly', true)
+                        }
+
+                        if (hdr_data['Buyer_Submission_Date']) {
+                            $('#buyer_submission_date').val(hdr_data['Buyer_Submission_Date'])
+                            $('#buyer_submission_date').attr('readonly', true)
+                        }
+
+                        if (hdr_data['Ready_Target_Date']) {
+                            $('#ready_target_date').val(hdr_data['Ready_Target_Date'])
+                            $('#ready_target_date').attr('readonly', true)
+                        }
+
+                        if (hdr_data['Ready_Date']) {
+                            $('#ready_date').val(hdr_data['Ready_Date'])
+                            $('#ready_date').attr('readonly', true)
+                        }
+
+                        $('#comments').val(hdr_data['Comments']).attr('readonly', true)
+
+                        $('#activity_type option').each(function(){
+                            if (hdr_data['Activities'].includes($(this).val())) {
+                                $(this).attr('selected',true)
+                            }
+                        })
+
+                        if (hdr_data['Rcv_Pic']) {
+                            $('#rcv_pic').addClass('input-success')
+                            $('#uploaded_rcvpic').removeClass('hidden').attr('href', '/media/' + hdr_data['Rcv_Pic']);
+
+                        } else {
+                            $('#rcv_pic').addClass('input-error')
+                        }
+
+                        if (hdr_data['Final_Pic']) {
+                            $('#final_pic').addClass('input-success')
+                            $('#uploaded_finalpic').removeClass('hidden').attr('href', '/media/' + hdr_data['Final_Pic']);
+
+                        } else {
+                            $('#final_pic').addClass('input-error')
+                        }
+
+                        if (hdr_data['artwork_pic']) {
+                            $('#artwork_pic').addClass('input-success')
+                            $('#uploaded_artwork').removeClass('hidden').attr('href', '/media/' + hdr_data['artwork_pic']);
+                        } else {
+                            $('#artwork_pic').addClass('input-error')
+                        }
+
+                        tr_thead = `<tr class="text-black text-center text-sm">
+                                            <th>S No</th>
+                                            <th>Process</th>
+                                            <th>Vendor / Activity</th>
+                                            <th>Vendor Name</th>
+                                            <th>Send Date</th>
+                                            <th>Rcv Date</th>
+                                        </tr>`
+
+                        dtls.forEach((element, idx) => {
+
+                            let VendorCode = element['Vendor_Code']
+                            let ProcessName = element['Process']
+
+                            let vendor_activity = '';
+
+                            if (element['Activity_Name'] === 'Labdip') {
+                                
+                                vendor_activity = `<select class="form-input select-2" id="sub_type_${idx}" name="sub_type_${idx}">
+                                                            <option value="">Select an Option</option>
+                                                            <option value="LOCAL DYER" ${ProcessName == 'LOCAL DYER' ? 'selected' : ''}>LOCAL DYER</option>
+                                                            <option value="MILL DYER" ${ProcessName == 'MILL DYER' ? 'selected' : ''}>MILL DYER</option>
+                                                        </select>`;
+
+                            } else if (element['Activity_Name'] === 'Strikeoff') {
+                                
+                                vendor_activity = ` <select class="form-input select-2" id="sub_type_${idx}" name="sub_type_${idx}">
+                                                            <option value="">Select an Option</option>
+                                                            <option value="DIGITAL" ${ProcessName == 'DIGITAL' ? 'selected' : ''}>DIGITAL</option>
+                                                            <option value="DISCHARGE" ${ProcessName == 'DISCHARGE' ? 'selected' : ''}>DISCHARGE</option>
+                                                            <option value="PIGMENT" ${ProcessName == 'PIGMENT' ? 'selected' : ''}>PIGMENT</option>
+                                                            <option value="PROCION" ${ProcessName == 'PROCION' ? 'selected' : ''}>PROCION</option>
+                                                        </select>`;
+
+                            } else if (element['Activity_Name'] === 'Bitloom') {
+                                vendor_activity = `<select class="form-input select-2" id="sub_type_${idx}" name="sub_type_${idx}">
+                                                            <option value="">Select an Option</option>
+                                                        </select>`;
+
+                            } else if (element['Activity_Name'] === 'Embroidery') {
+                                
+                                vendor_activity = ` <select class="form-input select-2" id="sub_type_${idx}" name="sub_type_${idx}">
+                                                            <option value="">Select an Option</option>
+                                                            <option value="HAND EMB"  ${ProcessName == 'HAND EMB' ? 'selected' : ''}>HAND EMB</option>
+                                                            <option value="ADDA"  ${ProcessName == 'ADDA' ? 'selected' : ''}>ADDA</option>
+                                                        </select>`;
+                            }
+
+                            tr_row += `
+                                        <tr>
+                                            <td class="text-center font-semibold">${idx + 1}</td>
+
+                                            <td class="font-semibold text-sm !px-3">
+                                                ${element['Activity_Name']}
+                                            </td>
+
+                                            <td id="activities_clm_${idx}" class="w-96 !px-2">${vendor_activity}</td>
+
+                                            <td class="w-96 !px-2">
+                                                <select id="vendor_code_${idx}" name="vendor_code_${idx}" class="form-input select-2">
+                                                    <option value="">Select an Option</option>
+                                                    {% for row in dropdown_vendor %}
+                                                        <option value="{{ row.VENDOR_CODE }}" ${element['Vendor_Code'] === '{{ row.VENDOR_CODE }}' ? 'selected' : ''}>{{ row.VENDOR_NAME }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </td>
+
+                                            <td class="w-64 !px-2">
+                                                <input type="date" id="send_date_${idx}" name="send_date_${idx}" ${element['Send_Date'] ? `value="${element['Send_Date']}" readonly` : ''} class="px-2 w-full text-black bg-transparent rounded border border-gray-500" onchange="ValidateRcvDate()" max="{{ current_date|date:'Y-m-d' }}" onc required>
+                                            </td>
+
+                                            <td class="w-64 !px-2">
+                                                <input type="date" id="rcv_date_${idx}" name="rcv_date_${idx}" ${element['Rcv_Date'] ? `value="${element['Rcv_Date']}" readonly` : ''} class="px-2 w-full text-black bg-transparent rounded border border-gray-500" max="{{ current_date|date:'Y-m-d' }}">
+                                            </td>
+
+                                        </tr>`;
+                        });
+
+                        $('#example thead').html(tr_thead);
+                        $('#example tbody').html(tr_row);
+                        $('#count').val(dtls.length)
+                        
+                        validateDates()
+                        ValidateRcvDate()
+
+                        $('.select-2').select2()
+                        $('.select2-search__field').prop('readonly', true);
+                    }
+                    
+                }, error : (xhr, data, error) => {
+                    console.log('alert unable to fetch the data : ', error)
+                }
+            })
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        updateRecord();
+    });
+
+// -------------------------- Form Save Conditon -------------------------
+    $('#form-save-btn').on('click',function(){
+
+        var buyer_code = $("#buyer_code").val();
+        var rcv_date = $("#rcv_date").val();
+
+        if (buyer_code && rcv_date){
+
+            let counter = parseInt($('#count').val())
+
+            if ( counter > 0 ) {
+                $('input[type="submit"]').trigger('click')
+            } else {
+                alert('Table Is Not Shown Yet To Save Data')
+            }
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+</script>
+{% endblock extraJs %}

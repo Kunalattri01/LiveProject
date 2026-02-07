@@ -1,0 +1,96 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Master | Holidays {% endblock Title %}
+{% block pageName %} Holiday {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" class="hidden" value="{{request.GET.holiday_code}}" name="holiday_code">
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="holiday_title" class="form-labels">Holiday Title :</label>
+    <input id="holiday_title" type="text" name="holiday_title" value="{{ selected_data.hoilday_title }}" placeholder="Type here" class="form-input" required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="holiday_date" class="form-labels">Holiday Date :</label>
+    <input id="holiday_date" type="date" name="holiday_date" value="{{ selected_data.hoilday_date|date:'Y-m-d' }}"  placeholder="Type here" class="form-input w-full" required />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit" class="form-labels">Unit :</label>
+    <select name="unit" id="unit" class="form-input select-2" required multiple>
+    <option value="">Select an option</option> 
+    {% for row in unit_dropdown %}
+        <option value="{{ row.unit_name }}" {% if row.unit_name in selected_data.holiday_unit %} selected {% endif %}>{{ row.unit_name }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="holiday_type" class="form-labels">Holiday Type :</label>
+    <select name="holiday_type" id="holiday_type" class="form-input select-2" required>
+        <option value="">Select an option</option> 
+        <option value="ishman" {% if selected_data.hoilday_type == "ishman" %} selected {% endif %}>Ishman</option>
+        <option value="sunday" {% if selected_data.hoilday_type == "sunday" %} selected {% endif %}>Sunday</option>
+        <option value="asking" {% if selected_data.hoilday_type == "asking" %} selected {% endif %}>Asking</option>
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2" required>
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+  <th>S No</th>
+  <th>Holiday Code</th>
+  <th>Holiday Title</th>
+  <th>Holiday Date</th>
+  <th>Holiday Unit</th>
+  <th>Holiday Type</th>
+  <th>Active</th>
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in holiday_data %}
+<tr class="hover {% if request.GET.holiday_code == row.holiday_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td>{{ forloop.counter }}</td>
+    <td><a href="/master/holiday/?holiday_code={{ row.holiday_code }}" class="link link-primary">{{ row.holiday_code }}</a></td>
+    <td>{{row.hoilday_title}}</td>
+    <td>{{row.hoilday_date}}</td>
+    <td>{{row.holiday_unit}}</td>
+    <td>{{row.hoilday_type}}</td>
+    <td>
+      <span class="{% if row.active == False %}text-red-500 font-semibold{% else %}text-black{% endif %}">
+        {{ row.active }}
+      </span>
+    </td>
+</tr> 
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+          var holiday_title = $("#holiday_title").val()
+          var holiday_date = $("#holiday_date").val()
+          var unit = $("#unit").val()
+          var holiday_type = $("#holiday_type").val()
+          var active =$("#active").val()
+
+          if (holiday_title && holiday_date && unit && holiday_type && active){
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+    })
+</script>
+{% endblock extraJs %}

@@ -1,0 +1,109 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Season {% endblock Title %}
+{% block pageName %} Season {% endblock pageName %}
+
+{% block bodyContent %}
+<input type="text" class="hidden" value="{{request.GET.code_id}}" name="code_id">
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="season_name" class="form-labels">Season Name :</label>
+  <input id="season_name" type="text" name="season_name" value="{{ selected_data.season_name }}" placeholder="Type here" class="form-input" />
+</div> 
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+    </select>
+</div>
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+  <th>S No</th>
+  <th>Season Name</th>
+  <th>Active</th>
+  <th>Created by</th>
+  <th>Created at</th>
+  <th>Modified by</th>
+  <th>Modified at</th>
+</tr>
+<tr>
+    {% for row in search_indices %}
+    <th><input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" /></th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+{% block tbody %}
+{% for row in season_data %}
+<tr class="hover {% if request.GET.code_id == row.code_id %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+    <td><a href="/master/season/?code_id={{ row.code_id }}" class="link link-primary">{{row.code_id}}</a></td>
+    <td>{{row.season_name}}</td>
+    <td>
+        <span class="{% if row.active == False %}text-red-500 font-semibold{% else %}text-black{% endif %}">
+            {{ row.active }}
+        </span>
+    </td>
+    <td>{{row.entry_by.empname}}</td>
+    <td>{{row.entry_date|date:'d-M-y'}}</td>
+    <td>
+        {% if row.modified_by != None %}
+            {{row.modified_by.empname}}
+        {% endif %}
+    </td>
+    <td>
+        {% if row.modified_at != None %}
+            {{row.modified_at|date:'d-M-y'}}
+        {% endif %}
+    </td>
+</tr>
+{% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+    $('#form-save-btn').on('click',function(){
+          var season_name = $("#season_name").val()
+          var active =$("#active").val()
+
+          if (season_name && active){
+            $('input[type="submit"]').trigger('click')
+          }else{
+            alert('Kindly fill data properly.')
+          }
+    })
+    // Prevent form submission on pressing Enter
+    $(document).on('keydown', function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault(); // Prevent default action (form submission)
+        }
+    });
+
+    // Datatable Function 
+    $(document).ready(function() {
+        $('#example').DataTable({
+            scrollX: true, // Enables horizontal scrolling
+            "pageLength": 10,  // Default page length
+            "lengthMenu": [ [10, 20, 50, -1], [10, 20, 50, "All"] ],  // Options for page length
+            ordering: false,  // Disables sorting for all columns
+            fixedHeader: true, // Enables fixed header
+            initComplete: function () {
+                // Apply the search for each column
+                this.api().columns().every(function () {
+                    var that = this;
+
+                    // Select the search input in the second header row
+                    $('input', this.header()).on('keyup change clear', function () {
+                        if (that.search() !== this.value) {
+                            that
+                                .search(this.value)
+                                .draw();
+                        }
+                    });
+                });
+            }
+        });
+    });
+</script>
+{% endblock extraJs %}

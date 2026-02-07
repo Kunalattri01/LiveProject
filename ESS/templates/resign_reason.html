@@ -1,0 +1,305 @@
+{% extends './base/base_report.html' %}
+{% load custom_filters %}
+{% block Title %} ESS | Resign Reason {% endblock Title %}
+{% block pageName %} Resign Reason {% endblock pageName %}
+
+{% block report_label %} Staff {% endblock report_label %}
+{% block report_label1 %} Worker {% endblock report_label1 %}
+
+{% block titleRight %}
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date" class="font-semibold">leave Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date" class="font-semibold">leave Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div> 
+
+    <div class="p-1 sm:w-auto w-3/4">
+        <label for="unit" class="font-semibold">Unit :</label>
+        <select name="unit" id="unit" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4">
+            <option value="">Select an option</option>
+            {% for row in unit_dropdown %}
+                <option value="{{ row.unit_name }}" {% if row.unit_name == request.GET.unit %} selected {% endif %}> {{ row.unit_name }} </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-2 py-1" id="go-btn">Show</label>
+    </div>
+{% endblock titleRight %}
+
+{% block thead %}
+<tr>
+    {% for row in thead %} 
+        <th class="border border-gray-600">
+            {{ row }}
+        </th>
+    {% endfor %}
+</tr>
+
+<tr>
+    {% for i in thead %}
+        <th class="px-2 py-1 border border-gray-600">
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md 
+                    text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500
+                    focus:border-gray-500" />
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+
+{% block tbody %}
+{% if staff_data %}
+    {% for row in staff_data %}
+        <tr class="hover:bg-slate-200">
+            <td class="border border-gray-700 px-2 text-center">{{ forloop.counter }}</td>
+            <td class="border border-gray-700 px-2">
+                <input type="text" name="emp_code_0_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none" 
+                    value="{{ row.EMP_CODE }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 text-center">
+                <input type="text" name="pay_code_0_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none" 
+                    value="{{ row.pay_code }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 text-center">{{ row.gender }}</td>
+            <td class="border border-gray-700 px-2">{{ row.name }}</td>
+            <td class="border border-gray-700 px-2">{{ row.dept_name }}</td>
+            <td class="border border-gray-700 px-2">{{ row.desg_name }}</td>
+            <td class="border border-gray-700 px-2 text-center">
+                <input type="text" name="unit_code_0_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none" 
+                    value="{{ row.UNIT_NAME }}" readonly>
+                <input type="text" name="sub_code_0_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none hidden" 
+                    value="{{ row.sub_code }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 text-center">{{ row.doj|date:'d-M-y' }}
+                <input type="date" name="doj_0_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none hidden" 
+                    value="{{ row.doj|date:'Y-m-d' }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 text-center">{{ row.r_date|date:'d-M-y' }}
+                <input type="date" name="r_date_0_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none hidden" 
+                    value="{{ row.r_date|date:'Y-m-d' }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2">{{ row.Work_Duration }}</td>
+            <td class="border border-gray-700 px-2 text-center">{{ row.phone }}
+                <input type="text" name="phone_0_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none hidden" 
+                    value="{{ row.phone }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 text-center">{{ row.ADHAR_NO|default:'-' }}
+                <input type="text" name="aadhar_0_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none hidden" 
+                    value="{{ row.ADHAR_NO }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2">{{ row.reason }}</td>
+            <td class="border border-gray-700 pt-1 px-2 {% if row.Comment %} bg-yellow-100 font-semibold {% endif %}">
+                <input type="text" name="resg_cat_0_{{forloop.counter}}" id="resg_cat_0_{{forloop.counter}}" class="hidden" value="STAFF">
+                {% if not row.Comment %}
+                <textarea name="resign_cmt_0_{{forloop.counter}}" id="resign_cmt_0_{{forloop.counter}}" 
+                        class="border border-gray-700 rounded bg-yellow-100 px-2" placeholder="Resign Comment here..." 
+                            cols="20" rows="1"></textarea>
+                {% else %}
+                    {{ row.Comment }}
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+{% else %}
+    <tr>
+        <td class="border border-gray-700 px-2 text-center font-semibold" colspan="{{ thead|length }}">No Data</td>
+    </tr>
+{% endif %}
+{% endblock tbody %}
+
+{% block thead1 %}
+<tr>
+    {% for row in thead %} 
+        <th class="border border-gray-600 px-3">
+            {{ row }}
+        </th>
+    {% endfor %}
+</tr>
+
+<tr>
+    {% for i in thead %}
+        <th class="px-2 py-1 border border-gray-600">
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md 
+                    text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500
+                    focus:border-gray-500" />
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead1 %}
+
+
+{% block tbody1 %}
+{% if worker_data %}
+    {% for row in worker_data %}
+        <tr class="hover:bg-slate-200">
+            <td class="border border-gray-700 px-2 text-center">{{ forloop.counter }}</td>
+            <td class="border border-gray-700 px-2">
+                <input type="text" name="emp_code_1_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none" 
+                    value="{{ row.EMP_CODE }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 text-center">
+                <input type="text" name="pay_code_1_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none" 
+                    value="{{ row.pay_code }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 text-center">{{ row.gender }}</td>
+            <td class="border border-gray-700 px-2 whitespace-nowrap">{{ row.name }}</td>
+            <td class="border border-gray-700 px-2 whitespace-nowrap">{{ row.dept_name }}</td>
+            <td class="border border-gray-700 px-2 whitespace-nowrap">{{ row.desg_name }}</td>
+            <td class="border border-gray-700 px-2 text-center">
+                <input type="text" name="unit_code_1_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none" 
+                    value="{{ row.UNIT_NAME }}" readonly>
+                <input type="text" name="sub_code_1_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none hidden" 
+                    value="{{ row.sub_code }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 text-center">{{ row.doj|date:'d-M-y' }}
+                <input type="date" name="doj_1_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none hidden" 
+                    value="{{ row.doj|date:'Y-m-d' }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 text-center">{{ row.r_date|date:'d-M-y' }}
+                <input type="date" name="r_date_1_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none hidden" 
+                    value="{{ row.r_date|date:'Y-m-d' }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 whitespace-nowrap">{{ row.Work_Duration }}</td>
+            <td class="border border-gray-700 px-2 text-center">{{ row.phone }}
+                <input type="text" name="phone_1_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none hidden" 
+                    value="{{ row.phone }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2 text-center">{{ row.ADHAR_NO|default:'-' }}
+                <input type="text" name="aadhar_1_{{forloop.counter}}" class="text-center w-full bg-transparent focus:outline-none hidden" 
+                    value="{{ row.ADHAR_NO }}" readonly>
+            </td>
+            <td class="border border-gray-700 px-2">{{ row.reason }}</td>
+            <td class="border border-gray-700 pt-1 px-2 {% if row.Comment %} bg-yellow-100 font-semibold {% endif %}">
+                <input type="text" name="resg_cat_1_{{forloop.counter}}" id="resg_cat_1_{{forloop.counter}}" class="hidden" value="WORKER">
+                {% if not row.Comment %}
+                    <textarea name="resign_cmt_1_{{forloop.counter}}" id="resign_cmt_1_{{forloop.counter}}" 
+                            class="border border-gray-700 rounded bg-yellow-100 px-2" placeholder="Resign Comment here..." 
+                                cols="20" rows="1"></textarea>
+                {% else %}
+                    {{ row.Comment }}
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+{% else %}
+    <tr>
+        <td class="border border-gray-700 px-2 text-center font-semibold" colspan="{{ thead|length }}">No Data</td>
+    </tr>
+{% endif %}
+{% endblock tbody1 %}
+
+
+{% block extraJs %}
+<script>
+
+    // function to send the the selected option into url 
+    $(document).ready(function(){
+        
+        $('#go-btn').click(function(){
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&unit='+$('#unit').val()
+        })
+    })
+
+    $('#form-save-btn').on('click',function(){
+        var from_date = $("#from_date").val()
+        var to_date = $("#to_date").val()
+        var unit = $("#unit").val()
+
+        if (from_date && to_date && unit){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+
+    // Simple column search for a table
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+    // function to auto change the thead color of the table
+    document.addEventListener('DOMContentLoaded', function () {
+
+        document.querySelectorAll('table thead').forEach(thead => {
+            thead.classList.remove('text-xs', 'bg-pink-300');
+            thead.classList.add('text-sm', 'bg-blue-200');
+        });
+
+        enableColumnSearch('reportTable');
+    });
+
+    // ---------------- [ To toggle the column search for the tables ] ------------------------------
+    document.getElementById('bid-rate').addEventListener('click', function() {
+        enableColumnSearch('RateTable')  //RateTable
+    })
+
+    document.getElementById('bid-dtls').addEventListener('click', function() {
+        enableColumnSearch('reportTable')  //reportTable
+    })
+
+
+    // ---------------- [ disables the form submit on enter buttons ] ------------------------------
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+    // ------------------ [ Function to download the excel ] ------------------------------
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('primary_export').addEventListener('click', function() {
+            downlaodExcel('StaffData');
+        });
+
+        document.getElementById('secondary_export').addEventListener('click', function() {
+            downlaodExcel('WorkerData');
+        });
+    });
+
+    function downlaodExcel(val){
+
+        const value = val;
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('call', 'get_excel');
+        url.searchParams.set('type', value);  // optionally pass the selected value
+
+        window.location.href = url.toString();  // Triggers file download
+    }
+    // ------------------ [ Ends ] ------------------------------
+
+</script>
+{% endblock extraJs %}

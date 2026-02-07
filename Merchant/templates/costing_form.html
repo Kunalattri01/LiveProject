@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merchant | Style Costing</title>
+</head>
+<style>
+    #Page_buttons, #tableDiv {
+        display: none;
+    }
+
+    .left-border {
+        border-left: 5px solid #362f7f;
+    }
+</style>
+<body>
+    {% include './base/base-form-table.html' %}
+        <form method="post" enctype="multipart/form-data" id="form-exists">
+            {% csrf_token %}
+
+            <input type="text" id="selected_costing_no" name="selected_costing_no" class="hidden" value="{{ request.GET.costing_no }}">
+            <input type="text" id="accordion_count" name="accordion_count" class="hidden" value="{{ accordion_count }}">
+
+            <div class="bg-white shadow-sm rounded-md px-4 py-2 border border-gray-200">
+                <!-- Section Header -->
+                <h2 class="text-base font-semibold text-gray-800 mb-1.5 border-b border-gray-200">
+                    Basic Information
+                </h2>
+
+                <!-- Grid Layout -->
+                <div class="grid sm:grid-cols-2 grid-cols-1 gap-2">
+
+                    <!-- Input Layout -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <!-- Costing Date -->
+                        <div>
+                            <label for="costing_date" class="text-xs font-semibold text-gray-700"> Costing Date </label>
+                            <input type="date" id="costing_date" name="costing_date" value="{{ current_date|date:'Y-m-d' }}" class="w-full border border-gray-400 rounded-md text-xs py-1 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all" readonly>
+                        </div>
+
+                        <!-- Costing No -->
+                        <div>
+                            <label for="costing_no" class="text-xs font-semibold text-gray-700"> Costing No </label>
+                            <select name="costing_no" id="costing_no" class="w-full mt-1 border border-gray-300 rounded-md bg-gray-50 text-xs py-1.5 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all select-2">
+                                <option value="">Select an option</option>
+                                {% for row in dropdown_costing %}
+                                    <option value="{{ row.Costing_No }}" {% if row.Costing_No == request.GET.costing_no %} selected {% endif %}>{{ row.Costing_No }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Buyer Name -->
+                        <div>
+                            <label for="buyer_code" class="text-xs font-semibold text-gray-700"> Buyer Name </label>
+                            <select name="buyer_code" id="buyer_code" onchange="bind_style()" class="w-full mt-1 border border-gray-300 rounded-md bg-gray-50 text-xs py-1.5 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all select-2">
+                                <option value="">Select an option</option>
+                                {% for row in dropdown_buyer %}
+                                    <option value="{{ row.apps_buyer_code }}">{{ row.buyer_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Style No -->
+                        <div>
+                            <label for="style_no" class="text-xs font-semibold text-gray-700"> Style No </label>
+                            <select name="style_no" id="style_no" class="w-full mt-1 border border-gray-300 rounded-md bg-gray-50 text-xs py-1.5 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all select-2">
+                                <option value="">Select an option</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="qty" class="text-xs font-semibold text-gray-700"> Qty </label>
+                            <input type="number" id="qty" name="qty" class="w-full border border-gray-400 rounded-md text-xs py-1 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="Qty here..." min="0">
+                        </div>
+
+                        <!-- Costing Type -->
+                        <div>
+                            <label for="costing_type" class="text-xs font-semibold text-gray-700"> Costing Type </label>
+                            <select name="costing_type" id="costing_type" class="w-full mt-1 border border-gray-300 rounded-md bg-gray-50 text-xs py-1.5 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all select-2">
+                                <option value="">Select an option</option>
+                                <option value="I">INITIAL</option>
+                                <option value="F">FINAL</option>
+                            </select>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label for="description" class="text-xs font-semibold text-gray-700"> Description </label>
+                            <select name="description" id="description" class="w-full mt-1 border border-gray-300 rounded-md bg-gray-50 text-xs py-1.5 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all select-2">
+                                <option value="">Select an option</option>
+                                <option value="D">DYEING</option>
+                                <option value="PR">PRINTING ( Rotary )</option>
+                                <option value="PD">PRINTING ( Digital )</option>
+                                <option value="YD">YARN DYED</option>
+                            </select>
+                        </div>
+
+                        <!-- Season -->
+                        <div>
+                            <label for="season" class="text-xs font-semibold text-gray-700"> Season </label>
+                            <select name="season" id="season" class="w-full mt-1 border border-gray-300 rounded-md bg-gray-50 text-xs py-1.5 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all select-2">
+                                <option value="">Select an option</option>
+                                {% for row in drodown_season %}
+                                    <option value="{{ row.code_id }}">{{ row.season_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Shipment Mode -->
+                        <div>
+                            <label for="ship_mode" class="text-xs font-semibold text-gray-700"> Shipment Mode </label>
+                            <select name="ship_mode" id="ship_mode" class="w-full mt-1 border border-gray-300 rounded-md bg-gray-50 text-xs py-1.5 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all select-2">
+                                <option value="">Select an option</option>
+                                <option value="A">BY AIR</option>
+                                <option value="S">BY SEA</option>
+                            </select>
+                        </div>
+
+                        <!-- Packing Type -->
+                        <div>
+                            <label for="packing_type" class="text-xs font-semibold text-gray-700"> Packing Type </label>
+                            <select name="packing_type" id="packing_type" class="w-full mt-1 border border-gray-300 rounded-md bg-gray-50 text-xs py-1.5 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all select-2">
+                                <option value="">Select an option</option>
+                                <option value="S">SOLID PACKING</option>
+                                <option value="H">HANGER PACKING</option>
+                            </select>
+                        </div>
+
+                        <!-- SAM -->
+                        <div>
+                            <label for="sam" class="text-xs font-semibold text-gray-700"> SAM </label>
+                            <input type="number" id="sam" name="sam" placeholder="SAM here..." step="0.01" min="0" class="w-full border border-gray-400 rounded-md text-xs py-1.5 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all">
+                        </div>
+
+                        <!-- Remarks -->
+                        <div>
+                            <label for="remarks" class="text-xs font-semibold text-gray-700"> Remarks </label>
+                            <textarea id="remarks" name="remarks" placeholder="Remarks here..." class="w-full border border-gray-400 rounded-md text-xs py-1.5 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all" rows="1"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Table Layout -->
+                    <div class="flex flex-wrap justify-center items-end pb-2">
+                        <table class="w-full">
+                            <thead class="bg-gray-300">
+                                <tr>
+                                    <th class="border border-black">Title</th>
+                                    <th class="border border-black">Value</th>
+                                </tr>
+                            </thead>
+                            <tbody class="font-semibold [&>tr:hover]:bg-gray-200 [&>tr]:transition-colors [&>tr]:duration-200">
+                                <tr>
+                                    <td class="border border-black px-2"> Currency Code </td>
+                                    <td class="border border-black px-2 py-0.5">
+                                        <input type="text" id="currency_code" name="currency_code" class="w-full outline-none" placeholder="Currency Code" readonly>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="border border-black px-2"> Currrency Value </td>
+                                    <td class="border border-black px-2 py-0.5">
+                                        <input type="number" id="conversion_rate" name="conversion_rate" class="w-full outline-none" placeholder="Currrency Value" readonly>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="border border-black px-2"> Sub Total (C) </td>
+                                    <td class="border border-black px-2 py-0.5">
+                                        <input type="number" id="sub_total" name="sub_total" class="w-full outline-none" placeholder="Sub Total (C)" readonly>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="border border-black px-2"> Margin (%) <span class="text-red-500">*</span>
+                                    </td>
+                                    <td class="border border-black px-2">
+                                        <input type="number" id="margin_perc" name="margin_perc" step="0.01" placeholder="SAM here..." class="w-full outline-none" min="0" readonly>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="border border-black px-2 bg-green-100"> Commission (%) </td>
+                                    <td class="border border-black px-2">
+                                        <input type="number" id="comission_perc" name="comission_perc" step="0.01" placeholder="SAM here..." class="w-full border border-gray-300 rounded-md text-xs py-1 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all" min="0">
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="border border-black px-2"> Financial Costing </td>
+                                    <td class="border border-black px-2">
+                                        <input type="number" id="fin_costing" name="fin_costing" class="w-full outline-none" placeholder="Financial Costing" value="0.00" readonly>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td class="border border-black px-2 bg-green-100"> Selling Price ( In INR ) </td>
+                                    <td class="border border-black px-2">
+                                        <input type="number" id="sp_inr" name="sp_inr" class="w-full border border-gray-300 rounded-md text-xs py-1 px-2 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="Selling Price ( In INR )" oninput="recalc_subtotal()" required>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-black px-2"> Selling Price  ( In Curr. ) </td>
+                                    <td class="border border-black px-2">
+                                        <input type="number" id="sp_curr" name="sp_curr" class="w-full outline-none" placeholder="Selling Price ( In Curr. )" readonly>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-black px-2"> Selling Price ( Round ) </td>
+                                    <td class="border border-black px-2">
+                                        <input type="number" id="sp_round" name="sp_round" class="w-full outline-none" placeholder="Selling Price ( Round )" value="0.00" readonly>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- <div class="fdkjfkl">
+                        fdakfjad
+                    </div> -->
+
+                </div>
+
+                <!-- Buttons -->
+                <div class="flex justify-end space-x-2">
+                    <label class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1 rounded-md text-xs font-medium border border-gray-300 transition cursor-pointer" onclick="openInNewWindow('/master/print_costing/?costing_no={{request.GET.costing_no}}')">
+                        Print
+                    </label>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1 rounded-md text-xs font-semibold shadow-sm transition cursor-pointer" id="save-form">
+                        Save
+                    </button>
+                </div>
+            </div>
+
+            <div class="w-full border overflow-hidden p-2">
+                <!-- Section Header -->
+                <h2 class="text-lg font-bold text-blue-700 bg-blue-100 px-3 py-1.5 rounded">
+                    Description Details
+                </h2>
+
+                {% for row in description_data %}
+                    {% with outer_count=forloop.counter %}
+
+                        {% if row == 'SHELL' or row == 'GENERAL' or row == 'CMT' %}
+                            <h2 class="text-md font-bold text-yellow-600 mb-1.5 py-1.5 px-4 border-b border-blue-500 rounded left-border mt-1">
+                                <span>
+                                    {% if row == 'SHELL' %} 1.1 FABRIC {% elif row == 'GENERAL'  %} 1.2 TRIMS {% else %} 1.3 OTHER {% endif %} DETAILS
+                                </span>
+                            </h2>
+                        {% endif %}
+
+                        <div class="accordion-item border border-gray-500 {% if not forloop.first %}mt-1{% endif %}">
+
+                            <label onclick="toggleAccordion(this)" class="w-full flex justify-between items-center text-md px-4 py-1 text-left font-medium text-gray-800 bg-white focus:outline-none">
+                                <span class="text-gray-600"> {{ forloop.counter }}. {{ row }} </span>
+                                <svg class="w-4 h-4 transition-transform transform rotate-0 hover:bg-gray-400 rounded" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </label>
+
+                            <div class="accordion-content max-h-0 overflow-hidden transition-all duration-300 px-4">
+
+                                <input type="text" id="item_head_{{ forloop.counter }}" name="item_head_{{ forloop.counter }}" class="hidden" value="{{ row }}">
+                                <input type="text" name="rows_count_{{ forloop.counter }}" id="rows_count_{{ forloop.counter }}" class="hidden" value="1">
+
+                                <div class="overflow-x-scroll">
+                                    <table class="w-full text-sm pt-2" id="costing_data_{{ forloop.counter }}">
+                                        <thead class="bg-gray-200">
+                                            <tr>
+                                                {% if row == 'SHELL' or row == 'LINING' %}
+                                                    <th class="border border-black">--</th>
+                                                    {% for i in column_indices %}
+                                                        <th class="border border-black py-1">Sub Grp 
+                                                            <label class="bg-yellow-400 hover:bg-yellow-300 text-gray-700 px-2 py-0.5 rounded-lg text-xs font-medium border border-yellow-400 cursor-pointer" 
+                                                                onclick="fabric_preview('{{ outer_count }}', '{{ i }}')">
+                                                                Preview
+                                                            </label>
+                                                        </th>
+                                                        <th class="border border-black">Item Code</th>
+                                                        <th class="border border-black">Rate</th>
+                                                        {% if not forloop.last %}
+                                                            <th class="w-6 bg-white"></th>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <th class="border border-black">Description</th>
+                                                    <th class="border border-black">Base UOM</th>
+                                                    <th class="border border-black">Avg/Pcs</th>
+                                                    <th class="border border-black">Rate</th>
+                                                    <th class="border border-black">Shrinkage</th>
+                                                    <!-- <th class="border border-black">Break Up</th> -->
+                                                    <th class="border border-black">Width</th>
+                                                    <th class="border border-black">Wastage</th>
+                                                    <th class="border border-black">Amount</th>
+                                                    <th class="border border-black">Curr. Amount</th>
+                                                    <th class="border border-black">Remarks</th>
+                                                    <!-- <th class="border border-black">Gross Avg</th> -->
+                                                {% endif %}
+                                            </tr>
+                                        </thead>
+                                        <tbody class="font-semibold [&>tr:hover]:bg-gray-200 [&>tr]:transition-colors [&>tr]:duration-200">
+                                                {% if row == 'SHELL' or row == 'LINING' %}
+                                                    {% for item in shell_lining %}
+                                                        {% with title=item %}
+                                                            <tr class="{% if item == 'Amount' or item == 'Curr_Amount' %} bg-green-100 {% endif%}">
+                                                                <td class="border px-2 py-1 border-gray-600 font-semibold">
+                                                                    {{ item }}
+                                                                </td>
+
+                                                                {% for i in column_indices %}
+                                                                    <td class="border px-2 py-1 border-gray-600 font-semibold">
+                                                                        {% if item == 'Fabric' or item == 'EMB' %}
+                                                                            <select id="{{ title|lower }}_sub_grp_{{ outer_count }}_{{ i }}" name="{{ title|lower }}_sub_grp_{{ outer_count }}_{{ i }}" class="border border-black px-2 w-full rounded select-2 editable" {% if item == 'Fabric' %} onchange="bind_itemCode('{{ outer_count }}', '{{ i }}')" {% elif item == 'EMB' %} onchange="calculate_amt('{{ outer_count }}', '{{ i }}')" {% endif %}>
+                                                                                <option value="">Select an option</option>
+                                                                                {% if item == 'Fabric' %}
+                                                                                    {% for item in dropdown_subGrp %}
+                                                                                        <option value="{{ item.ITEM_SUBGROUP }}">{{ item.ITEM_SUBGROUP }}</option>
+                                                                                    {% endfor %}
+                                                                                {% else %}
+                                                                                    <option value="__">NA</option>
+                                                                                    <option value="GREIGE ON GREIGE">GREIGE ON GREIGE</option>
+                                                                                    <option value="TONE ON TONE">TONE ON TONE</option>
+                                                                                {% endif %}
+                                                                            </select>
+                                                                        {% endif %}
+                                                                    </td>
+
+                                                                    <td class="border px-2 py-1 border-gray-600 font-semibold">
+                                                                        {% if item == 'Fabric' %}
+                                                                            <select id="{{ title|lower }}_item_code_{{ outer_count }}_{{ i }}" name="{{ title|lower }}_item_code_{{ outer_count }}_{{ i }}" class="border border-black px-2 w-full rounded select-2 editable">
+                                                                                <option value="">Select an option</option>
+                                                                            </select>
+                                                                        {% endif %}
+                                                                    </td>
+                                                                    
+                                                                    {% if item == 'Remarks' %}
+                                                                        <td class="border px-2 border-gray-600 font-semibold">
+                                                                            <textarea id="{{ title|lower }}_rate_{{ outer_count }}_{{ i }}" name="{{ title|lower }}_rate_{{ outer_count }}_{{ i }}" placeholder="Remarks here" cols="22" rows="1" class="w-full py-1 px-2 border border-black rounded"></textarea>
+                                                                        </td>
+                                                                    {% else %}
+                                                                        <td class="border px-2 border-gray-600 font-semibold">
+                                                                            <input type="number" id="{{ title|lower }}_rate_{{ outer_count }}_{{ i }}" name="{{ title|lower }}_rate_{{ outer_count }}_{{ i }}" class="{% if title == 'Amount' or title == 'Curr_Amount' %}outline-none bg-transparent{% else %}py-1 px-2 border border-black rounded min-w-28{% endif %} w-full" placeholder="Input here..." min="0" step="0.01" oninput="calculate_amt('{{ outer_count }}', '{{ i }}')" {% if title == 'Amount' or title == 'Curr_Amount' %} readonly {% endif %}> <!-- rohit -->
+                                                                        </td>
+                                                                    {% endif %}
+
+                                                                    {% if not forloop.last %} <td class="w-6 bg-white"></td> {% endif %}
+                                                                {% endfor %}
+                                                            </tr>
+                                                            {% if title == 'Width' %}
+                                                                <tr class="h-6">
+                                                                    <td class="font-semibold py-0.5" colspan="2"> | Calculation Part </td>
+                                                                </tr>
+                                                            {% endif %}
+                                                        {% endwith %}
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <tr class="hover:bg-gray-50 text-center">
+                                                        <td class="border px-2 py-1 border-gray-600">
+                                                            <div class="w-full">
+                                                                <select id="desc_{{ forloop.counter }}_1" name="desc_{{ forloop.counter }}_1" class="border border-black px-2 w-full rounded select-2">
+                                                                    <option value="">Select an option</option>
+
+                                                                        <!-- DROPDOWN OPTIONS EXTRA_PROCESS -->
+                                                                        {% if row == 'EXTRA_PROCESS' %}
+                                                                            {% for item in dropdown_process %}
+                                                                                {% if item.CATEGORY == 'OTHER PROCESS' %}
+                                                                                    <option value="{{ item.VALUE }}">{{ item.VALUE }}</option>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+
+                                                                        <!-- DROPDOWN OPTIONS CUTTING -->
+                                                                        {% elif row == 'CUTTING' %}
+                                                                            {% for item in dropdown_process %}
+                                                                                {% if item.CATEGORY == 'CUTTING' %}
+                                                                                    <option value="{{ item.VALUE }}">{{ item.VALUE }}</option>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+
+                                                                        <!-- DROPDOWN OPTIONS FABRICATION -->
+                                                                        {% elif row == 'FABRICATION' %}
+                                                                            {% for item in dropdown_process %}
+                                                                                {% if item.CATEGORY == 'FABRICATION' %}
+                                                                                    <option value="{{ item.VALUE }}">{{ item.VALUE }}</option>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+
+                                                                        <!-- DROPDOWN OPTIONS FINISHING -->
+                                                                        {% elif row == 'FINISHING' %}
+                                                                            {% for item in dropdown_process %}
+                                                                                {% if item.CATEGORY == 'FINISHING' %}
+                                                                                    <option value="{{ item.VALUE }}">{{ item.VALUE }}</option>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+
+                                                                        <!-- DROPDOWN OPTIONS TRIMS (GENERAL) -->
+                                                                        {% elif row == 'GENERAL' %}
+                                                                            {% for item in dropdown_process %}
+                                                                                {% if item.CATEGORY == 'TRIMS' %}
+                                                                                    <option value="{{ item.VALUE }}">{{ item.VALUE }}</option>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+
+                                                                        <!-- DROPDOWN OPTIONS TRIMS (PACKING) -->
+                                                                        {% elif row == 'PACKING' %}
+                                                                            {% for item in dropdown_process %}
+                                                                                {% if item.CATEGORY == 'PACKING' %}
+                                                                                    <option value="{{ item.VALUE }}">{{ item.VALUE }}</option>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+
+                                                                        <!-- DROPDOWN OPTIONS LOGISTICS -->
+                                                                        {% elif row == 'LOGISTICS' %}
+                                                                            {% for item in dropdown_process %}
+                                                                                {% if item.CATEGORY == 'LOGISTICS' %}
+                                                                                    <option value="{{ item.VALUE }}">{{ item.VALUE }}</option>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+
+                                                                        <!-- DROPDOWN OPTIONS Add_Ons (OVERHEAD) -->
+                                                                        {% elif row == 'Add_Ons' %}
+                                                                            {% for item in dropdown_process %}
+                                                                                {% if item.CATEGORY == 'OVERHEAD' %}
+                                                                                    <option value="{{ item.VALUE }}">{{ item.VALUE }}</option>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+
+                                                                        <!-- DROPDOWN OPTIONS CMT -->
+                                                                        {% elif row == 'CMT' %}
+                                                                            {% for item in dropdown_process %}
+                                                                                {% if item.CATEGORY == 'CMT' %}
+                                                                                    <option value="{{ item.VALUE }}">{{ item.VALUE }}</option>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+                                                                        {% endif %}
+                                                                </select>
+                                                            </div>
+                                                        </td>
+
+                                                        <td class="border px-2 py-1 border-gray-600">
+                                                            <select id="uom_{{ forloop.counter }}_1" name="uom_{{ forloop.counter }}_1" class="border border-black px-2 w-full rounded select-2">
+                                                                <option value="">Select an option</option>
+                                                                {% for item in dropdown_uom %}
+                                                                    <option value="{{ item.Id }}">{{ item.UOM }}</option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </td>
+
+                                                        <td class="border px-1 border-gray-600">
+                                                            <input type="number" id="avg_{{ forloop.counter }}_1" name="avg_{{ forloop.counter }}_1" class="w-full py-1 px-2 border border-black rounded" placeholder="Input here..." min="0" step="0.01" oninput="calc_amt('{{ forloop.counter }}', 1)">
+                                                        </td>
+
+                                                        <td class="border px-1 border-gray-600">
+                                                            <input type="number" id="rate_{{ forloop.counter }}_1" name="rate_{{ forloop.counter }}_1" class="w-full py-1 px-2 border border-black rounded" placeholder="Input here..." min="0" step="0.01" oninput="calc_amt('{{ forloop.counter }}', 1)">
+                                                        </td>
+
+                                                        <td class="border px-1 border-gray-600">
+                                                            <input type="number" id="shrinkage_{{ forloop.counter }}_1" name="shrinkage_{{ forloop.counter }}_1" class="w-full py-1 px-2 border border-black rounded" placeholder="Input here..." min="0" step="0.01" oninput="calc_amt('{{ forloop.counter }}', 1)">
+                                                        </td>
+
+                                                        <!-- <td class="border px-1 border-gray-600">
+                                                            <input type="number" id="break_up_{{ forloop.counter }}_1" name="break_up_{{ forloop.counter }}_1" class="w-full py-1 px-2 border border-black rounded" placeholder="Input here..." min="0" step="0.01">
+                                                        </td> -->
+
+                                                        <td class="border px-1 border-gray-600">
+                                                            <input type="number" id="width_{{ forloop.counter }}_1" name="width_{{ forloop.counter }}_1" class="w-full py-1 px-2 border border-black rounded" placeholder="Input here..." min="0" step="0.01">
+                                                        </td>
+
+                                                        <td class="border px-1 border-gray-600">
+                                                            <input type="number" id="wastage_{{ forloop.counter }}_1" name="wastage_{{ forloop.counter }}_1" class="w-full py-1 px-2 border border-black rounded" placeholder="Input here..." min="0" step="0.01" oninput="calc_amt('{{ forloop.counter }}', 1)">
+                                                        </td>
+
+                                                        <td class="border px-1 border-gray-600">
+                                                            <input type="number" id="amt_{{ forloop.counter }}_1" name="amt_{{ forloop.counter }}_1" class="w-full py-1 px-2 border border-black rounded" placeholder="Input here..." min="0" step="0.01" readonly>
+                                                        </td>
+                                                        
+                                                        <td class="border px-1 border-gray-600">
+                                                            <input type="number" id="curr_amt_{{ forloop.counter }}_1" name="curr_amt_{{ forloop.counter }}_1" class="w-full py-1 px-2 border border-black rounded" placeholder="Input here..." min="0" step="0.01" readonly>
+                                                        </td>
+
+                                                        <td class="border px-1 border-gray-600">
+                                                            <textarea id="remarks_{{ forloop.counter }}_1" name="remarks_{{ forloop.counter }}_1" placeholder="Remarks here" cols="22" rows="1" class="w-full py-1 px-2 border border-black rounded"></textarea>
+                                                        </td>
+                                                    </tr>
+                                                {% endif %}
+                                        </tbody>
+                                        {% if not row == 'SHELL' and not row == 'LINING' %}
+                                            <tfoot>
+                                                <tr>
+                                                    <td colspan="100%" class="text-left p-1 flex flex-wrap">
+                                                        <div class="p-1">
+                                                            <label class="flex items-center cursor-pointer gap-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold px-2 py-1 rounded-lg shadow-md" onclick="addRow('costing_data_{{ forloop.counter }}','{{ forloop.counter }}')">
+                                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                                                                </svg>
+                                                            </label>
+                                                        </div>
+                                                        <div class="p-1">
+                                                            <label class="flex items-center cursor-pointer gap-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold px-2 py-1 rounded-lg shadow-md" onclick="RemoveRow('costing_data_{{ forloop.counter }}','{{ forloop.counter }}')">
+                                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"></path>
+                                                                </svg>
+                                                            </label>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tfoot>
+                                        {% endif %}
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    {% endwith %}
+                {% endfor %}
+            </div>
+        </form>
+
+        <!-- Modal Background -->
+        <div id="modal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+            <!-- Modal Container -->
+            <div class="bg-white rounded-lg shadow-lg w-3/4 p-3">
+                <!-- Modal Header -->
+                <div class="flex justify-between items-center border-b pb-2">
+                    <h2 class="text-lg font-semibold">Item Hisory</h2>
+                    <label onclick="closeModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                        ✖
+                    </label>
+                </div>
+
+                <input type="text" name="selected_grp" id="selected_grp" class="hidden">
+
+                <div class="w-full p-2 items-end">
+                    <label for="fab_mtr"> Fabric Meterage </label>
+                    <select name="fab_mtr" id="fab_mtr" class="border border-black px-2 py-1  rounded">
+                        <option value="">Select an option</option>
+                        <option value="0,500"> < 500</option>
+                        <option value="500,1000"> > 500 < 1000</option>
+                        <option value="1000,10000"> > 1,000 < 10,000</option>
+                        <option value="10000,14000000"> > 10,000 </option>
+                    </select>
+
+                    <label class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1 rounded-md text-xs font-semibold shadow-sm transition cursor-pointer" onclick="fabric_preview_meterage()">
+                        Show
+                    </label>
+                </div>
+
+                <!-- Modal Body with Scrollable Table -->
+                <div class="mt-3 max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+                    <table class="w-full border-collapse border border-gray-300" id="modal_table">
+                        <!-- Sticky Header -->
+                        <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10 text-sm">
+                            <tr>
+                                <th class="border border-black px-2 py-0.5">#</th>
+                                <th class="border border-black px-2 py-0.5">PO DATE</th>
+                                <th class="border border-black px-2 py-0.5">PO NO</th>
+                                <th class="border border-black px-2 py-0.5">VENDOR NAME</th>
+                                <th class="border border-black px-2 py-0.5">STYLE NO</th>
+                                <th class="border border-black px-2 py-0.5">ORDER NO</th>
+                                <th class="border border-black px-2 py-0.5">ITEM CODE</th>
+                                <th class="border border-black px-2 py-0.5">QUANTITY</th>
+                                <th class="border border-black px-2 py-0.5">PRICE</th>
+                                <th class="border border-black px-2 py-0.5">PROCESS</th>
+                                <th class="border border-black px-2 py-0.5">FABRIC TYPE</th>
+                            </tr>
+                            <tr>
+                                {% for row in modal_indices %}
+                                    <th class="border border-black p-0.5">
+                                        <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-400 rounded-md text-xs 
+                                                shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+                                    </th>        
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody id="item_table" class="text-gray-700 min-h-[50px]">
+                            <!-- Dynamic Comments will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="mt-2 flex justify-end">
+                    <label onclick="closeModal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                        Close
+                    </label>
+                </div>
+            </div>
+        </div>
+</body>
+
+<script>
+
+    $(document).ready(function() {
+        $('#costing_no').on('change', function() {
+
+            let costing_no = $(this).val()
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('costing_no', costing_no);
+            window.location.href = url.toString();
+        
+        });
+    });
+
+
+// function to bind the Style_No & Currency Related to buyer
+    function bind_style (inputVal = null) {
+
+        let buyer = $('#buyer_code').val()
+
+        $.ajax({
+            url: '',
+            data : {
+                'call' : 'get_style',
+                'buyer' : buyer
+            }, success : function(response) {
+
+                let style_options = response.style
+
+                $('#currency_code').val(response.currency_code)
+                $('#conversion_rate').val(parseFloat(response.CONVERSION_RATE).toFixed(2))
+
+                let dropdown = $('#style_no')
+                dropdown.empty()
+                dropdown.append(`<option value=""> Select an option </option>`)
+
+                if (style_options && style_options.length > 0) {
+                    style_options.forEach(element => {
+                        dropdown.append(`<option value='${element['style_no']}' ${element['style_no'] == inputVal ? 'selected' : ''}>${element['style_no']} </option>`)
+                    });
+                }
+
+            }, error : function(xhr,data,error) {
+                console.error('Alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+
+// function to bind the item code in the dropdown
+    function bind_itemCode(index, row, Value=null) {
+
+        let sub_grp = $(`#fabric_sub_grp_${index}_${row}`).val() // rohit
+
+        $.ajax({
+            url: '',
+            data: {
+                'call' : 'get_itemCode',
+                'sub_grp' : sub_grp
+            }, success : function(response) {
+                // console.log('response : ', response)
+
+                let dropdown = $(`#fabric_item_code_${index}_${row}`)
+                dropdown.empty()
+                dropdown.append(`<option value=''>Select an option</option>`)
+
+                response.forEach(element => {
+                    dropdown.append(`<option value='${element.ITEM_CODE}' ${element.ITEM_CODE == Value ? 'selected' : ''}>${element.ITEM_CODE}</option>`)
+                });
+
+            }, error: function(xhr, data, error) {
+                console.error('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+
+// function to show the item preview
+    function fabric_preview(index, row) {
+        let qty = $('#qty').val()
+        let inputVal = $(`#fabric_sub_grp_${index}_${row}`).val() // rohit
+
+        $('#selected_grp').val(inputVal)
+
+        if (qty && inputVal) {
+            $.ajax({
+                url: '',
+                data : {
+                    'call': 'item_preview',
+                    'qty': qty,
+                    'inputVal': inputVal,
+                }, success : function(response) {
+
+                    $('#modal').removeClass('hidden')
+
+                    let tr_rows = ''
+
+                    if (response && response.length > 0) {
+                        response.forEach((element, idx) => {
+                            tr_rows += `<tr>
+                                            <td class="border border-black font-semibold px-2">${idx + 1}</td>
+                                            <td class="border border-black font-semibold px-2">${element.PO_DATE}</td>
+                                            <td class="border border-black font-semibold px-2">${element.PO_NO}</td>
+                                            <td class="border border-black font-semibold px-2">${element.VENDOR_NAME}</td>
+                                            <td class="border border-black font-semibold px-2">${element.STYLE_NO || ''}</td>
+                                            <td class="border border-black font-semibold px-2">${element.ORDER_NO || ''}</td>
+                                            <td class="border border-black font-semibold px-2">${element.ITEM_CODE}</td>
+                                            <td class="border border-black font-semibold px-2">
+                                                ${(Number(element.QUANTITY) || 0).toFixed(2)}
+                                            </td>
+                                            <td class="border border-black font-semibold px-2">
+                                                ${(Number(element.PRICE) || 0).toFixed(2)}
+                                            </td>
+                                            <td class="border border-black font-semibold px-2">${element.PROCESS, ''}</td>
+                                            <td class="border border-black font-semibold px-2">${element.FABRIC_TYPE}</td>
+                                        </tr>`
+                        });
+
+                    } else {
+                        tr_rows = `<tr>
+                                        <td class="font-bold text-center" colspan="8">No Records</td>
+                                    </tr>`
+                    }
+
+                    $('#item_table').html(tr_rows);
+
+                }, error : function(xhr, status, error) {
+                    console.error('alert unable to fetch the data : ', error)
+                }
+            })
+        } else {
+            alert('Kindly Select the Qty & Sub Group both')
+        }
+    }
+
+
+// function to show item preview as per the Meterage (FILTER)
+    function fabric_preview_meterage() {
+
+        let selected_grp = $('#selected_grp').val()
+        let fab_mtr = $('#fab_mtr').val()
+
+        if (selected_grp && fab_mtr) {
+            $.ajax({
+                url: '',
+                data : {
+                    'call': 'item_preview_meterage',
+                    'selected_grp': selected_grp,
+                    'fab_mtr': fab_mtr,
+                }, success : function(response) {
+
+                    // console.log('response : ', response)
+
+                    let tr_rows = ''
+
+                    if (response && response.length > 0) {
+                        response.forEach((element, idx) => {
+                            tr_rows += `<tr>
+                                            <td class="border border-black font-semibold px-2">${idx + 1}</td>
+                                            <td class="border border-black font-semibold px-2">${element.PO_DATE}</td>
+                                            <td class="border border-black font-semibold px-2">${element.PO_NO}</td>
+                                            <td class="border border-black font-semibold px-2">${element.VENDOR_NAME}</td>
+                                            <td class="border border-black font-semibold px-2">${element.STYLE_NO}</td>
+                                            <td class="border border-black font-semibold px-2">${element.ORDER_NO}</td>
+                                            <td class="border border-black font-semibold px-2">${element.ITEM_CODE}</td>
+                                            <td class="border border-black font-semibold px-2">
+                                                ${(Number(element.QUANTITY) || 0).toFixed(2)}
+                                            </td>
+                                            <td class="border border-black font-semibold px-2">
+                                                ${(Number(element.PRICE) || 0).toFixed(2)}
+                                            </td>
+                                            <td class="border border-black font-semibold px-2">${element.PROCESS, ''}</td>
+                                            <td class="border border-black font-semibold px-2">${element.FABRIC_TYPE}</td>
+                                        </tr>`
+                        });
+
+                    } else {
+                        tr_rows = `<tr>
+                                        <td class="font-bold text-center" colspan="8">No Records</td>
+                                    </tr>`
+                    }
+
+                    $('#item_table').html(tr_rows);
+
+                }, error : function(xhr, status, error) {
+                    console.error('alert unable to fetch the data : ', error)
+                }
+            })
+        } else {
+            alert('Kindly Select the Qty & Sub Group both')
+        }
+    }
+
+
+// function to add rows
+    function addRow(tableid, count) {
+
+        var tbody = $(`#${tableid} tbody`);
+        var firstRow = tbody.find('tr:first');
+
+        // Destroy existing Select2 before cloning
+        firstRow.find('select.select-2').each(function () {
+            if ($(this).hasClass('select2-hidden-accessible')) {
+                $(this).select2('destroy');
+            }
+        });
+
+        // Clone the first row
+        var newRow = firstRow.clone();
+        newRow.find('input').val(''); // Clear input values
+
+        // Increment the counter
+        var counter = parseInt($(`#rows_count_${count}`).val() || 1) + 1;
+        $(`#rows_count_${count}`).val(counter);
+
+        // Update all name/id attributes for new row
+        newRow.find('input, select, label').each(function () {
+            var $el = $(this);
+
+            // Update name
+            var nameAttr = $el.attr('name');
+            if (nameAttr) {
+                var newNameAttr = nameAttr.replace(/(\d+)$/, counter);
+                $el.attr('name', newNameAttr);
+            }
+
+            // Update id
+            var idAttr = $el.attr('id');
+            if (idAttr) {
+                var newIdAttr = idAttr.replace(/(\d+)$/, counter);
+                $el.attr('id', newIdAttr);
+            }
+
+            // 🔹 Update inline event attributes (like oninput)
+            var oninputAttr = $el.attr('oninput');
+            if (oninputAttr) {
+                // Replace the *second* number argument in calc_amt(x, y)
+                oninputAttr = oninputAttr.replace(/calc_amt\(([^,]+),\s*\d+\)/, `calc_amt($1, ${counter})`);
+                $el.attr('oninput', oninputAttr);
+            }
+
+            // 🔹 Update inline event attributes (like oninput)
+            var onchangeAttr = $el.attr('onchange');
+            if (onchangeAttr) {
+                // Replace the *second* number argument in case_emb(x, y)
+                onchangeAttr = onchangeAttr.replace(/case_emb\(([^,]+),\s*\d+\)/, `case_emb($1, ${counter})`);
+                $el.attr('onchange', onchangeAttr);
+
+                onchangeAttr = onchangeAttr.replace(/bind_itemCode\(([^,]+),\s*\d+\)/, `bind_itemCode($1, ${counter})`);
+                $el.attr('onchange', onchangeAttr);
+            }
+
+            // 🔹 Update inline event attributes (like onclick)
+            var onclickAttr = $el.attr('onclick');
+            if (onclickAttr) {
+
+                // Replace the *second* number argument in fabric_preview(x, y)
+                onclickAttr = onclickAttr.replace(/fabric_preview\(([^,]+),\s*\d+\)/, `fabric_preview($1, ${counter})`);
+                $el.attr('onclick', onclickAttr);
+            }
+        });
+
+        // Append the new row
+        newRow.appendTo(tbody);
+
+        // Reinitialize Select2 after appending
+        tbody.find('select.select-2').select2({ width: 'resolve' });
+
+        // Adjust accordion height
+        adjustAccordionHeight($(`#${tableid}`).closest('.accordion-content'));
+    }
+
+
+// function to remove the last row
+    function RemoveRow(tableid, count) {
+
+        let tbody = $(`#${tableid} tbody`);
+        let Row = tbody.find('tr:last');
+
+        if (Row.prev().length === 0) {
+            alert('This Row Cannot be Removed');
+        } else {
+            var counter = parseInt($(`#rows_count_${count}`).val() || 1) - 1;
+            $(`#rows_count_${count}`).val(counter);
+            Row.remove();
+        }
+
+        // Adjust accordion height
+        adjustAccordionHeight($(`#${tableid}`).closest('.accordion-content'));
+    }
+
+
+
+// function to bind the dropdown options for the emb and printing
+    // function case_emb(index, row, inputVal = null) {
+
+    //     let Value = $(`#process_${index}_${row}`).val();
+    //     let dropdown = $(`#desc_${index}_${row}`);
+
+    //     if (dropdown) {
+            
+    //         dropdown.empty()
+    //         dropdown.append(`<option value="">Select an option</option>`);
+
+    //         if (Value === 'EMBROIDERY') {
+
+    //             dropdown.append(`
+    //                 <option value="GREIGE ON GREIGE" ${inputVal == 'GREIGE ON GREIGE' ? 'selected' : ''}>GREIGE ON GREIGE</option>
+    //                 <option value="TONE ON TONE" ${inputVal == 'TONE ON TONE' ? 'selected' : ''}>TONE ON TONE</option>
+    //             `);
+    //             dropdown.prop('disabled', false);
+    //         }
+
+    //         else if (Value === 'PRINTING') {
+
+    //             dropdown.append(`
+    //                 <option value="DIGITAL" ${inputVal == 'DIGITAL' ? 'selected' : ''}>DIGITAL</option>
+    //                 <option value="DISCHARGE" ${inputVal == 'DISCHARGE' ? 'selected' : ''}>DISCHARGE</option>
+    //                 <option value="PIGMENT" ${inputVal == 'PIGMENT' ? 'selected' : ''}>PIGMENT</option>
+    //                 <option value="PROCION" ${inputVal == 'PROCION' ? 'selected' : ''}>PROCION</option>
+    //                 <option value="DISPERSE" ${inputVal == 'DISPERSE' ? 'selected' : ''}>DISPERSE</option>
+    //             `);
+    //             dropdown.prop('disabled', false);
+
+    //         } 
+    //     }
+    // }
+
+    
+    
+// function to calculate the amount for except shell/lining
+    function calc_amt(index, row) {
+
+        let avg = parseFloat($(`#avg_${index}_${row}`).val()) || 0 // value of the input avg
+        let rate = parseFloat($(`#rate_${index}_${row}`).val()) || 0 // value of the input rate
+        let shrinkage = parseFloat($(`#shrinkage_${index}_${row}`).val()) || 0 // value of the input shrinkage
+        let wastage = parseFloat($(`#wastage_${index}_${row}`).val()) || 0 // value of the input wastage
+
+        let input_amt = $(`#amt_${index}_${row}`) // input amt
+        let input_curr_amt = $(`#curr_amt_${index}_${row}`) // input current amt
+
+        let CONVERSION_RATE = parseFloat($('#conversion_rate').val())
+
+        let amt_value = 0.0
+        let curr_amt_value = 0.0
+
+        if (avg && rate) {
+
+            amt_value = avg * rate // calculate amt value
+
+            if (shrinkage) {
+                amt_value = amt_value + ((amt_value * shrinkage) / 100 )  // calculate updated amt
+            }
+
+            if (wastage) {
+                amt_value = amt_value + ((amt_value * wastage) / 100 ) // calculate updated amt
+            }
+
+        }
+
+        // calculate curr_amt_value
+        curr_amt_value = amt_value / CONVERSION_RATE
+
+        // assign values
+        input_amt.val(amt_value.toFixed(2))
+        input_curr_amt.val(curr_amt_value.toFixed(2))
+
+        // 🔁 Recalculate sub-total for all rows dynamically
+        recalc_subtotal();
+    }
+
+
+// function to calculate the amount for shell/lining
+    function calculate_amt(index, row) {
+
+        const emb_dropdown = $(`#emb_sub_grp_${index}_${row}`).val();
+        const fab_rate = parseFloat($(`#fabric_rate_${index}_${row}`).val()) || 0;
+        const emb_rate = parseFloat($(`#emb_rate_${index}_${row}`).val()) || 0;
+        const wastage = parseFloat($(`#wastage_rate_${index}_${row}`).val()) || 0;
+        const shrinkage = parseFloat($(`#shrinkage_rate_${index}_${row}`).val()) || 0;
+        const dyeing_rate = parseFloat($(`#dyeing_rate_${index}_${row}`).val()) || 0;
+        const average = parseFloat($(`#average_rate_${index}_${row}`).val()) || 0;
+        const CONVERSION_RATE = parseFloat($('#conversion_rate').val()) || 1;
+
+        const input_amt = $(`#amount_rate_${index}_${row}`);
+        const input_curr_amt = $(`#curr_amount_rate_${index}_${row}`);
+
+        let amt_value = 0;
+
+        switch (emb_dropdown) {
+            case 'GREIGE ON GREIGE':
+                amt_value = fab_rate + emb_rate;
+                if (wastage) amt_value += (amt_value * wastage) / 100;
+                if (shrinkage) amt_value += (amt_value * shrinkage) / 100;
+                if (dyeing_rate) amt_value += dyeing_rate;
+                if (average) amt_value *= average;
+                break;
+            case 'TONE ON TONE':
+                amt_value = fab_rate + ((fab_rate * wastage) / 100);
+                if (dyeing_rate) amt_value += dyeing_rate;
+                if (emb_rate) amt_value += emb_rate;
+                if (average) amt_value *= average;
+                break;
+            default:
+                amt_value = fab_rate + ((fab_rate * wastage) / 100) + dyeing_rate;
+                if (average) amt_value *= average;
+        }
+
+        const curr_amt_value = amt_value / CONVERSION_RATE;
+
+        input_amt.val(amt_value.toFixed(2));
+        input_curr_amt.val(curr_amt_value.toFixed(2));
+
+        // 🔁 Recalculate sub-total for all rows dynamically
+        recalc_subtotal();
+    }
+
+
+// helper function to calculate the right Mt Column Values
+    function recalc_subtotal() {
+        let total_amt_value = 0.0;
+        
+        // ---- 🔹 Sum all fields starting with "amt_" ----
+        $('[id^="amt_"]').each(function () {
+            total_amt_value += parseFloat($(this).val()) || 0;
+        });
+
+        // ---- 🔹 Sum all fields starting with "amount_rate_" ----
+        $('[id^="amount_rate_"]').each(function () {
+            total_amt_value += parseFloat($(this).val()) || 0;
+        });
+
+        // ---- 🔹 Update subtotal ----
+        $('#sub_total').val(total_amt_value.toFixed(2));
+
+        // ---- 🔹 Get inputs ----
+        let sp_inr = parseFloat($('#sp_inr').val()) || 0; // User-entered value
+        let CONVERSION_RATE = parseFloat($('#conversion_rate').val()) || 1;
+
+        // ---- 🔹 Calculate margin percentage ----
+        // Formula: margin% = ((SP_INR - Total_Amt) / Total_Amt) * 100
+        let margin_perc = total_amt_value ? ((sp_inr - total_amt_value) / total_amt_value) * 100 : 0;
+
+        // ---- 🔹 Calculate SP_CURR ----
+        // Formula: SP_CURR = Total_Amt / Conversion_Rate
+        // let sp_curr = total_amt_value / CONVERSION_RATE;
+        let sp_curr = sp_inr / CONVERSION_RATE;
+
+        // ---- 🔹 Update fields ----
+        $('#margin_perc').val(margin_perc.toFixed(2));
+        $('#sp_curr').val(sp_curr.toFixed(2));
+    }
+
+
+// helper to dynamically adjust accordion height
+    function adjustAccordionHeight($accordionContent) {
+        if ($accordionContent.length) {
+            // temporarily remove transition to avoid visual jump
+            $accordionContent.css('transition', 'none');
+
+            // set height to auto to calculate scroll height
+            $accordionContent.css('max-height', 'none');
+            var newHeight = $accordionContent.prop('scrollHeight') + 'px';
+
+            // restore transition and set new height
+            setTimeout(() => {
+                $accordionContent.css({
+                    'transition': '',
+                    'max-height': newHeight
+                });
+            }, 10);
+        }
+    }
+
+
+// function to open Window to print Costing Sheet
+    function openInNewWindow(url) {
+        window.open(url, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+    }
+
+
+// function to enable column search in the modal table
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        if (!table) return;
+
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                // Always reselect tbody rows to handle dynamic content
+                const tbodyRows = table.querySelectorAll('tbody tr');
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+
+// ------------------- [ TOGGLE DRILLDOWN ] ----------------
+    function toggleAccordion(button) {
+        const content = button.nextElementSibling;
+        const icon = button.querySelector('svg');
+
+        if (content.style.maxHeight) {
+            content.style.maxHeight = null;
+            icon.classList.remove('rotate-180');
+        } else {
+            content.style.maxHeight = content.scrollHeight + "px";
+            icon.classList.add('rotate-180');
+        }
+    }
+
+
+// ------------------- [ FORM SAVE VALIDATION ] ----------------
+    $('#save-form').on('click', function (e) {
+        e.preventDefault();
+
+        var buyer_code = $("#buyer_code").val();
+        var style_no = $("#style_no").val();
+        var sp_inr = $("#sp_inr").val();
+
+        if (buyer_code && style_no && sp_inr) {
+            $('form').submit();
+        } else {
+            alert('Kindly fill data properly.');
+        }
+    });
+    
+
+// ------------------- [ TO SHOW THE VALUES FILLED BY IN CASE OF UPDATE ] ----------------
+    function fetch_record () {
+
+        $.ajax({
+            url: '',
+            data : {
+                'call' : 'fetch_record',
+            }, success : function(response) {
+
+                let result = response.result[0]
+                let details = response.result[0]['Details']
+
+                let desc_data = response.description_data
+
+                if (response.result && response.result.length > 0) {
+
+                    $('#accordion_count ').val(11)
+
+                    $('#costing_date').val(result.Costing_Date)
+                    $('#buyer_code').val(result.Buyer_Code)
+
+                    bind_style(result.Style_No) // to selected Style No
+                    
+                    $('#qty').val(result.Qty)
+                    $('#costing_type').val(result.Costing_Type)
+                    $('#description').val(result.Description)
+                    $('#season').val(result.Season_Code)
+                    $('#ship_mode').val(result.Shipment_Mode)
+                    $('#packing_type').val(result.Packing_Type)
+                    $('#sam').val(result.SAM)
+                    $('#remarks').val(result.Remarks)
+
+                    $('#sub_total').val(result.Sub_Total)
+                    $('#margin_perc').val(result.Margin_Perc)
+                    $('#comission_perc').val(result.Commission_Perc)
+                    $('#fin_costing').val(result.Fin_Costing)
+                    $('#sp_inr').val(result.SP_INR)
+                    $('#sp_curr').val(result.SP_CURR)
+                    $('#sp_round').val(result.SP_Round)
+
+                    desc_data.forEach((element, idx) => {
+
+                        if (element in details) {
+
+                            let table_id = 'costing_data_' + (idx + 1);
+                            let count = idx + 1; // desc_data array index
+
+                            // Loop through each item in details[element]
+                            details[element].forEach((item, j) => {
+
+                                if (item.Item_Head != 'SHELL' && item.Item_Head != 'LINING') {
+
+                                    // Add a new row if this is not the first item
+                                    if (j > 0) {
+                                        addRow(table_id, count);
+                                    }
+
+                                    $(`#sub_grp_${count}_${j+1}`).val(item.Item_SubGrp).trigger('change'); // rohit
+
+                                    $(`#desc_${count}_${j+1}`).val(item.Descs) // rohit
+                                    
+                                    $(`#uom_${count}_${j+1}`).val(item.UOM);
+                                    $(`#avg_${count}_${j+1}`).val(item.Avg_Pcs);
+                                    $(`#rate_${count}_${j+1}`).val(item.Rate);
+                                    $(`#shrinkage_${count}_${j+1}`).val(item.Shrinkage);
+                                    // $(`#break_up_${count}_${j+1}`).val(item.Amount); // or whatever field maps here
+                                    $(`#width_${count}_${j+1}`).val(item.Width);
+                                    $(`#wastage_${count}_${j+1}`).val(item.Wastage);
+                                    $(`#amt_${count}_${j+1}`).val(item.Amount);
+                                    $(`#curr_amt_${count}_${j+1}`).val(item.Current_Amt);
+                                    $(`#gross_avg_${count}_${j+1}`).val(item.Gross_Avg); // if exists
+                                    $(`#remarks_${count}_${j+1}`).val(item.Dt_Remarks); // if exists
+
+                                } else {
+                                    for (let j = 0; j < 3; j++) {
+
+                                        let i = item.Item_Head == 'SHELL' ? 1 : 2;
+                                        let fabric_sub_grp = $(`#fabric_sub_grp_${i}_${j}`);
+
+                                        // If this row already has a value, skip to the next one
+                                        if (fabric_sub_grp.val()) continue;
+
+                                        // Fill all the fields for this first empty row
+                                        fabric_sub_grp.val(item.Item_SubGrp);
+                                        let emb_sub_grp = $(`#emb_sub_grp_${i}_${j}`);
+                                        emb_sub_grp.val(item.Descs);
+                                        
+                                        $(`#fabric_rate_${i}_${j}`).val(item.Rate);
+                                        $(`#width_rate_${i}_${j}`).val(item.Width);
+                                        $(`#emb_rate_${i}_${j}`).val(item.Emb_Rate);
+                                        $(`#wastage_rate_${i}_${j}`).val(item.Wastage);
+                                        $(`#dyeing_rate_${i}_${j}`).val(item.Dyeing_Rate);
+                                        $(`#average_rate_${i}_${j}`).val(item.Avg_Pcs);
+                                        $(`#remarks_rate_${i}_${j}`).val(item.Dt_Remarks);
+                                        $(`#amount_rate_${i}_${j}`).val(item.Amount);
+                                        $(`#curr_amount_rate_${i}_${j}`).val(item.Current_Amt);
+
+                                        // ✅ Only bind item code once, for the first empty row
+                                        bind_itemCode(i, j, item.Item_Code);
+
+                                        // Stop the loop after filling one row
+                                        break;
+                                    }
+                                }
+                            });
+                        }
+                    });
+
+                    // Reinitialize Select2 correctly
+                    // $('.select-2').select2({
+                    //     width: '100%',
+                    //     dropdownAutoWidth: true
+                    // });
+                    // $('.select2-search__field').prop('readonly', true);
+
+
+                    // Destroy any existing Select2 instances
+                    $('.select-2').select2('destroy');
+
+                    // Reinitialize each select individually
+                    $('.select-2').each(function() {
+                        var isEditable = $(this).hasClass('editable'); // check if editable
+
+                        $(this).select2({
+                            width: '100%',
+                            tags: isEditable,       // allow adding new tags if editable
+                            dropdownAutoWidth: true,
+                            placeholder: 'Select an option',
+                            allowClear: true
+                        });
+                    });
+
+                    // Make the search input readonly for non-editable selects
+                    $(document).on('select2:open', function(e) {
+                        var select = $(e.target);
+                        if (!select.hasClass('editable')) {
+                            $('.select2-search__field').prop('readonly', true);
+                        } else {
+                            $('.select2-search__field').prop('readonly', false);
+                        }
+                    });
+
+
+                }
+
+            }, error : function(xhr,data,error) {
+                console.error('Alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+
+// ---------------- [ to check if costing_no is selected then fill the saved data ] -------------------------
+    document.addEventListener('DOMContentLoaded', function() {
+
+        let selected_costing_no = $('#selected_costing_no').val()
+
+        if (selected_costing_no) {
+            fetch_record()
+        }
+    })
+
+
+// function to prevent the form save on clicking the { ENTER BTN } --------
+    document.addEventListener('DOMContentLoaded', function() {
+
+        const form = document.getElementById("form-exists");
+
+        if (form) {
+            form.addEventListener("keydown", function(event) {
+                if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+                    event.preventDefault();
+                }
+            });
+        }
+
+        enableColumnSearch('modal_table'); // enable column seach for the modal table
+    });
+
+
+// funtion to close the item modal
+    function closeModal() {
+        document.getElementById('modal').classList.add('hidden');
+    }
+</script>
+</html>

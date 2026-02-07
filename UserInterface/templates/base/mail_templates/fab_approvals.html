@@ -1,0 +1,141 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Pending Fabric Activity Submission to Merchants</title>
+    <style>
+        table { 
+            width: 100%; 
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td { 
+            border: 1px solid #333;
+            padding: 3px;
+            text-align: center;
+        }
+        th { 
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+
+    <h4>{{ mail_title }}</h4>
+
+    {% for buyer_name, details in email_data.items %}
+        <ul style="list-style: circle; text-align: left;">
+            <li style="font-weight: 700;">{{ buyer_name }} | {{ recipient }}</li>
+        </ul>
+        
+        <table>
+            <thead>
+                <tr>
+                    {% for title in thead %}
+                        <th>{{ title }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in details %}
+                <tr>
+                    <td>{{ item.Style_No }}</td>
+                    <td style="white-space: nowrap;">{{ item.Order_No }}</td>
+                    <td>{{ item.Color }}</td>
+                    <td>{{ item.CP_Type }}</td>
+                    <td>{{ item.Activity_Name }}</td>
+                    <td>{{ item.Item_Code }}</td>
+                    <td>{{ item.Fabric_Type }}</td>
+                    <td>{{ item.Field_Title }}</td>
+                    <td style="white-space: nowrap;">{{ item.Completion_Date|date:'d-M-y' }}</td>
+                    <td style="color: red; white-space: nowrap; font-weight: 400;">{{ item.Target_Rcv_Date|date:'d-M-y' }}</td>
+                    <td>{{ item.Remark|default:'' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endfor %}
+
+    <h4>This is an automated mail. Please do not reply.</h4>
+</body>
+</html>
+
+
+
+
+
+
+
+
+<!-- Format 2 -->
+
+
+
+
+
+
+<!-- {% load custom_filters %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Meeting Reminder</title>
+    <style>
+        table { 
+            width: 100%; 
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td { 
+            border: 1px solid #333;
+            padding: 2px;
+            text-align: center;
+        }
+        th { 
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+
+    <h4>Note : Details of Scheduled Meetings for Today</h4>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Start On</th>
+                <th>End On</th>
+                <th>Visitor</th>
+                <th>Ishman_Team</th>
+                <th>Description</th>
+                <th>Location</th>
+                <th>Links</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for meeting_title, details in meeting_data.items %}       
+            <tr>
+                <td rowspan="{{ details|length }}"> {{ meeting_title }} </td>
+                    {% for item in details %}
+                        <td style="white-space: nowrap;">{{ item.Start_On }}</td>
+                        <td style="white-space: nowrap;">{{ item.End_On }}</td>
+                        <td>{{ item.Visitor }}</td>
+                        <td>{{ item.Ishman_Team }}</td>
+                        <td>{{ item.Description }}</td>
+                        <td>{{ item.Location }}</td>
+                        <td>
+                            <a href="{{ item.Links }}">
+                                Meeting Link
+                            </a>
+                        </td>
+                    {% endfor %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <h4>This is an automated mail. Please do not reply.</h4>
+</body>
+</html> -->
+

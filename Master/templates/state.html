@@ -1,0 +1,80 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} State {% endblock Title %}
+{% block pageName %} State {% endblock pageName %}
+
+{% if show_input_block %}
+{% block bodyContent %}
+<input id="auto_state_code" type="text" value="{{request.GET.auto_state_code}}" name="auto_state_code"  placeholder="Type here" class="form-input hidden" />
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+    <label for="state_code" class="form-labels">State Code :</label>
+    <input id="state_code" type="text" value="{{selected_data.state_code}}" name="state_code"  placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6 ">
+  <label for="state_name" class="form-labels">State :</label>
+  <input id="state_name" type="text" value="{{selected_data.state_name}}" name="state_name"  placeholder="Type here" class="form-input" />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="auto_country_code" class="form-labels">Country Code :</label>
+    <select name="auto_country_code" id="auto_country_code" class="form-input select-2">
+      <option value="">Select an option</option>
+      {% for row in country_codes %}
+        <option value="{{row.auto_country_code}}" {% if selected_data.auto_country_code.auto_country_code == row.auto_country_code %} selected {% endif %}>{{row.country_code}}</option>
+      {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+  <label for="app_state_code" class="form-labels">App State Code :</label>
+  <select name="app_state_code" id="app_state_code" class="form-input select-2">
+    <option value="">Select an option</option>
+    <option value="RI">RI</option>
+    <option value="PRMIR">PRMIR</option> 
+    <option value="MNG">MNG</option>
+    <option value="SPF">SPF</option>
+    <option value="NLR">NLR</option>
+    <option value="DNS">DNS</option>
+  </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="active" class="form-labels">Active :</label>
+    <select name="active" id="active" class="form-input select-2">
+      <option value="">Select an option</option>
+      <option value="1" {% if selected_data.active == 1 %} selected {% endif %}>True</option>
+      <option value="0" {% if selected_data.active == 0 %} selected {% endif %}>False</option> 
+      <!-- <option value="WY">Wadughi;udhg;adihgadyoming</option> -->
+      <!-- Add more options as needed -->
+    </select>
+</div>
+
+{% endblock %}
+{% endif %}
+
+{% block thead %}
+<tr>
+    <th>ID</th>
+    <th>Auto State Code</th>
+    <th>Country Code</th>
+    <th>State Code</th>
+    <th>State Name</th>
+    <th>App State Code</th>
+    <th>Active</th>
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% for row in state_data %}
+<tr class="hover {% if request.GET.auto_state_code == row.auto_state_code %}!bg-teal-100 hover:!bg-teal-200 {% endif %}">
+  <td>{{ row.id }}</a></td>
+    <td><a href="/master/state/?auto_state_code={{ row.auto_state_code }}" class="link link-primary">{{row.auto_state_code}}</a></td>
+    <td>{{row.auto_country_code.country_code}}</td>
+    <td>{{row.state_code}}</td>
+    <td>{{row.state_name}}</td>
+    <td>{{row.apps_state_code}}</td>
+    <td>{{row.active}}</td>
+</tr>
+{% endfor %}
+{% endblock tbody%}

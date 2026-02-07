@@ -1,0 +1,398 @@
+{% load custom_filters %}
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title> Master | Help Desk </title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script src="{% static 'js/jquery.js' %}"></script>
+    <style>
+        .left-border {
+            border-left: 4px solid #3b82f6; /* Blue-500 */
+        }
+
+        #Page_buttons, #tableDiv {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900">
+
+  {% include './base/base-form-table.html' %}
+
+  <div class="p-1">
+
+    <!-- Main Title -->
+    <div class="bg-blue-500 text-white p-2 text-lg text-center rounded font-semibold shadow-sm">
+      <h2>🛠️ Help Desk to Replace Styles in KPI & Some Apps Details 🛠️</h2>
+    </div>
+
+    <!-- Table Block -->
+    <div class="table-container overflow-x-auto mt-4 border rounded-md mx-2 mb-10 bg-white shadow">
+      <div class="max-h-[75vh] overflow-y-auto">
+
+        {% for unit_name, buyers in report_data.items %}
+
+          <!-- Section Header -->
+          <h3 class="py-2 px-3 bg-slate-200 font-bold {% if not forloop.first %}mt-4 {% endif %}rounded left-border text-lg underline sticky top-0 text-blue-800 shadow-sm">
+            📦 {{ unit_name }}
+          </h3>
+
+          {% with buyers|to_dict as clean_buyers %}
+              {% for buyer_code, styles in clean_buyers.items %}
+                    {% if not forloop.first %} <div class="h-3"></div> {% endif %}
+
+                    <!-- Buyer Info -->
+                    <h4 class="flex justify-between items-center text-black font-semibold mt-2 py-1.5 px-3 rounded bg-red-100 border border-red-300 sticky top-10">
+                        <span>👤 {{ buyer_code }}</span>
+
+                        {% if unit_name == 'KPI DETAILS' and buyer_code != 'FABRIC / EMBROIDERY TNA' and buyer_code != 'FABRIC APPROVALS' and buyer_code != 'MANUAL STYLE STATUS' and 'W' in base_rights %}
+                            <label class="inline-block bg-blue-600 text-white text-sm px-3 py-0.5 rounded cursor-pointer hover:bg-blue-700 transition" onclick="replace_styles('{{ buyer_code }}')">
+                                REPLACE ALL
+                            </label>
+                        {% endif %}
+                    </h4>
+
+                    {% if buyer_code != 'FABRIC / EMBROIDERY TNA' and buyer_code != 'FABRIC APPROVALS' and buyer_code != 'MANUAL STYLE STATUS' %}
+                        <!-- Table -->
+                        <div class="mt-2 overflow-x-auto rounded-md border border-gray-300">
+                            <table class="w-full border-collapse text-sm">
+                                <thead>
+                                    {% if unit_name == 'KPI DETAILS' %}
+                                    <tr>
+                                        <th class="bg-gray-500 border border-gray-300 text-white py-1">S No</th>
+                                        <th class="bg-gray-500 border border-gray-300 text-white py-1">BUYER NAME</th>
+                                        <th class="bg-gray-500 border border-gray-300 text-white py-1">SAVED STYLE</th>
+                                        <th class="bg-gray-500 border border-gray-300 text-white py-1">NEW STYLE NO</th>
+                                        <th class="bg-gray-500 border border-gray-300 text-white py-1">ORDER NO</th>
+                                    </tr>
+                                    {% else %}
+                                        <tr>
+                                        <th class="bg-gray-500 border border-gray-300 text-white py-1">S No</th>
+                                        <th class="bg-gray-500 border border-gray-300 text-white py-1">STYLE NO</th>
+                                        <th class="bg-gray-500 border border-gray-300 text-white py-1">ORDER NO</th>
+                                    </tr>
+                                    {% endif %}
+                                </thead>
+                                <tbody>
+                                    {% if styles %}
+                                        {% for row in styles %}
+                                            {% if unit_name == 'KPI DETAILS' %}
+                                                    <tr class="group hover:bg-blue-50 transition-colors">
+                                                        <td class="p-1 font-medium text-center border border-gray-300">{{ forloop.counter }}</td>
+                                                        <td class="p-1 font-medium text-center border border-gray-300">{{ row.BUYER_NAME }}</td>
+                                                        <td class="p-1 font-medium text-center border border-gray-300">{{ row.SAVED_STYLE }}</td>
+                                                        <td class="p-1 font-medium text-center border border-gray-300 bg-emerald-100 group-hover:bg-emerald-200">{{ row.NEW_STYLE_NO }}</td>
+                                                        <td class="p-1 font-medium text-center border border-gray-300 bg-amber-100 group-hover:bg-amber-200">{{ row.REAL_ORDER_NO }}</td>
+                                                    </tr>
+                                            {% elif unit_name == 'APPS DETAILS' %}
+                                                <tr class="group hover:bg-blue-50 transition-colors">
+                                                    <td class="p-1 font-medium text-center border border-gray-300">{{ forloop.counter }}</td>
+                                                    <td class="p-1 font-medium text-left px-2 border border-gray-300 bg-emerald-100 group-hover:bg-emerald-200">{{ row.STYLE_NO }}</td>
+                                                    <td class="p-1 font-medium text-left px-2 border border-gray-300 bg-amber-100 group-hover:bg-amber-200">{{ row.ORDER_NO }}</td>
+                                                </tr>
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr>
+                                            <td class="text-center font-semibold border border-gray-400 py-2 text-gray-600" colspan="5">
+                                                NO STYLE TO REPLACE
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        {% for title, dtl in styles.items %}
+                            <h4 class="flex justify-between items-center text-black font-semibold mt-2 py-1.5 px-3 rounded border border-red-300"> 
+                                {{ title }}
+                                {% if 'W' in base_rights and title == 'FABRIC STYLE' or 'W' in base_rights and title == 'APPROVALS STYLE' or 'W' in base_rights and title == 'MANUAL STATUS STYLE' %}
+                                    <label class="inline-block bg-blue-600 text-white text-sm px-3 py-0.5 rounded cursor-pointer hover:bg-blue-700 transition" onclick="replace_styles('{{ title }}')">
+                                        REPLACE ALL
+                                    </label>
+                                {% endif %}
+                            </h4>
+                            {% if title == 'FABRIC STYLE' or title == 'APPROVALS STYLE' or title == 'MANUAL STATUS STYLE' %}
+                                <div class="mt-2 overflow-x-auto rounded-md border border-gray-300">
+                                    <table class="w-full border-collapse text-sm">
+                                        <thead>
+                                            <tr>
+                                                <th class="bg-gray-500 border border-gray-300 text-white py-1">S No</th>
+                                                <th class="bg-gray-500 border border-gray-300 text-white py-1">BUYER NAME</th>
+                                                <th class="bg-gray-500 border border-gray-300 text-white py-1">SAVED STYLE</th>
+                                                <th class="bg-gray-500 border border-gray-300 text-white py-1">NEW STYLE NO</th>
+                                                <th class="bg-gray-500 border border-gray-300 text-white py-1">ORDER NO</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% if dtl %}
+                                                {% for row in dtl %}
+                                                    <tr class="group hover:bg-blue-50 transition-colors">
+                                                        <td class="p-1 font-medium text-center border border-gray-300">{{ forloop.counter }}</td>
+                                                        <td class="p-1 font-medium text-center border border-gray-300">{{ row.BUYER_NAME }}</td>
+                                                        <td class="p-1 font-medium text-center border border-gray-300">{{ row.SAVED_STYLE }}</td>
+                                                        <td class="p-1 font-medium text-center border border-gray-300 bg-emerald-100 group-hover:bg-emerald-200">{{ row.NEW_STYLE_NO }}</td>
+                                                        <td class="p-1 font-medium text-center border border-gray-300 bg-amber-100 group-hover:bg-amber-200">{{ row.REAL_ORDER_NO }}</td>
+                                                    </tr>
+                                                {% endfor %}
+                                            {% else %}
+                                                <tr>
+                                                    <td class="text-center font-semibold border border-gray-400 py-2 text-gray-600" colspan="5">
+                                                        NO STYLE TO REPLACE
+                                                    </td>
+                                                </tr>
+                                            {% endif %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% elif title == 'ITEM REPLACE' %}
+                                {% for type, data in dtl.items %}
+
+                                    <h4 class="flex justify-between items-center text-black font-semibold mt-2 py-1.5 px-3 rounded border border-black">
+                                        {{ type }}
+                                    </h4>
+                                    <div class="mt-2 overflow-x-auto rounded-md border border-gray-300">
+                                        <table class="w-full border-collapse text-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th class="bg-gray-500 border border-gray-300 text-white py-1">S No</th>
+                                                    <th class="bg-gray-500 border border-gray-300 text-white py-1">ACTION</th>
+                                                    <th class="bg-gray-500 border border-gray-300 text-white py-1">BUYER NAME</th>
+                                                    <th class="bg-gray-500 border border-gray-300 text-white py-1">STYLE NO</th>
+                                                    <th class="bg-gray-500 border border-gray-300 text-white py-1">ORDER NO</th>
+                                                    <th class="bg-gray-500 border border-gray-300 text-white py-1">REAL ITEM</th>
+                                                    <th class="bg-gray-500 border border-gray-300 text-white py-1">SAVED ITEM</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% if data %}
+                                                    {% for row in data %}
+                                                        <tr class="group hover:bg-blue-50 transition-colors">
+                                                            <td class="p-1 font-medium text-center border border-gray-300">{{ forloop.counter }}</td>
+                                                            <td class="py-1 font-medium text-center border border-gray-300">
+                                                                {% if 'W' in base_rights %}
+                                                                    <label class="border border-blue-600 px-2 text-blue-600 hover:bg-blue-600 hover:text-white" onclick="get_replace_item('{{ type }}', '{{ row.STYLE_NO }}', '{{ row.ORDER_NO }}')">
+                                                                        REPLACE
+                                                                    </label>
+                                                                {% endif %}
+                                                            </td>
+                                                            <td class="p-1 font-medium text-center border border-gray-300">{{ row.Buyer_Name }}</td>
+                                                            <td class="p-1 font-medium text-center border border-gray-300">{{ row.STYLE_NO }}</td>
+                                                            <td class="p-1 font-medium text-center border border-gray-300">{{ row.ORDER_NO }}</td>
+                                                            <td class="p-1 font-medium text-center border border-gray-300 bg-emerald-100 group-hover:bg-emerald-200">{{ row.REAL_ITEM_CODE }}</td>
+                                                            <td class="p-1 font-medium text-center border border-gray-300 bg-amber-100 group-hover:bg-amber-200">{{ row.SAVE_ITEM_CODE }}</td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <tr>
+                                                        <td class="text-center font-semibold border border-gray-400 py-2 text-gray-600" colspan="7">
+                                                            NO ITEM TO REPLACE
+                                                        </td>
+                                                    </tr>
+                                                {% endif %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endfor %}
+                        
+                    {% endif %}
+              {% endfor %}
+          {% endwith %}
+        {% endfor %}
+
+      </div>
+    </div>
+  </div>
+
+
+    <!-- Modal to Replace the Item_Code -->
+    <div id="item_replace_mdl" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+        <!-- Modal Container -->
+        <div class="bg-white rounded-lg shadow-lg w-2/3 p-3">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center border-b pb-2">
+                <h2 class="text-lg font-semibold">ITEM REPLACE</h2>
+                <label onclick="close_modal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                    ✖
+                </label>
+            </div>
+
+            <!-- Modal Body with Scrollable -->
+            <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 px-2">
+                <div class="grid grid-cols-3 gap-4">
+
+                    <input type="text" id="mt_id" name="mt_id" class="hidden">
+                    <input type="text" id="Screen_Name" name="Screen_Name" class="hidden">
+
+                    <!-- Buyer Input -->
+                    <div class="flex flex-col">
+                        <label for="buyer_name" class="mb-1 text-sm font-medium text-gray-600">BUYER NAME</label>
+                        <input type="text" id="buyer_name" name="buyer_name" placeholder="Enter Buyer" class="w-full p-2 rounded-md border border-gray-300" readonly/>
+                    </div>
+
+                    <!-- Style Input -->
+                    <div class="flex flex-col">
+                        <label for="style_no" class="mb-1 text-sm font-medium text-gray-600">STYLE NO</label>
+                        <input type="text" id="style_no" name="style_no" placeholder="Enter Style" class="w-full p-2 rounded-md border border-gray-300" readonly/>
+                    </div>
+
+                    <!-- Order Input -->
+                    <div class="flex flex-col">
+                        <label for="order_no" class="mb-1 text-sm font-medium text-gray-600">ORDER NO</label>
+                        <input type="text" id="order_no" name="order_no" placeholder="Enter Order" class="w-full p-2 rounded-md border border-gray-300" readonly/>
+                    </div>
+
+                    <!-- Item Code Dropdown -->
+                    <div class="flex flex-col">
+                        <label for="itemCode" class="mb-1 text-sm font-medium text-gray-600">ITEM CODE</label>
+                        <select id="itemCode" name="itemCode" class="w-full p-2 rounded-md border border-gray-300">
+                            <option value="">Select Item Code</option>
+                        </select>
+                    </div>
+
+                    <!-- New Item Code Textarea -->
+                    <div class="flex flex-col col-span-2">
+                        <label for="newItemCode" class="mb-1 text-sm font-medium text-gray-600">NEW ITEM CODE</label>
+                        <textarea id="newItemCode" name="newItemCode" rows="1" placeholder="Enter New Item Code"class="w-full p-2 rounded-md border border-gray-300"></textarea>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Modal Footer -->
+            <div class="mt-2 flex justify-end gap-2">
+                <label onclick="replace_item()" class="px-4 py-1 bg-blue-500 text-white rounded hover:bg-blue-700 cursor-pointer">
+                    Save
+                </label>
+                <label onclick="close_modal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                    Close
+                </label>
+            </div>
+        </div>
+    </div>
+</body>
+
+<script>
+
+// ----------------- [ Replace Style_No ] ------------------------
+    function replace_styles (table) {
+        $.ajax({
+            url: '',
+            data: {
+                'call' : 'replace_style',
+                'table' : table,
+            }, success: function(response) {
+                alert(response.message)
+            }, error: function (xhr, data, error) { 
+                console.log('alert unable to fetch the data : ', error)
+             }
+        })
+    }
+
+    
+// ----------------- [ To Close Modal ] ------------------------
+    function close_modal() {
+        let dropdown = $('#itemCode')
+        dropdown.empty()
+        dropdown.append('<option value=""> Select an option </option> ')
+
+        document.getElementById('buyer_name').value = ''
+        document.getElementById('style_no').value = ''
+        document.getElementById('order_no').value = ''
+        document.getElementById('mt_id').value = ''
+        document.getElementById('Screen_Name').value = ''
+        document.getElementById('newItemCode').value = ''
+
+        document.getElementById('item_replace_mdl').classList.add('hidden');
+    }
+
+    
+// ----------------- [ Get Replacing Item ] ------------------------
+    function get_replace_item (table, style, order) {
+
+        document.getElementById('item_replace_mdl').classList.remove('hidden');
+        document.getElementById('Screen_Name').value = table
+
+        $.ajax({
+            url: '',
+            data: {
+                'call' : 'get_item',
+                'table' : table,
+                'style' : style,
+                'order' : order,
+            }, success: function(response) {
+
+                console.log('response : ', response)
+                
+                let dropdown = $('#itemCode')
+                dropdown.empty()
+                dropdown.append(`<option value=''> Select an option </option>`)
+
+                if (response && response.length > 0) {
+
+                    document.getElementById('buyer_name').value = response[0].Buyer_Name
+                    document.getElementById('style_no').value = response[0].Style_No
+                    document.getElementById('order_no').value = response[0].Order_No
+                    document.getElementById('mt_id').value = response[0].Mt_Id
+
+                    for (let i = 0; i < response.length; i++ ) {
+                        let options = response[i].ITEM_CODE.split('|')
+                        options.forEach(element => {
+                            dropdown.append(`<option value='${element}'>${element}</option>`)
+                        });
+                    }
+
+                }
+
+            }, error: function (xhr, data, error) { 
+                console.log('alert unable to fetch the data : ', error)
+             }
+        })
+    }
+
+
+// ----------------- [ Perform Replacing Item ] ------------------------
+    function replace_item () {
+
+        let buyer = $('#buyer_name').val()
+        let style = $('#style_no').val()
+        let order = $('#order_no').val()
+        let itemCode = $('#itemCode').val()
+        let newItemCode = $('#newItemCode').val()
+        let mt_id = $('#mt_id').val()
+
+        let Screen_Name = $('#Screen_Name').val()
+
+        if (buyer && style && order && itemCode && newItemCode) {
+             $.ajax({
+                url: '',
+                data: {
+                    'call' : 'replace_item',
+                    'style' : style,
+                    'order' : order,
+                    'itemCode' : itemCode,
+                    'newItemCode' : newItemCode,
+                    'Screen_Name' : Screen_Name,
+                    'mt_id' : mt_id,
+                }, success: function(response) {
+                    alert(response.message)
+                    if (response.status === 1 ) {
+                        close_modal()
+                    }
+
+                }, error: function (xhr, data, error) { 
+                    console.log('alert unable to fetch the data : ', error)
+                }
+            })
+        } else {
+            alert('Kindly Select all the Input fields')
+        }
+    }
+
+</script>
+</html>

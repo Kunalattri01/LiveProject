@@ -1,0 +1,196 @@
+<!-- Meeting Registration Modal -->
+<div id="entryModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl p-6 relative">
+    <h2 class="text-2xl font-bold mb-4 text-center">Register a Meeting</h2>
+    
+    <form id="meetingForm" class="space-y-4" method="post">
+        {% csrf_token %}
+
+        <!-- Hidden Date Field (auto-filled on dateClick) -->
+        <input type="hidden" id="selectedDate" name="selectedDate" />
+        <input type="hidden" id="meeting_id" name="meeting_id" />
+
+        <!-- Title -->
+        <div>
+        <label class="block text-sm font-medium mb-1" for="meetingTitle">Title</label>
+        <input type="text" id="meetingTitle" name="meetingTitle" class="w-full border px-3 py-2 rounded" placeholder="Enter meeting title" required/>
+        </div>
+
+        <div class="flex w-full gap-4">
+            <!-- Location -->
+            <div class="w-1/2"> 
+            <label class="block text-sm font-medium mb-1" for="location">Location</label>
+            <input type="text" id="location" name="location" class="w-full border px-3 py-2 rounded" placeholder="e.g., Conference Room A or Zoom" required/>
+            </div>
+        
+            <!-- Link -->
+            <div class="w-1/2">
+            <label class="block text-sm font-medium mb-1" for="meetingLink">Meeting Link (if any) </label>
+            <input type="url" id="meetingLink" name="meetingLink" class="w-full border px-3 py-2 rounded" placeholder="https://your-meeting-link.com" />
+            </div>
+        </div>
+
+        <div class="flex w-full gap-4">
+            <!-- Start Time -->
+            <div class="w-1/2">
+                <label class="block text-sm font-medium mb-1" for="startTime">Start Time</label>
+                <input type="datetime-local" id="startTime" name="startTime" class="w-full border px-3 py-2 rounded" required/>
+            </div>
+    
+            <!-- End Time -->
+            <div class="w-1/2">
+                <label class="block text-sm font-medium mb-1" for="endTime">End Time</label>
+                <input type="datetime-local" id="endTime" name="endTime" class="w-full border px-3 py-2 rounded" required/>
+            </div>
+        </div>
+
+        <div class="flex w-full gap-4">
+            <!-- Start Time -->
+            <div class="w-1/2">
+                <label class="block text-sm font-medium mb-1" for="meetingWith">Visitor</label>
+                <input id="meetingWith" name="meetingWith" type="text" placeholder="Meeting With (Buyer or Visitor)" class="w-full border px-3 py-2 rounded" required/>
+            </div>
+    
+            <!-- End Time -->
+            <!-- <div class="w-1/2">
+                <label class="block text-sm font-medium mb-1" for="our_participants">Our Participants</label>
+                <input id="our_participants" name="our_participants" type="text" placeholder="Our Participants (Ishman Team)" class="w-full border px-3 py-2 rounded" required />
+            </div> -->
+            <div class="w-1/2">
+            <label class="block text-sm font-medium mb-1" for="our_participants">Our Participants</label>
+            <select name="our_participants" id="our_participants" class="w-full border px-3 py-2 rounded select-2" multiple required>
+                <option value=""> Select an option </option>
+                {% for row in dropdown_emp %}
+                <option value="{{ row.EmpName }}"> {{ row.EmpName }} </option>
+                {% endfor %}
+            </select>
+            </div>
+        </div>
+
+        <!-- Description -->
+        <div>
+        <label class="block text-sm font-medium mb-1" for="description">Description</label>
+        <textarea id="description" name="description" rows="3" class="w-full border px-3 py-2 rounded" placeholder="Meeting details..."></textarea>
+        <!-- File Attachment -->
+        <!-- <div class="mt-2">
+            <label class="block text-sm font-medium mb-1" for="attachment">Attachment</label>
+            <input id="attachment" name="attachment" type="file" class="block w-full text-sm text-gray-500" />
+        </div> -->
+        </div>
+
+        <!-- Buttons -->
+        <div class="flex justify-end space-x-2 pt-4">
+        <button type="button" onclick="closeModal()" class="bg-gray-300 px-4 py-2 rounded hover:bg-gray-400">Cancel</button>
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Save</button>
+        </div>
+    </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById('startTime').addEventListener('change', function(){
+        let strt_time = document.getElementById('startTime').value
+        document.getElementById('endTime').min = strt_time;
+    })
+
+    function add_meeting(date) {
+        console.log('add called')
+
+        let date_obj = new Date(date);
+        let now = new Date();
+
+        let minDateTime;
+
+        // Check if the selected date is today
+        if (
+            date_obj.getFullYear() === now.getFullYear() &&
+            date_obj.getMonth() === now.getMonth() &&
+            date_obj.getDate() === now.getDate()
+        ) {
+            const now = new Date()
+            minDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+                .toISOString()
+                .slice(0, 16);
+        } else {
+
+            date_obj.setHours(0, 0, 0, 0); // Set to 12:00 AM (midnight)
+
+            const year = date_obj.getFullYear();
+            const month = String(date_obj.getMonth() + 1).padStart(2, '0');
+            const day = String(date_obj.getDate()).padStart(2, '0');
+            const hours = String(date_obj.getHours()).padStart(2, '0');
+            const minutes = String(date_obj.getMinutes()).padStart(2, '0');
+
+            minDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        // Set the min attribute of the datetime input
+        document.getElementById('startTime').min = minDateTime;
+        document.getElementById('startTime').value = minDateTime;
+
+        document.getElementById('endTime').min = minDateTime;
+
+        // Show the modal
+        document.getElementById('entryModal').classList.remove('hidden');
+    }
+
+    function update_meeting(index){
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_data',
+                'id': index
+            },success: function(response){
+                console.log('response : ', response)
+                let saved_data = response.saved_data[0]
+                console.log('saved_data : ', saved_data)
+
+                const mdl = document.getElementById('entryModal')
+                if(mdl.classList.contains('hidden')){
+                    mdl.classList.remove('hidden')
+                }
+
+                if(saved_data){
+                    let id = saved_data['Id']
+                    let title = saved_data['Title']
+                    let location = saved_data['Location']
+                    let link = saved_data['Links']
+                    let start_on = saved_data['Start_On']
+                    let end_on = saved_data['End_On']
+                    let visitor = saved_data['Visitor']
+                    let participants = saved_data['Ishman_Team']
+                    let description = saved_data['Description']
+
+                    document.getElementById('meeting_id').value = id
+                    document.getElementById('meetingTitle').value = title
+                    document.getElementById('location').value = location
+                    document.getElementById('meetingLink').value = link
+                    document.getElementById('startTime').value = start_on
+                    document.getElementById('endTime').value = end_on
+                    document.getElementById('meetingWith').value = visitor
+                    // document.getElementById('our_participants').value = participants
+                    document.getElementById('description').value = description
+
+                    console.log('exists')
+                }
+
+            },error: function(xhr, data, error){
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+        
+    // To Close the Entry form Modal
+    function closeModal() {
+        const fields = ['#meetingTitle', '#location', '#meetingLink', '#meetingWith', '#description' ,'#endTime'];
+
+        fields.forEach(selector => {
+            const input = document.querySelector(selector);
+            if (input) input.value = '';
+        });
+
+        $('#our_participants').val([]).trigger('change');
+        document.getElementById('entryModal').classList.add('hidden');
+    }
+        
+</script>

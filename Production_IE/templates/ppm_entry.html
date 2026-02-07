@@ -1,0 +1,260 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} PPM | Schedule PPM {% endblock Title %}
+{% block pageName %} Schedule PPM {% endblock pageName %}
+
+{% block bodyContent %}
+
+<input type="text" id="buyer" value="{{ request.GET.buyer_code }}" class="hidden">
+<input type="text" id="style" value="{{ request.GET.style_no }}" class="hidden">
+<input type="text" id="order" value="{{ request.GET.order_no }}" class="hidden">
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="ppm_date" class="form-labels">PPM Date :</label>
+    <input id="ppm_date" type="date" name="ppm_date" class="form-input w-full" readonly required/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="buyer_code" class="form-labels">Buyer :</label>
+    <select name="buyer_code" id="buyer_code" class="form-input select-2" onchange="bindStyleNo()">
+    <option value="">Select an option</option> 
+    {% for row in dropdown_buyer %}
+        <option value="{{ row.apps_buyer_code }}" {% if row.apps_buyer_code == request.GET.buyer_code %} selected {% endif %}>{{ row.buyer_name }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="style_no" class="form-labels">Style No :</label>
+    <select name="style_no" id="style_no" class="form-input select-2" onchange="bindOrder()">
+        <option value="">Select an option</option> 
+    </select>
+</div>
+
+<div class="flex items-center space-x-2 p-2 w-full md:w-1/6">
+  <input type="checkbox" id="schedule_all" name="schedule_all" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded
+        focus:ring-2 focus:ring-blue-500 focus:outline-none transition duration-150 ease-in-out" />
+  <label for="schedule_all" class="text-sm font-medium text-gray-800 select-none">
+    All Order No's Included
+  </label>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="order_no" class="form-labels">Order No ( If Schedule One ) : </label>
+    <select name="order_no" id="order_no" class="form-input select-2" onchange="bindInput()">
+        <option value="">Select an option</option> 
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="unit_code" class="form-labels">Unit Name :</label>
+    <select name="unit_code" id="unit_code" class="form-input select-2" multiple>
+    <option value="">Select an option</option> 
+    {% for row in dropdown_unit %}
+        <option value="{{ row.unit_code }}">{{ row.unit_name }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="merchant" class="form-labels">Merchant :</label>
+    <select name="merchant" id="merchant" class="form-input select-2" required>
+    <option value="">Select an option</option> 
+    {% for row in dropdown_merchant %}
+        <option value="{{ row.empcode }}">{{ row.empname }}</option>
+    {% endfor %}
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="order_qty" class="form-labels">Order Qty :</label>
+    <input id="order_qty" type="number" name="order_qty" class="form-input w-full" min="0" placeholder="Total Qty here" readonly/>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="fresh_nr" class="form-labels">Fresh/NR :</label>
+    <select name="fresh_nr" id="fresh_nr" class="form-input select-2" required>
+        <option value="">Select an option</option> 
+        <option value="F">FRESH</option> 
+        <option value="N">NOT REQUIRED</option> 
+    </select>
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="schedule_on" class="form-labels">Schedule Datetime :</label>
+    <input id="schedule_on" type="datetime-local" name="schedule_on" class="form-input w-full" step="60" required />
+</div>
+
+<div class="p-1 w-1/2 md:w-1/6">
+    <label for="meeting_type" class="form-labels">Meeting Type :</label>
+    <select name="meeting_type" id="meeting_type" class="form-input select-2" required>
+        <option value="">Select an option</option> 
+        <option value="Google Meet">Google Meet</option>
+        <option value="Manual">Manual</option> 
+        <option value="Microsoft Team">Microsoft Team</option> 
+        <option value="Zoom">Zoom</option> 
+    </select>
+</div>
+
+<div class="p-1">
+    <label for="meeting_link" class="form-labels">Meeting Link :</label>
+    <textarea name="meeting_link" id="meeting_link" class="form-input" placeholder="Meeting link here..." cols="31"  rows="1"></textarea>
+</div>
+{% endblock bodyContent %}
+
+
+{% block extraJs %}
+<script>
+
+    const current_date = "{{ current_date|safe }}";
+    const current_datetime = "{{ current_datetime|safe }}";
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        document.getElementById('ppm_date').value = current_date;
+        
+        // min date as the current date in meeting schedule datetime
+        const schedule_input = document.getElementById('schedule_on')
+        schedule_input.min = current_datetime;
+
+        schedule_input.addEventListener('input', () => {
+            let val = schedule_input.value;
+            if (val.length === 19) {  // format: "YYYY-MM-DDTHH:MM:SS"
+                // Force seconds to "00"
+                schedule_input.value = val.slice(0, 17) + "00";
+            }
+        })
+
+        document.getElementById('schedule_on').min = current_datetime;
+    })
+
+    document.addEventListener('DOMContentLoaded', function() {
+        let redirect_buyer = document.getElementById('buyer').value
+        let redirect_style = document.getElementById('style').value
+        
+
+        if (redirect_buyer) {
+            bindStyleNo()
+        }
+
+    })
+
+
+    // Fetch the show the Style No of the selected Buyer
+    const bindStyleNo = () => {
+        let buyer_code = $('#buyer_code').val()
+        let redirect_style = document.getElementById('style').value
+
+        $.ajax({
+            url: '',
+            data : {
+                'call': 'get_style',
+                'buyer_code' : buyer_code
+            }, success: (response) => {
+
+                let dropdown = $('#style_no')
+                dropdown.empty()
+                dropdown.append('<option value=""> Select an option </option>')
+
+                response.forEach(element => {
+                    dropdown.append(`<option value ="${element.Style_No}" ${element.Style_No === redirect_style ? 'selected' : ''}> ${element.Style_No} </option> `)
+                    element.Style_No === redirect_style ? bindOrder() : ''
+                });
+
+            }, error: (xhr, data, error) => {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+    // Fetch the show the Order No of the selected Buyer and its specific style
+    const bindOrder = () => {
+        let buyer_code = $('#buyer_code').val()
+        let style_no = $('#style_no').val()
+
+        let redirect_order = document.getElementById('order').value
+
+        $.ajax({
+            url: '',
+            data: {
+               'call': 'get_order',
+               'buyer_code' : buyer_code,
+               'style_no' : style_no,
+            }, success : (response) => {
+
+                let dropdown = $('#order_no')
+                dropdown.empty()
+                dropdown.append('<option value=""> Select an option </option>')
+
+                response.forEach(element => {
+                    dropdown.append(`<option value ="${element.Order_No}" ${element.Order_No === redirect_order ? 'selected' : ''}> ${element.Order_No} </option> `)
+                    element.Order_No === redirect_order ? bindInput() : ''
+                });
+
+            }, error : (xhr, data, error) => {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+    const bindInput = () => {
+        let buyer_code = $('#buyer_code').val()
+        let style_no = $('#style_no').val()
+        let order_no = $('#order_no').val()
+
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'input_dtls',
+                'buyer_code' : buyer_code,
+                'style_no' : style_no,
+                'order_no' : order_no
+            }, success : (response) => {
+
+                let result = response[0]
+                
+                let drp_merchant = $('#merchant');  
+                let drp_unit = $('#unit_code');
+
+                var unit_code = (result['Planning_Unit']).split(",") // we convert string to array
+                
+                drp_unit.find('option').each(function(){
+                    if (unit_code.includes($(this).val())){ // for using 'in' in javascript we use include
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                response.forEach(element => {
+                    drp_merchant.find('option').each(function () {
+                        if ($(this).val() === result.Plan_User) {
+                            drp_merchant.val(result.Plan_User).change(); // Select it and trigger change
+                        }
+                    });
+                });
+
+                $('#order_qty').val(result.Order_Qty)
+
+                $('.select-2').select2()
+                $('.select2-search__field').prop('readonly', true);
+
+
+            }, error : (xhr, data, error) => {
+                console.log('alert unable to fetch the data : ', error)
+            }
+        })
+    }
+
+    $('#form-save-btn').on('click',function(){
+
+        let buyer_code = $("#buyer_code").val()
+        let style_no = $("#style_no").val()
+        // let order_no = $("#order_no").val() || $('#schedule_all').prop("checked");
+
+        if (buyer_code && style_no){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+</script>
+{% endblock extraJs %}

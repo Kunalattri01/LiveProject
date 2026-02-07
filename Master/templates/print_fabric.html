@@ -1,0 +1,1026 @@
+{% load static %}
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fabric Plan Data</title>
+    <!-- <script src="https://cdn.tailwindcss.com"></script> -->
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script src="{% static 'js/jquery.js' %}"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <div class="bg-white shadow-md p-3 rounded-lg m-6" id="tab2">
+        <div class="flex justify-between items-center">
+            <div>
+                <span class="text-lg font-bold">Style No:</span>
+                <span class="text-lg font-medium text-gray-700" id="styleNo"></span>
+            </div>
+            <div>
+                <span class="text-lg font-bold">Order No:</span>
+                <span class="text-lg font-medium text-gray-700" id="OrderNo"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Title Section -->
+    <div class="flex justify-between items-center bg-white shadow p-3 rounded-lg mx-6">
+        <h1 class="text-xl font-bold text-gray-800" id="tna_title">
+            {% if request.GET.is_process == 'P' %}
+                Process Fabric TNA
+            {% elif request.GET.is_process == 'G' %}
+                Greige Fabric TNA
+            {% elif request.GET.is_process == 'E' %}
+                EMB Fabric TNA
+            {% else %}
+                Greige/Process Fabric TNA
+            {% endif %}
+        </h1>
+        <button class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 shadow-md focus:outline-none" onclick="printTables()">
+            Print
+        </button>
+    </div>
+
+    <!-- Table Section -->
+    <div class="overflow-x-auto mx-6 mt-6 bg-white shadow-md rounded-lg" id="table1">
+        <table class="table-auto w-full text-left border-collapse">
+            <thead class="bg-gray-100 border-b border-gray-300">
+                <tr>
+                    <th class="p-3 font-bold text-gray-700">STYLE NO : <span class="text-lg font-medium text-gray-700" id="styleNo."></span></th>
+                    <th class="p-3 font-bold text-gray-700">ORDER NO : <span class="text-lg font-medium text-gray-700" id="OrderNo."></span></th>
+                    <th class="p-3 font-bold text-gray-700">PLAN ON : <span class="text-lg font-medium text-gray-700"> {{ plan_on|date:'d-M-y' }} </span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="p-3 text-sm text-gray-800">
+                        <span class="font-bold text-gray-700 text-lg"> BUYER NAME : </span> 
+                        <span class="font-bold text-gray-700 text-lg"> {{ buyer_name.0.buyer_name }} </span>
+                    </td>
+                    <td class="p-3 text-sm text-gray-800" colspan="2">
+                        <span class="font-bold text-gray-700 text-lg">
+                        {% if request.GET.is_process == 'P' %}
+                            Process Fabric TNA
+                        {% elif request.GET.is_process == 'G' %}
+                            Greige Fabric TNA
+                        {% elif request.GET.is_process == 'E' %}
+                            EMB Fabric TNA
+                        {% else %}
+                            Greige/Process Fabric TNA
+                        {% endif %}
+                        </span>
+                        <!-- <span class="font-bold text-gray-700 text-lg"> PCD : </span> 
+                        <span class="font-bold text-gray-700 text-lg"> N/A </span>  -->
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="overflow-x-auto mx-6 mt-6 bg-white shadow-md rounded" id="table3">
+        <div class="p-1 bg-gray-200 font-bold text-center border border-gray-400 underline heading-div">
+            SUMMARY
+        </div>
+        <table class="table-auto w-full text-left border-collapse">
+            <thead class="bg-gray-100 border-b border-gray-300">
+                <tr class="bg-gray-200">
+                    <th class="font-bold text-gray-700 text-lg border border-black px-2">Process</th>
+                    <th class="font-bold text-gray-700 text-lg border border-black px-2">Start Date</th>
+                    <th class="font-bold text-gray-700 text-lg border border-black px-2">End Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in process_duration %}
+                    <tr>
+                        <td class="font-medium text-gray-700 text-lg border border-black px-2">{{ row.Process_Name }}</td>
+                        <td class="font-medium text-gray-700 text-lg border border-black px-2">{{ row.START_DATE|date:'d-M-y' }}</td>
+                        <td class="font-medium text-gray-700 text-lg border border-black px-2">{{ row.END_DATE|date:'d-M-y' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Table Section -->
+    <div class="overflow-x-auto mx-6 mt-6 bg-white shadow-md" id="table2">
+        <table class="table-auto w-full text-left border-collapse border border-gray-400">
+            <thead class="bg-gray-200 text-black">
+                <tr>
+                    <th class="px-2 py-1 font-semibold border border-black">Fabric</th>
+                    <th class="px-2 py-1 font-semibold border border-black">Date</th>
+                    <th class="px-2 py-1 font-semibold border border-black">Plan (Today)</th>
+                    <th class="px-2 py-1 font-semibold border border-black">Plan (Cumm)</th>
+                    <th class="px-2 py-1 font-semibold border border-black">Actual (Today)</th>
+                    <th class="px-2 py-1 font-semibold border border-black">Actual (Cumm)</th>
+                    <th class="px-2 py-1 font-semibold border border-black">Variance (Cumm)</th>
+                    <th class="px-2 py-1 font-semibold border border-black">Variance %</th>
+                    <th class="px-2 py-1 font-semibold border border-black">Filter Color</th>
+                    <th class="px-2 py-1 font-semibold border border-black">Return Qty</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in finaldata %}
+                    {% with parent_count=forloop.counter %}
+                        <tr class="border border-black hover:bg-gray-100 {% if not forloop.first %} group-top {% endif %}">
+                            <!-- Fabric Info -->
+                            <td class="p-2 text-sm text-gray-800 {% if not forloop.first %} border-t-2 border-black {% endif %}" rowspan="{{ row.Plans|length|default:1 }}">
+                                <div class="text-gray-700 font-bold">{{ row.ITEM_CODE }}</div>
+                                
+                                {% for po in row.POs %}
+                                    <div class="font-bold text-gray-700">
+                                        <span class="text-green-600 underline cursor-pointer" onclick="GreigeIssue('{{ po.PO_NO }}', '{{ request.GET.Order }}', '{{ request.GET.style }}')">
+                                                {{ po.PO_NO }} 
+                                        </span>
+                                        <span class="text-red-600 "> {{ po.VENDOR_NAME }} </span>
+                                        <span class="font-extrabold"> ( PO QTY : {{ po.PO_QUANTITY|format_number }} MTRS) </span>
+                                    </div>
+                                    {% if po.REPROCESS_ISSUE_QTY or po.REPROCESS_RCV_QTY %}
+                                        <!-- <div class="text-blue-700 font-bold">
+                                            REPROCESS ISSUE | RCV QTY : ( {{ po.REPROCESS_ISSUE_QTY|floatformat:2|format_number }} | {{ po.REPROCESS_RCV_QTY|floatformat:2|format_number }} ) MTRS
+                                        </div> -->
+                                        <div class="text-blue-700 font-bold">
+                                            ( REPROCESS ISSUE QTY : {{ po.REPROCESS_ISSUE_QTY|floatformat:2|format_number }} MTRS)
+                                        </div>
+                                        <div class="text-blue-700 font-bold">
+                                            ( REPROCESS RCV QTY : {{ po.REPROCESS_RCV_QTY|floatformat:2|format_number }} MTRS)
+                                        </div>
+                                        <div class="text-cyan-700 font-bold underline cursor-pointer" onclick="GetReprocessDtls()">
+                                            Get Reprocess Details
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+            
+                            <!-- Plans -->
+                            {% for plan in row.Plans %}
+                                {% if not forloop.first %}
+                                    <tr class="border border-black {% if not plan.Plan_Date %} bg-red-100 hover:bg-red-400 {% else %} hover:bg-gray-100 {% endif %}">
+                                {% endif %}
+                                <td class="text-black p-1 {% if forloop.first and not parent_count == 1 %} border-t-2 border-x {% else %} border {% endif %} border-black text-center">
+                                    {% if plan.Plan_Date %}
+                                        {{ plan.Plan_Date|date:'d-M-y' }}
+                                    {% elif plan.Actual_Date %}
+                                        {{ plan.Actual_Date|date:'d-M-y' }}
+                                    {% endif %}
+                                </td>
+                                <td class="text-black p-1 {% if forloop.first and not parent_count == 1 %} border-t-2 border-x {% else %} border {% endif %} border-black text-center"> {{ plan.Plan_Qty|default:0|format_number }} </td>
+                                <td class="text-black p-1 {% if forloop.first and not parent_count == 1 %} border-t-2 border-x {% else %} border {% endif %} border-black text-center"> {{ plan.Cummulated_Plan|default:0|format_number }} </td>
+                                <td class="text-black p-1 {% if forloop.first and not parent_count == 1 %} border-t-2 border-x {% else %} border {% endif %} border-black text-center"> {{ plan.Qty|default:0|format_number }} </td>
+                                <td class="text-black p-1 {% if forloop.first and not parent_count == 1 %} border-t-2 border-x {% else %} border {% endif %} border-black text-center"> {{ plan.Cummulated_Rcv|default:0|format_number }} </td>
+                                <td class="text-black p-1 {% if forloop.first and not parent_count == 1 %} border-t-2 border-x {% else %} border {% endif %} border-black text-center"> {{ plan.Variance|floatformat:2|format_number }} </td>
+                                <td class="text-black p-1 {% if forloop.first and not parent_count == 1 %} border-t-2 border-x {% else %} border {% endif %} border-black text-center" 
+                                {% if plan.Cummulated_Rcv and plan.Cummulated_Plan <= plan.Cummulated_Rcv %}
+                                        style="background-color:#6cf76c;"
+                                    {% elif plan.Variance_Percentage >= 1 and plan.Variance_Percentage <= 10 %}
+                                        style="background-color:#ffff9c;"
+                                    {% elif plan.Variance_Percentage > 10 %}
+                                        style="background-color:#ffbdbd;"
+                                    {% endif %} > 
+                                        {{ plan.Variance_Percentage|default:0|floatformat:2 }} % 
+                                </td>
+                                <td class="p-1 {% if forloop.first and not parent_count == 1 %} border-t-2 border-x {% else %} border {% endif %} border-black text-center"
+                                    {% if plan.Cummulated_Rcv and plan.Cummulated_Plan <= plan.Cummulated_Rcv %}
+                                        style="background-color:#6cf76c;"
+                                    {% elif plan.Variance_Percentage >= 1 and plan.Variance_Percentage <= 10 %}
+                                        style="background-color:#ffff9c;"
+                                    {% elif plan.Variance_Percentage > 10 %}
+                                        style="background-color:#ffbdbd;"
+                                    {% endif %} >
+                                    {% if plan.Cummulated_Rcv and plan.Cummulated_Plan <= plan.Cummulated_Rcv %}
+                                        Green
+                                    {% elif plan.Variance_Percentage >= 1 and plan.Variance_Percentage <= 10 %}
+                                        Yellow
+                                    {% elif plan.Variance_Percentage > 10 %}
+                                        Red
+                                    {% endif %}
+                                </td>
+                                <td class="p-1 {% if forloop.first and not parent_count == 1 %} border-t-2 border-x {% else %} border {% endif %} border-black text-center">0</td>
+                                {% if not forloop.first %}
+                                    </tr>
+                                {% endif %}
+                            {% endfor %}
+            
+                            <!-- No Plans Available -->
+                            {% if row.Plans|length == 0 %}
+                            <td colspan="9" class="text-center text-gray-500 py-2">No Plans Available</td>
+                            {% endif %}
+                        </tr>
+                    {% endwith %}
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="2" class="p-4">
+                    <strong>Entry By: </strong> <span class="font-medium"> {{ plan_by }} </span>
+                    </td>
+                    <td colspan="8" class="p-4 text-right">
+                    <strong>Authorized By:</strong> ______________________
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+        {% if comment_data %}
+        <div class="p-4">
+            <h4 class="font-bold text-lg">Comments :</h4>
+            <table>
+                <thead>
+                    <tr class="bg-gray-200">
+                        <th class="p-1 font-bold text-gray-700 border border-gray-700">Comment</th>
+                        <th class="p-1 font-bold text-gray-700 border border-gray-700">Comment Date</th>
+                        <th class="p-1 font-bold text-gray-700 border border-gray-700">Comment By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in comment_data %}
+                        <tr>
+                            <!-- <td>{{ row.Buyer_Name }}</td>
+                            <td>{{ row.Style_No }}</td>
+                            <td>{{ row.Order_No }}</td> -->
+                            <td class="p-0.5 px-2 font-semibold text-gray-700 border border-gray-700">{{ row.Comment }}</td>
+                            <td class="p-0.5 px-2 font-semibold text-gray-700 border border-gray-700">{{ row.Entry_On|date:'d-M-y' }}</td>
+                            <td class="p-0.5 px-2 font-semibold text-gray-700 border border-gray-700">{{ row.EmpName }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% endif %}
+    </div>
+    
+
+    <!-- Modal Background -->
+    <div id="greigeDetailModal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+        <!-- Modal Container -->
+        <div class="bg-white rounded-lg shadow-lg w-1/2 p-3">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center border-b pb-2">
+                <h2 class="text-lg font-semibold">Greige Issue Details</h2>
+                <label onclick="closeCommentModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                    ✖
+                </label>
+            </div>
+
+            <!-- Modal Body with Scrollable Table -->
+            <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+                <table class="w-full border-collapse border border-gray-300">
+                    <!-- Sticky Header -->
+                    <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10 text-sm">
+                        <tr>
+                            <th class="border border-gray-300 px-3 py-0.5">S No</th>
+                            <th class="border border-gray-300 px-3 py-0.5">ISSUE_DATE</th>
+                            <th class="border border-gray-300 px-3 py-0.5">ISSUE_NO</th>
+                            <th class="border border-gray-300 px-3 py-0.5">VENDOR_NAME</th>
+                            <th class="border border-gray-300 px-3 py-0.5">STYLE_NO</th>
+                            <th class="border border-gray-300 px-3 py-0.5">ORDER_NO</th>
+                            <!-- <th class="border border-gray-300 px-3 py-0.5">ITEM_CODE</th> -->
+                            <th class="border border-gray-300 px-3 py-0.5">QTY</th>
+                        </tr>
+                    </thead>
+                    <tbody id="quotation_dtls_table" class="text-gray-700 min-h-[50px]">
+                        <!-- Dynamic Comments will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="mt-2 flex justify-end">
+                <label onclick="closeCommentModal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                    Close
+                </label>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Modal Background -->
+    <div id="reprocess_modal" class="z-50 fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center hidden">
+        <!-- Modal Container -->
+        <div class="bg-white rounded-lg shadow-lg w-1/2 p-3">
+            <!-- Modal Header -->
+            <div class="flex justify-end items-center border-b pb-2">
+                <label onclick="closeReprocessModal()" class="text-gray-500 hover:text-red-500 cursor-pointer">
+                    ✖
+                </label>
+            </div>
+
+            <div>
+                <div class="w-full flex justify-between items-center borber-b-2 bg-gray-200 px-2">
+                    <h3 class="font-bold" id="md_style"></h3>
+                    <h3 class="font-bold" id="md_order"></h3>
+                    <h3 class="font-bold" id="md_po"></h3>
+                </div>
+                <div class="w-full text-center border-2">
+                    <h3 class="font-bold" id="md_item"></h3>
+                </div>
+            </div>
+
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center border-y pt-3">
+                <h2 class="text-lg font-semibold">Reprocess Issue Details</h2>
+            </div>
+
+            <!-- Modal Body with Scrollable Table -->
+            <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+                <table class="w-full border-collapse border border-gray-300">
+                    <!-- Sticky Header -->
+                    <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10 text-sm">
+                        <tr>
+                            <th class="border border-gray-300 px-3 py-0.5">S No</th>
+                            <th class="border border-gray-300 px-3 py-0.5">Return Date</th>
+                            <!-- <th class="border border-gray-300 px-3 py-0.5">PO_NO</th>
+                            <th class="border border-gray-300 px-3 py-0.5">ITEM_CODE</th>
+                            <th class="border border-gray-300 px-3 py-0.5">STYLE NO</th>
+                            <th class="border border-gray-300 px-3 py-0.5">ORDER_NO</th> -->
+                            <th class="border border-gray-300 px-3 py-0.5">ReProcess Issue Qty</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reprocess_issue_tbody" class="text-gray-700 min-h-[50px]">
+                        <!-- Dynamic Comments will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center border-y pt-3">
+                <h2 class="text-lg font-semibold">Reprocess Receive Details</h2>
+            </div>
+
+            <div class="mt-3 max-h-52 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+                <table class="w-full border-collapse border border-gray-300">
+                    <!-- Sticky Header -->
+                    <thead class="bg-gray-100 text-gray-900 sticky top-0 z-10">
+                        <tr>
+                            <th class="border border-gray-300 px-3 py-0.5">S No</th>
+                            <th class="border border-gray-300 px-3 py-0.5">Receive Date</th>
+                            <th class="border border-gray-300 px-3 py-0.5">Receive Qty</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reprocess_rcv_tbody" class="text-gray-700 min-h-[50px]">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="mt-2 flex justify-end">
+                <label onclick="closeReprocessModal()" class="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-700 cursor-pointer">
+                    Close
+                </label>
+            </div>
+        </div>
+    </div>
+
+
+<script>
+    // Function to get query parameter value from the URL
+    function getQueryParam(param) {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get(param);
+    }
+
+    // document.addEventListener('DOMContentLoaded', () => {
+    //     CummulatedTotal();
+    // });
+
+
+    function CummulatedTotal() {
+
+        const planQtyCells = document.querySelectorAll('.plan-qty');
+
+        let cummTotal = 0;
+        planQtyCells.forEach((cell, index) => {
+
+            const planQty = parseFloat(cell.textContent.trim());
+
+            if (!isNaN(planQty)) {
+                cummTotal += planQty;
+                const cummTotalCell = cell.parentElement.querySelector('.cummulated-plan');
+
+                if (cummTotalCell) {
+                    cummTotalCell.textContent = cummTotal.toFixed(2); // Format to 2 decimal places
+                }
+            }
+        });
+    }
+
+    // Fetch the style_no from the URL
+    const styleNo = getQueryParam('style');
+    const OrderNo = getQueryParam('Order');
+
+    // Display it in the span with ID 'styleNo'
+    if (styleNo && OrderNo) {
+        document.getElementById('styleNo').textContent = styleNo;
+        document.getElementById('OrderNo').textContent = OrderNo;
+        document.getElementById('OrderNo.').textContent = OrderNo;
+        document.getElementById('styleNo.').textContent = styleNo;
+    } else {
+        document.getElementById('styleNo').textContent = 'Not Found';
+        document.getElementById('styleNo').textContent = 'Not Found';
+        document.getElementById('OrderNo').textContent = 'Not Found';
+        document.getElementById('OrderNo.').textContent = 'Not Found';
+        document.getElementById('styleNo.').textContent = 'Not Found';
+    }
+
+    // function to print the Sheets 
+    // function printTables() {
+    //     const table1 = document.getElementById('table1').outerHTML;  // Use outerHTML to include the table element itself
+    //     const table2 = document.getElementById('table2').outerHTML;  // Use outerHTML for consistency
+
+    //     // Open a new window for printing
+    //     const printWindow = window.open('', '_blank', 'width=900,height=600');
+
+    //     // Write the HTML content into the new window
+    //     printWindow.document.write(`
+    //         <html>
+    //             <head>
+    //                 <title>Print Tables</title>
+    //                 <!-- Tailwind CSS link for proper styling -->
+    //                 <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    //                 <style>
+    //                     body {
+    //                         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    //                         background-color: #f9fafb;
+    //                     }
+    //                     table {
+    //                         margin: 20px 0;
+    //                         width: 100%;
+    //                         border-collapse: collapse;
+    //                     }
+    //                     th, td {
+    //                         padding: 0.75rem;
+    //                         text-align: left;
+    //                         border: 1px solid #e5e7eb; /* Tailwind's */
+    //                     }
+    //                     th {
+    //                         background-color: #f3f4f6; /* Tailwind's bg-gray-100 */
+                            
+    //                     }
+    //                     td {
+    //                         background-color: white;
+    //                     }
+    //                     td:nth-child(2) {
+    //                         white-space: nowrap;
+    //                     }
+    //                     td:nth-child(1) p {
+    //                         line-height: 0.7; /* Reduce line-height to decrease spacing between lines */
+    //                         padding: 0; /* Remove any padding inside <p> tags */
+    //                     }
+    //                     td:nth-child(1) {
+    //                         min-width: 200px; /* Adjust the value as needed */
+    //                         font-weight: normal; 
+    //                     }
+    //                     .table-container {
+    //                         overflow-x-auto;
+    //                         margin: 0 24px;
+    //                         margin-top: 24px;
+    //                         background-color: white;
+    //                         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    //                         border-radius: 8px;
+    //                     }
+    //                     /* Custom scale size for printing */
+    //                     @media print {
+    //                         body {
+    //                             transform: scale(0.8); /* Adjust scale size as needed */
+    //                             transform-origin: top left; /* Ensure scaling starts from the top-left corner */
+    //                             width: 125%; /* Compensate for the scale to use the full width */
+    //                             margin: 0; /* Remove body margins for full-width content */
+    //                         }
+    //                         .table-container {
+    //                             margin: 0; /* Remove margins for the container */
+    //                             width: 100%; /* Ensure the container takes the full width */
+    //                         }
+    //                         table {
+    //                             width: 100%; /* Ensure tables take the full width */
+    //                         }
+    //                     }
+    //                 </style>
+    //             </head>
+    //             <body>
+    //                 <!-- Table 1 -->
+    //                 <div class="table-container">${table1}</div>
+
+    //                 <!-- Table 2 -->
+    //                 <div class="table-container">${table2}</div>
+    //             </body>
+    //         </html>
+    //     `);
+
+    //     // Close the document to signal completion of loading
+    //     printWindow.document.close();
+
+    //     // Focus and trigger the print dialog
+    //     printWindow.focus();
+    //     printWindow.print();
+
+    //     // Close the print window after printing
+    //     printWindow.close();
+    // }
+
+
+    // function printTables() {
+    //     const table1 = document.getElementById('table1');
+    //     const table2 = document.getElementById('table2');
+
+    //     if (!table1 || !table2) return;
+
+    //     const table1HTML = table1.outerHTML;
+    //     const table2HTML = table2.outerHTML;
+
+    //     const printWindow = window.open('', '_blank', 'width=900,height=650');
+
+    //     printWindow.document.write(`
+    //         <html>
+    //             <head>
+    //                 <title>Print Tables</title>
+    //                 <style>
+    //                     * {
+    //                         box-sizing: border-box;
+    //                         margin: 0;
+    //                         padding: 0;
+    //                     }
+
+    //                     body {
+    //                         font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    //                         color: #333;
+    //                         background: white;
+    //                         padding: 20px;
+    //                         font-size: 12px;
+    //                     }
+
+    //                     h1 {
+    //                         text-align: center;
+    //                         margin-bottom: 20px;
+    //                     }
+
+    //                     .table-container {
+    //                         margin-bottom: 30px;
+    //                         page-break-inside: avoid;
+    //                     }
+
+    //                     table {
+    //                         width: 100%;
+    //                         border-collapse: collapse;
+    //                         margin-bottom: 10px;
+    //                         table-layout: auto;
+    //                     }
+
+    //                     thead {
+    //                         background-color: #f5f5f5;
+    //                     }
+
+    //                     th, td {
+    //                         border: 1px solid #ddd;
+    //                         padding: 6px 10px;
+    //                         text-align: center;
+    //                         vertical-align: middle;
+    //                         word-wrap: break-word;
+    //                     }
+
+    //                     /* Apply white-space nowrap to second column (column index starts at 1) */
+    //                     td:nth-child(2), th:nth-child(2) {
+    //                         white-space: nowrap;
+    //                     }
+
+    //                     th {
+    //                         font-weight: bold;
+    //                         background-color: #f0f0f0;
+    //                         color: #222;
+    //                     }
+
+    //                     tr:nth-child(even) td {
+    //                         background-color: #fafafa;
+    //                     }
+
+    //                     tr:hover td {
+    //                         background-color: #f0f8ff;
+    //                     }
+
+    //                     td p {
+    //                         margin: 0;
+    //                         padding: 0;
+    //                         line-height: 1.2;
+    //                     }
+
+    //                     @media print {
+    //                         body {
+    //                             padding: 0;
+    //                             font-size: 11px;
+    //                         }
+
+    //                         .table-container {
+    //                             page-break-inside: avoid;
+    //                         }
+
+    //                         th, td {
+    //                             border: 1px solid #999;
+    //                             padding: 4px 6px;
+    //                         }
+
+    //                         tr:nth-child(even) td {
+    //                             background-color: #fff !important;
+    //                         }
+
+    //                         tr:hover td {
+    //                             background-color: #fff !important;
+    //                         }
+    //                     }
+    //                 </style>
+    //             </head>
+    //             <body>
+    //                 <h1>Fabric TNA Preview</h1>
+    //                 <div class="table-container">
+    //                     ${table1HTML}
+    //                 </div>
+    //                 <div class="table-container">
+    //                     ${table2HTML}
+    //                 </div>
+    //             </body>
+    //         </html>
+    //     `);
+
+    //     printWindow.document.close();
+
+    //     printWindow.onload = function () {
+    //         printWindow.focus();
+    //         printWindow.print();
+    //         printWindow.close();
+    //     };
+    // }
+
+    function GreigeIssue(PO_NO, OrderNo, StyleNo) {
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_data',
+                'PO_NO': PO_NO,
+                'OrderNo': OrderNo,
+                'StyleNo': StyleNo,
+            },
+            success: function(response) {
+                document.getElementById('greigeDetailModal').classList.remove('hidden');
+
+                let tbody = document.getElementById('quotation_dtls_table');
+                tbody.innerHTML = ''; // Clear any existing rows
+                if (response){
+                    response.forEach(function(item, index) {
+                        let row = `
+                            <tr>
+                                <td class="border border-gray-300 px-3 py-0.5 whitespace-nowrap">${index + 1 || ''}</td>
+                                <td class="border border-gray-300 px-3 py-0.5 whitespace-nowrap">${formatDate(item.ISSUE_DATE) || '-'}</td>
+                                <td class="border border-gray-300 px-3 py-0.5 whitespace-nowrap">${item.ISSUE_NO || ''}</td>
+                                <td class="border border-gray-300 px-3 py-0.5">${item.VENDOR_NAME || ''}</td>
+                                <td class="border border-gray-300 px-3 py-0.5 whitespace-nowrap">${item.STYLE_NO || ''}</td>
+                                <td class="border border-gray-300 px-3 py-0.5 whitespace-nowrap">${item.ORDER_NO || ''}</td>
+                                <td class="border border-gray-300 px-3 py-0.5 whitespace-nowrap">${item.QTY != null ? Number(item.QTY).toFixed(2) : ''}</td>
+                            </tr>
+                        `;
+                        tbody.innerHTML += row;
+                    });
+                }
+            },
+            error: function(xhr, data, error) {
+                console.log('alert unable to fetch the data: ', error);
+            }
+        });
+    }
+
+    function closeCommentModal() {
+        // Hide the modal
+        document.getElementById('greigeDetailModal').classList.add('hidden');
+    }
+
+    function closeReprocessModal() {
+        // Hide the modal
+        document.getElementById('reprocess_modal').classList.add('hidden');
+    }
+
+
+    function GetReprocessDtls(){
+        $.ajax({
+            url: '',
+            data: {
+                'call': 'get_reprocess',
+            },success: function(response){
+                let reprocess_issue = response.reprocess_issue || [];
+                let reprocess_rcv = response.reprocess_rcv || [];
+
+                document.getElementById('md_style').innerHTML = reprocess_issue[0]['STYLE_NO']
+                document.getElementById('md_order').innerHTML = reprocess_issue[0]['ORDER_NO']
+                document.getElementById('md_po').innerHTML = reprocess_issue[0]['PO_NO']
+                document.getElementById('md_item').innerHTML = reprocess_issue[0]['ITEM_CODE']
+
+                // Clear old data
+                $('#reprocess_issue_tbody').empty();
+                $('#reprocess_rcv_tbody').empty();
+
+                // Populate reprocess issue table
+                if (reprocess_issue.length > 0) {
+                    reprocess_issue.forEach((item, index) => {
+                        $('#reprocess_issue_tbody').append(`
+                            <tr>
+                                <td class="border border-gray-300 px-3 py-1 text-center">${index + 1}</td>
+                                <td class="border border-gray-300 px-3 py-1 text-center">${formatDate(item.RTN_DATE) || '-'}</td>
+                                <td class="border border-gray-300 px-3 py-1 text-center">
+                                    ${Number(item.REPROCESS_ISSUE_QTY || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </td>
+                            </tr>
+                        `);
+                    });
+                } else {
+                    $('#reprocess_issue_tbody').append(`
+                        <tr><td colspan="3" class="text-center py-2 text-gray-500">No issue data found.</td></tr>
+                    `);
+                }
+
+                // Populate reprocess receive table
+                if (reprocess_rcv.length > 0) {
+                    reprocess_rcv.forEach((val, index) => {
+                        $('#reprocess_rcv_tbody').append(`
+                            <tr>
+                                <td class="border border-gray-300 px-3 py-1 text-center">${index + 1}</td>
+                                <td class="border border-gray-300 px-3 py-1 text-center">${ formatDate(val.RCV_DATE) || '-'}</td>
+                                <td class="border border-gray-300 px-3 py-1 text-center">
+                                    ${Number(val.QTY || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </td>
+                            </tr>
+                        `);
+                    });
+                } else {
+                    $('#reprocess_rcv_tbody').append(`
+                        <tr><td colspan="3" class="text-center py-2 text-gray-500">No receive data found.</td></tr>
+                    `);
+                }
+                // Show the modal
+                $('#reprocess_modal').removeClass('hidden');
+            },error: function(xhr, data, error) {
+                console.log('alert unable to fetch the data: ', error);
+            }
+        })
+    }
+
+    function formatDate(dateStr) {
+        const date = new Date(dateStr);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = date.toLocaleString('en-IN', { month: 'long' });
+        const year = String(date.getFullYear()).slice(-2); // last 2 digits
+        return `${day}-${month}-${year}`;
+    }
+
+
+    // function printTables() {
+    //     const table1 = document.getElementById('table1').outerHTML;
+    //     const table2 = document.getElementById('table2').outerHTML;
+    //     // const table3 = document.getElementById('table3').outerHTML;
+
+    //     const printWindow = window.open('', '_blank', 'width=900,height=600');
+
+    //     printWindow.document.write(`
+    //         <html>
+    //         <head>
+    //             <link rel="stylesheet" href="{% static 'css/output3.4.16.css' %}">
+    //             <style>
+    //             html, body {
+    //                 height: 100%;
+    //                 margin: 0;
+    //                 padding: 0;
+    //                 font-family: "Times New Roman" ,system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    //             }
+    //             body {
+    //                 display: flex;
+    //                 flex-direction: column;
+    //                 min-height: 100vh; /* full viewport height */
+    //             }
+    //             .table-container {
+    //                 flex-grow: 1;
+    //                 overflow-x: auto;
+    //                 margin: 0;
+    //                 box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    //                 border-radius: 8px;
+    //                 page-break-inside: auto; /* <-- changed from 'avoid' */
+    //                 page-break-after: auto;
+    //             }
+                    
+    //             table {
+    //                 margin: 0;
+    //                 width: 100%;
+    //                 border-collapse: collapse;
+    //                 page-break-inside: auto; /* allow table to break */
+    //             }
+    //             th, td {
+    //                 padding: 0.20rem;
+    //                 text-align: left;
+    //                 border: 1px solid #e5e7eb;
+    //             }
+    //             th {
+    //                 background-color: #8c8c8c !important;
+    //                 font-size: 11px;
+    //             }
+    //             td {
+    //                 background-color: white;
+    //                 font-size: 11px;
+    //                 padding: 0px, 8px;
+    //             }
+    //             td:nth-child(1) p {
+    //                 line-height: 0.1;
+    //                 padding: 0;
+    //             }
+    //             td:nth-child(2) {
+    //                 white-space: no-wrap;
+    //             }
+    //             tfoot td:last-child {
+    //                 text-align: right !important;
+    //             }
+    //             .heading-div {
+    //                 padding: 0.25rem; /* p-1 */
+    //                 background-color: #8c8c8c !important;
+    //                 font-weight: bold; /* font-bold */
+    //                 text-align: center; /* text-center */
+    //                 border: 1px solid #cbd5e1; /* border-gray-400 */
+    //                 text-decoration: underline; /* underline */
+    //             }
+    //             h3 {
+    //                 text-align: center;
+    //                 margin-bottom: 20px;
+    //             } 
+    //             @media print {
+    //                 html, body {
+    //                     height: auto !important;
+    //                     margin: 0 !important;
+    //                     padding: 0 !important;
+    //                     background: white !important;
+    //                     transform: none !important;
+    //                     width: auto !important;
+    //                     overflow: visible !important;
+    //                 }
+    //                 body {
+    //                     display: block !important;
+    //                     min-height: auto !important;
+    //                 }
+    //                 .table-container {
+    //                     box-shadow: none !important;
+    //                     border-radius: 0 !important;
+    //                     margin: 0 0 12px 0 !important;
+    //                     page-break-inside: auto !important; /* <-- allow breaking */
+    //                     page-break-after: auto !important;
+    //                     overflow: visible !important;
+    //                     height: auto !important;
+    //                 }
+
+    //                 table {
+    //                     page-break-inside: auto !important;
+    //                     width: 100% !important;
+    //                 }
+
+    //             }
+    //             </style>
+    //         </head>
+    //         <body>
+    //             <h3>Fabric TNA Preview</h3>
+    //             <div class="table-container">${table1}</div>
+    //             <div class="table-container">${table2}</div>
+    //         </body>
+    //         </html>
+    //     `);
+
+    //     printWindow.document.close();
+    //     printWindow.focus();
+    //     printWindow.print();
+    //     printWindow.close();
+    // }
+    
+    
+    function printTables() {
+    const table1 = document.getElementById('table1').outerHTML;
+    const table2 = document.getElementById('table2').outerHTML;
+    const table3 = document.getElementById('table3').outerHTML;
+
+    const printWindow = window.open('', '_blank', 'width=900,height=600');
+
+    const tna_title = document.getElementById('tna_title').innerHTML;
+
+    printWindow.document.write(`
+        <html>
+        <head>
+            <link rel="stylesheet" href="{% static 'css/output3.4.16.css' %}">
+            <style>
+                html, body {
+                    height: 100%;
+                    margin: 0;
+                    padding: 0;
+                    font-family: "Times New Roman", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+                }
+                body {
+                    display: flex;
+                    flex-direction: column;
+                    min-height: 100vh;
+                }
+                .table-container {
+                    flex-grow: 1;
+                    overflow-x: auto;
+                    margin: 0;
+                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                    border-radius: 8px;
+                    page-break-inside: auto;
+                    page-break-after: auto;
+                }
+                table {
+                    margin: 0;
+                    width: 100%;
+                    border-collapse: collapse;
+                    page-break-inside: auto;
+                }
+                th, td {
+                    padding: 0.20rem;
+                    text-align: left;
+                    font-size: 11px;
+                    border: 1px solid black;
+                }
+                th {
+                    background-color: #8c8c8c !important;
+                    color: black;
+                }
+                td {
+                    background-color: white;
+                    padding: 5px;
+                }
+                td:nth-child(1) p {
+                    line-height: 0.1;
+                    padding: 0;
+                }
+                td:nth-child(2) {
+                    white-space: nowrap;
+                }
+                tfoot td:last-child {
+                    text-align: right !important;
+                }
+                .heading-div {
+                    padding: 0.25rem;
+                    background-color: #8c8c8c !important;
+                    font-weight: bold;
+                    text-align: center;
+                    border: 1px solid black;
+                    text-decoration: underline;
+                }
+                h3 {
+                    text-align: center;
+                    margin-bottom: 20px;
+                }
+
+                @media print {
+                    html, body {
+                        height: auto !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        background: white !important;
+                        transform: none !important;
+                        width: auto !important;
+                        overflow: visible !important;
+                    }
+                    body {
+                        display: block !important;
+                        min-height: auto !important;
+                    }
+                    .table-container {
+                        box-shadow: none !important;
+                        border-radius: 0 !important;
+                        margin: 0 0 12px 0 !important;
+                        page-break-inside: auto !important;
+                        page-break-after: auto !important;
+                        overflow: visible !important;
+                        height: auto !important;
+                    }
+
+                    table {
+                        page-break-inside: auto !important;
+                        width: 100% !important;
+                    }
+
+                    /* ✅ Only this part is added */
+                    tr.group-top td {
+                        border-top: solid #736d6d !important;
+                    }
+                }
+            </style>
+        </head>
+        <body>
+            <h3>${tna_title}</h3>
+            <div class="table-container">${table1}</div>
+            <div class="table-container">${table3}</div>
+            <div class="table-container">${table2}</div>
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+    printWindow.close();
+}
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+{% extends './base/base-form-table-new.html' %}
+{% load custom_filters %}
+{% block Title %} BuyerWise Mails  {% endblock Title %}
+{% block pageName %} BuyerWise Mails {% endblock pageName %}
+
+{% block bodyContent %}
+    <input type="text" id="Mt_Id" name="Mt_Id" value="{{request.GET.Mt_Id}}" class="hidden">
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="buyer_code" class="form-labels">Buyer Name <span class="text-red-400">*</span> :</label>
+        <select name="buyer_code" id="buyer_code" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyer %}
+                <option value="{{row.apps_buyer_code}}" {% if selected_data.0.App_Buyer_Code == row.apps_buyer_code %} selected {% endif %}>{{ row.buyer_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="merchant_head" class="form-labels">Head Merchant <span class="text-red-400">*</span> :</label>
+        <select name="merchant_head" id="merchant_head" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            {% for row in head_merchant %}
+                <option value="{{row.MERCHANDISER}}" {% if selected_data.0.Merchant_Head == row.MERCHANDISER %} selected {% endif %}>{{ row.MERCHANDISER }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="merchant_name" class="form-labels">Merchant Name <span class="text-red-400">*</span> :</label>
+        <select name="merchant_name" id="merchant_name" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            {% for row in dropdown_merchant %}
+                <option value="{{row.empcode}}" {% if selected_data.0.Merchant_Name == row.empname %} selected {% endif %}>{{ row.empname }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="merch_mail_to" class="form-labels">Merchant Mails To <span class="text-red-400">*</span> :</label>
+        <textarea id="merch_mail_to" name="merch_mail_to" placeholder="Merchant Mails to here..." cols="22" rows="1" class="form-input w-full" required>{{ selected_data.0.Merchant_Mails_To }}</textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="merch_mail_cc" class="form-labels">Merchant Mails CC :</label>
+        <textarea id="merch_mail_cc" name="merch_mail_cc" placeholder="Merchant Mails CC here..." cols="22" rows="1" class="form-input w-full">{{ selected_data.0.Merchant_Mail_CC }}</textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="fabric_head" class="form-labels">Fabric Head :</label>
+        <select name="fabric_head" id="fabric_head" class="form-input select-2">
+            <option value="">Select an option</option>
+            {% for row in dropdown_fabric %}
+                <option value="{{row.empname}}" {% if selected_data.0.Fabric_Head == row.empname %} selected {% endif %}>{{ row.empname }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="fabric_mail_to" class="form-labels">Fabric Mails To :</label>
+        <textarea id="fabric_mail_to" name="fabric_mail_to" placeholder="Fabric Mails to here..." cols="22" rows="1" class="form-input w-full">{{ selected_data.0.Fabric_Head_Mail }}</textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="fabric_mail_cc" class="form-labels">Fabric Mails CC :</label>
+        <textarea id="fabric_mail_cc" name="fabric_mail_cc" placeholder="Fabric Mails CC here..." cols="22" rows="1" class="form-input w-full">{{ selected_data.0.Fabric_Mail_CC }}</textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="QA_tech_mail" class="form-labels">QA Tech Mail :</label>
+        <textarea id="QA_tech_mail" name="QA_tech_mail" placeholder="QA Mails here..." cols="22" rows="1" class="form-input w-full">{{ selected_data.0.QA_Tech_Mail }}</textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="accessory_mail" class="form-labels">Accessory :</label>
+        <textarea id="accessory_mail" name="accessory_mail" placeholder="Accessory Mails here..." cols="22" rows="1" class="form-input w-full">{{ selected_data.0.Accessories_Mail }}</textarea>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="active" class="form-labels">Active <span class="text-red-400">*</span> :</label>
+        <select name="active" id="active" class="form-input select-2" required>
+            <option value="">Select an option</option>
+            <option value="1" {% if selected_data.0.Active == 1 %} selected {% endif %}>True</option>
+            <option value="0" {% if selected_data.0.Active == 0 %} selected {% endif %}>False</option> 
+        </select>
+    </div>
+{% endblock bodyContent %}
+
+{% block thead %}
+<tr>
+    <th>S No</th>
+    {% if 'M' in base_rights %}
+        <th>ACTION</th>
+    {% endif %}
+    <th>BUYER NAME</th>
+    <th>HEAD MERCHANT (APPS) </th>
+    <th>MERCHANT NAME</th>
+    <th>MERCHANT MAILS TO</th>
+    <th>MERCHANT MAILS CC</th>
+    <th>FABRIC HEAD</th>
+    <th>FABRIC MAILS TO</th>
+    <th>FABRIC MAILS CC</th>
+    <th>QA TECH MAILS</th>
+    <th>ACCESSORY</th>
+    <th>ACTIVE</th>
+</tr>
+
+<tr>
+    {% for row in search_indices %}
+        <th class="p-1">
+            <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+        </th>
+    {% endfor %}
+    {% if 'M' in base_rights %}
+        <th class="p-1">
+            <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+        </th>
+    {% endif %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+    {% for row in Mails_data %}
+        <tr>
+            <td>{{ forloop.counter }}</td>
+            {% if 'M' in base_rights %}
+                <td>
+                    <a href="/master/mails_mt/?Mt_Id={{row.Mt_Id}}" 
+                            class="inline-flex items-center px-3 py-0.5 text-sm font-semibold text-blue-900 bg-sky-100 rounded hover:bg-sky-200 transition duration-150 ease-in-out shadow-sm border border-gray-300">
+                        Update 
+                    </a>
+                </td>
+            {% endif %}
+            <td>{{ row.Buyer_Name|truncate_chars }}</td>
+            <td>{{ row.Merchant_Head }}</td>
+            <td>{{ row.Merchant_Name }}</td>
+            <td>{{ row.Merchant_Mails_To }}</td>
+            <td>{{ row.Merchant_Mail_CC }}</td>
+            <td>{{ row.Fabric_Head }}</td>
+            <td>{{ row.Fabric_Head_Mail }}</td>
+            <td>{{ row.Fabric_Mail_CC }}</td>
+            <td>{{ row.QA_Tech_Mail }}</td>
+            <td>{{ row.Accessories_Mail }}</td>
+            <td>{{ row.Active }}</td>
+        </tr>
+    {% endfor %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    $('#form-save-btn').on('click',function(){
+
+        var buyer_code = $("#buyer_code").val()
+        var active = $("#active").val()
+
+        if (buyer_code && active) {
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+
+// -------------------- [ enable column search ] ----------------------------
+    document.addEventListener('DOMContentLoaded',function() {
+        enableColumnSearch('example')
+
+        // let table = document.getElementById('inner_table_div')
+        // table.classList.remove('max-h-[62vh]')
+        // table.classList.add('max-h-[66vh]')
+    })
+    
+    function enableColumnSearch(tableId) {
+
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(2) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+</script>
+{% endblock extraJs %}

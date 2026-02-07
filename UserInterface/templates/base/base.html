@@ -1,0 +1,286 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block Title %} Buyer {% endblock Title %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/select2.css' %}">
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script src="{% static 'js/jquery.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tabulator.css' %}">
+
+    <!-- apex charts -->
+    <script src="{% static 'js/apexcharts.js' %}"></script>
+    
+    <!-- font awesome  -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <!-- <link rel="stylesheet" href="{% static 'css/fontawesome.css' %}"> -->
+
+    <!-- DataTables CSS (Version 1.10.21) -->
+    <!-- <link rel="stylesheet" href="https://cdn.datatables.net/1.10.21/css/jquery.dataTables.min.css"> -->
+    <link rel="stylesheet" href="{% static 'css/jquery.dataTables.min.css' %}">
+    
+    <!-- FixedColumns CSS (Version 3.3.0) -->
+    <!-- <link rel="stylesheet" href="https://cdn.datatables.net/fixedcolumns/3.3.0/css/fixedColumns.dataTables.min.css"> -->
+    <link rel="stylesheet" href="{% static 'css/fixedColumns.dataTables.min.css' %}">
+    
+    <!-- DataTables JS (Version 1.10.21) -->
+    <!-- <script src="https://cdn.datatables.net/1.10.21/js/jquery.dataTables.min.js"></script> -->
+    <script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+    
+    <!-- FixedColumns JS (Version 3.3.0) -->
+    <!-- <script src="https://cdn.datatables.net/fixedcolumns/3.3.0/js/dataTables.fixedColumns.min.js"></script> -->
+    <script src="{% static 'js/dataTables.fixedColumns.min.js' %}"></script>
+    
+    <!-- DataTables Buttons JS (Version 1.7.1) (compatible with DataTables 1.10.21) -->
+    <!-- <script src="https://cdn.datatables.net/buttons/1.7.1/js/dataTables.buttons.min.js"></script> -->
+    <script src="{% static 'js/dataTables.buttons.min.js' %}"></script>
+
+    <!-- JS for Buttons: CSV, Excel, PDF -->
+    <script src="https://cdn.datatables.net/buttons/1.7.1/js/buttons.html5.min.js"></script>
+    <!-- <script src="{% static 'js/buttons.html5.min.js' %}"></script> -->
+    
+    <!-- JS for Excel export support -->
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script> -->
+    <script src="{% static 'js/jszip.min.js' %}"></script>
+    
+    <!-- JS for PDF export support -->
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.6/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.6/vfs_fonts.js"></script> -->
+    <script src="{% static 'js/pdfmake.min.js' %}"></script>
+    <script src="{% static 'js/vfs_fonts.js' %}"></script>
+    
+    <!-- JS for Print Button -->
+    <!-- <script src="https://cdn.datatables.net/buttons/1.7.1/js/buttons.print.min.js"></script> -->
+    <script src="{% static 'js/buttons.print.min.1.7.1.js' %}"></script>
+
+    <!-- Done  --->
+    <script src="{% static 'js/select2.js' %}"></script>
+
+    <link rel="stylesheet" href="{% static 'css/tom-select.css' %}">
+    <script src="{% static 'js/tom-select.complete.min.js' %}"></script>
+
+    <style>
+        body{
+          overflow-y: auto;
+          max-width: 100%;
+        }
+        .top,
+        .bottom{
+          display: flex;
+          justify-content: space-between;
+          padding-bottom: 5px;
+          /* box-shadow: inset; */
+        }
+        .top{
+          padding-top: 0px;
+        }
+
+        .dt-button {
+          display: flex;
+          align-items: bottom;
+          justify-content: center;
+          background-color: rgb(96 165 250);
+          color: white; 
+          border: none; /* No border */
+          padding: 0px 30px;
+          text-align: end; /* Centered text */
+          text-decoration: none; /* No underline */
+          display: inline-block; /* Inline-block for alignment */
+          font-size: 16px; /* Increase font size */
+          /* margin: 0px;  */
+          cursor: pointer; /* Pointer/hand icon on hover */
+          border-radius: 8px; /* Rounded corners */
+          /* box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); */
+          box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+        }
+        .buttons-excel{
+          background-color: rgb(52 211 153);
+        }
+        .buttons-print{
+          background-color: rgb(251 113 133);
+        }
+        .buttons-pdf{
+          background-color: rgb(165 180 252);
+        }
+
+        .dt-button:hover {
+          background-color: rgb(217, 218, 220);
+        }
+        table.dataTable > thead > tr > th, table.dataTable > thead > tr > td {
+          padding: 6px;
+          border-bottom: 1px solid rgba(0, 0, 0, 0.3);
+        }
+
+        /* .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+            display: flex; 
+            width: fit-content;
+            flex-wrap: nowrap; 
+            overflow-y: auto; 
+            white-space: nowrap;
+            height: 100%; 
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            white-space: nowrap; 
+            margin: 2px; 
+        }*/
+
+        .select2-container--default .select2-selection--multiple {
+            display: flex;
+            height: auto; 
+            overflow-y: auto; 
+        }
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+            display: flex; /* Display selected items in a row */
+            /* width: fit-content; */
+            flex-wrap: nowrap; /* Prevent wrapping to the next line */
+            overflow-y: auto; /* Enable horizontal scrolling */
+            white-space: nowrap;
+            /* max-width: 100%; Ensure it doesn't exceed the container width */
+            height: 100%; /* Keep the height consistent */
+        }
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            white-space: nowrap; /* Prevent individual selected items from wrapping */
+            margin: 2px; /* Adjust margin for better appearance */
+            
+        }
+        /* .dt-orderable-none{
+          padding: 0;
+        }
+        .select2-container--default {
+            width: 100%;
+            max-width: 100%; 
+        } */
+        .select2-container--default .select2-dropdown {
+            z-index: 0; 
+        } 
+    </style>
+
+</head>
+<body>
+    {% include './components/header.html' %}
+    {% include './components/menubar.html' %}
+    {% include './components/loader.html' %}
+    {% include './components/message.html' %} 
+    {% include './components/custom-alerts.html' %} 
+
+    <form class="main custom-scrollbar form-exists" method="post" autocomplete="off" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="submit" class="hidden">
+      <div class="flex flex-wrap w-full justify-between px-2">
+        {% if not page_name %}
+        <!-- Pagename -->
+          <div class="flex items-center text-sm font-bold left-content px-2">{% block pageName %}Page Name{% endblock pageName %}</div>
+        {% endif %}
+          <!-- button Starts -->
+          <div class="flex items-center justify-between right-content space-x-2 py-1">
+            <div class="p-1 flex flex-wrap">
+              <!-- To show filter  -->
+              {% block titleRight %}  {% endblock titleRight %}
+            </div>
+            {% if not main_buttons %}
+              {% if 'W' in request.base_rights %}
+                  <label class="bg-green-400 hover:bg-green-600 text-white font-bold rounded-md cursor-pointer text-xs sm:px-8 px-4 py-1" id="form-save-btn" id="save">Save</label >
+              {% endif %}
+                  <button type="reset" class="bg-yellow-400 hover:bg-yellow-600 text-white font-bold rounded-md text-xs sm:px-8 px-4 py-1" id="Clear">Clear</button>
+              {% if 'D' in request.base_rights %}
+                  <!-- <button type="reset" class="bg-red-400 hover:bg-red-600 text-white font-bold rounded-md text-xs sm:px-8 px-4 py-1" id="Delete">Delete</button> -->
+              {% endif %}
+            {% endif %}
+          </div>
+          <!-- button ends -->
+        </div>
+        
+
+      <!-- InputFields Starts --> 
+      {% if show_input_block %}
+        <div class="px-2 pb-2 flex justify-between align-center" id="GridTable">
+          <fieldset class="border rounded-md border-blue-400 px-2 py-2 w-full">
+            <legend class="text-sm font-medium text-gray-700 px-2">{% block bodyTitle %}Information{% endblock bodyTitle %}</legend>
+              <!-- Containing Inputfields -->
+              <div class="flex flex-wrap w-full">
+                {% block bodyContent %}
+                <!-- TextField Starts -->
+                  <!-- <div class="mb-4 px-2">
+                    <label for="BuyerName" class="block text-sm font-medium text-gray-700 mb-2">Employee Name :</label>
+                    <input id="inputExample" type="text" name="empid"  placeholder="Type here" class="block w-full px-3 py-1 text-sm border border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-300" />
+                  </div>
+                  <div class="mb-4 px-2">
+                    <label for="BuyerName" class="block text-sm font-medium text-gray-700 mb-2">Employee Name :</label>
+                    <input id="inputExample" type="text" name="empname"  placeholder="Type here" class="block w-full px-3 py-1 text-sm border border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-300" />
+                  </div>
+                  <div class="mb-4 px-2">
+                    <label for="BuyerName" class="block text-sm font-medium text-gray-700 mb-2">Password :</label>
+                    <input id="inputExample" type="text" name="password"  placeholder="Type here" class="block w-full px-3 py-1 text-sm border border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-300" />
+                  </div> -->
+                  <!-- TextField Ends -->
+                  
+    
+                  <!-- Select With Search Functionality -->
+                  <!-- <div class="mb-4 px-2">
+                    <label for="AppsBuyerCode" class="block text-sm font-medium text-gray-700 mb-2">Apps Buyer Code :</label>
+                    <select id="AppsBuyerCode" name="  " id="  " class="select-2">
+                      <option value="">Select an option</option>
+                      <option value="AL">Alabama</option>
+                      <option value="WY">Wyoming</option>
+                      <option value="WY">Wadughi;udhg;adihgadyoming</option>
+                      Add more options as needed
+                    </select> -->
+                    {% endblock bodyContent %}
+                  </div> 
+                <!-- Select Ends Here -->
+            </fieldset>
+        </div>
+      {% endif %}
+      {% block extraHtml %}{% endblock extraHtml %}
+        <div class="p-2 overflow-auto" id="table-container">
+          <table class="table table-zebra table-responsive rounded-lg overflow-hidden shadow-md" id="example">
+            <thead class="!bg-blue-200 [&>*_th]:capitalize [&>*_th]:p-1 [&>*_th]:border-2">
+              {% block thead %}
+              <tr>
+              </tr>
+              {% endblock thead %}
+            </thead>
+            <tbody class="[&>*_td]:p-1 [&>*_td]:border-2 [&>*_td]:border-blue-200 [&>*_td]:whitespace-nowrap">
+              {% block tbody %}{% endblock tbody %}
+            </tbody>
+            {% block tfoot %}{% endblock tfoot %}
+            <tfoot class="bg-gray-100"></tfoot>
+          </table>
+        </div>
+        
+        <div>
+        </div>
+    </form>
+  <script src="{% static 'js/tailwind.js' %}"></script>
+  <script src="{% static 'js/tabulator.js' %}"></script>
+  <style>
+  </style>
+  <script>
+    $(document).ready(function() {
+      $('.select-2').select2({
+        width: '100%', // Ensure the dropdown takes the full width
+        tags: false,
+        placeholder: 'Select an option',
+      });
+      
+      $('.select2-search__field').prop('readonly', true);  // Disable the input field within the Select2 dropdown
+    });
+
+  </script>
+
+  <!-- <script src="..../static/inputfields.js"></script> -->
+  <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.2.1/exceljs.min.js"></script> -->
+  <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script> -->
+
+  <script src="{% static 'js/exceljs.min.js' %}"></script>
+  <script src="{% static 'js/xlsx.full.min.js' %}"></script>
+
+
+  {% block extraJs %}{% endblock extraJs %}
+</body>
+</html>

@@ -1,0 +1,358 @@
+{% extends './base/base-form-table-new.html' %}
+{% load custom_filters %}
+{% block Title %} Fabric | EXCEL STYLE STATUS {% endblock Title %}
+{% block pageName %} EXCEL STYLE STATUS {% endblock pageName %}
+
+{% block titleRight %}
+<style>
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #93c5fd;
+      display: flex;
+      padding: 0rem 0.75rem 0.25rem 0.25rem; /* top right bottom left */
+      /* align-items: center; Align the items vertically in the middle */
+      height: auto; /* Keep height consistent */
+      overflow-y: auto; /* Prevent vertical overflow */
+    }
+    .dt-orderable-none {
+      padding: 0;
+    }
+    .select2-container--default {
+      /* width: 100%; */
+      max-width: 100%; /* Prevent select2 from expanding too wide */
+    }
+    .select2-container--default .select2-dropdown {
+      z-index: 50; /* Adjust as necessary to be higher than other components */
+    }
+
+    /* Make the Select2 selection look like a regular dropdown */
+    .select2-container--default .select2-selection--single {
+      border: 1px solid #b6b6b6; /* Default border */
+      border-radius: 0.375rem; /* Rounded corners */
+      height: 24px; /* Height similar to default select */
+      width: auto;
+      background-color: white; /* Background color */
+      padding: 0.25rem;
+      display: flex; /* Use flex for alignment */
+      align-items: center; /* Center items vertically */
+      font-family: cursive;
+    }
+
+    /* Make the placeholder and selected text look similar */
+    .select2-container--default
+      .select2-selection--single
+      .select2-selection__rendered {
+      color: #555; /* Text color */
+      line-height: 36px; /* Align text vertically */
+    }
+    .select2-results__option {
+        font-size: small; /* You can adjust the size as needed */
+    }
+    .select2-container {
+        width: 100% !important; /* Ensure it remains within the parent */
+        max-width: 200px !important; /* Set a reasonable max width */
+        min-width: 200px !important;
+    }
+
+    .select2-container--default .select2-selection--single {
+        width: 100% !important;
+        text-overflow: ellipsis;
+        white-space: nowrap; /* Prevent text from wrapping */
+        overflow: hidden;
+    }
+
+    th{
+        font-weight: 500 !important;
+    }
+    td{
+        font-family: 'Courier New', Courier, monospace !important;
+        font-weight: 700 !important;
+        padding: 2px 10px !important;
+    }
+
+    textarea.single-line {
+        min-width: 250px;
+        white-space: nowrap;
+        overflow: hidden;
+        height: 1.5rem; /* or whatever height you prefer */
+    }
+
+
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+    <input type="text" name="row_count" id="row_count" class="hidden" value="{{ report_data|length }}">
+
+    <div class="p-1 sm:w-auto w-full">
+        <input type="checkbox" name="shipped_status" id="shipped_status" {% if request.GET.shipped_status == 'S' %} checked {% endif %}>
+        <label for="shipped_status" class="font-semibold"> Is Shipped :</label>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date" class="font-semibold">From Order Date :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered"
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}"
+            required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date" class="font-semibold">To Order Date :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered"
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}"
+            required>
+    </div>
+    
+    <div class="p-1 sm:w-auto w-3/4 flex gap-x-2">
+        <label for="buyer_code" class="font-semibold">Buyer: </label>
+        <select name="buyer_code" id="buyer_code" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4 select-2">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+                <option value="{{ row.BUYER_CODE }}" {% if request.GET.buyer_code == row.BUYER_CODE %} selected {% endif %}>{{ row.BUYER_NAME }} [ {{row.BUYER_CODE}} ]</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-3/4 flex">
+        <label for="item_code" class="font-semibold">Fabric Quality : </label>
+        <select name="item_code" id="item_code" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4 select-2" multiple>
+            <option value="">Select an option</option>
+            <option value="">Select an option</option>
+            {% for row in dropdown_ItemCode %}
+            <option value="{{ row.ITEM_SUBGROUP }}" {% if row.ITEM_SUBGROUP in request.GET.item_code|split %} selected {% endif %}>
+                {{row.ITEM_SUBGROUP }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+        {% if 'W' in base_rights  %}
+            <label class="text-white bg-gradient-to-br from-green-400 to-blue-600 hover:bg-gradient-to-bl focus:ring-4 
+                    focus:outline-none focus:ring-green-200 font-medium rounded-lg text-sm px-4 py-0.5 text-center" id="save-unique">Save</label>
+        {% endif %}
+    </div>
+</div>
+{% endblock titleRight %}
+
+{% block thead %}
+<tr class="text-center">
+    <th colspan="11"></th>
+    <th colspan="2">GREIGE</th>
+    <th></th>
+    <th colspan="2">PROCESS</th>
+    <th colspan="5"></th>
+</tr>
+<tr class="text-center text-black">
+    <th>S NO</th>
+    <th>STYLE NO</th>
+    <th>ORDER NO</th>
+    <th>PROD START</th>
+    <th>X-FACTORY</th>
+    <th>ITEM GROUP</th>
+    <th>FABRIC ITEM</th>
+    <th>COLOR</th>
+    <th>NO OF PCS</th>
+    <th>AVG</th>
+    <th>QTY</th>
+    <th>START</th>
+    <th>END</th>
+    <th>FOB RCV</th>
+    <th>START DATE</th>
+    <th>END DATE</th>
+    <th>IN QTY</th>
+    <th>BAL QTY</th>
+    <th>PROD ISSUE QTY</th>
+    <th>REMARKS</th>
+    <th>PO NO</th>
+</tr>
+<tr class="p-0">
+    {% for i in search_indices %}
+    <th>
+        <input type="text" class="column-search rounded border py-1 px-2 text-xs w-full" placeholder="Search ...">
+    </th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+{% if report_data %}
+    {% for row in report_data %}
+        <tr class="hover:!bg-yellow-300">
+            <td>{{ forloop.counter }}</td>
+            <td>
+                <input type="text" id="" name="style_no_{{ forloop.counter }}" class="hidden" value="{{ row.STYLE_NO }}">
+                {{ row.STYLE_NO }}
+            </td>
+            <td>
+                <input type="text" id="" name="order_no_{{ forloop.counter }}" class="hidden" value="{{ row.ORDER_NO }}">
+                {{ row.ORDER_NO }}
+            </td>
+            <td class="bg-cyan-100">
+                <input type="date" id="prod_start_{{ forloop.counter }}" name="prod_start_{{ forloop.counter }}" class="date-input w-full px-3 py-1 border border-gray-300 rounded" value="{{row.Prod_Start_Date|date:'Y-m-d'}}">
+            </td>
+            <td class="bg-cyan-100">
+                <input type="date" id="x_factory_{{ forloop.counter }}" name="x_factory_{{ forloop.counter }}" class="date-input w-full px-3 py-1 border border-gray-300 rounded" value="{{ row.DELIVERY_DATE|date:'Y-m-d' }}">
+            </td>
+            <td>{{ row.FAB_GROUP }}</td>
+            <td>
+                <input type="text" id='item_code_{{ forloop.counter }}' name='item_code_{{ forloop.counter }}' class='hidden' value='{{ row.ITEM_CODE }}'>
+                {{ row.ITEM_CODE }}
+            </td>
+            <td>
+                <input type="text" id='color_{{ forloop.counter }}' name='color_{{ forloop.counter }}' class='hidden' value='{{ row.ORDER_COLOR }}'>
+                {{ row.ORDER_COLOR }}
+            </td>
+            <td>{{ row.NO_OF_PCS|indian_format|default:0 }}</td>
+            <td>{{ row.AVERAGE|floatformat:2 }}</td>
+            <td>{{ row.REQ_QTY|format_number }}</td>
+            <td class="bg-cyan-100">
+                <input type="date" id="greige_start_{{ forloop.counter }}" name="greige_start_{{ forloop.counter }}" class="date-input w-full px-3 py-1 border border-gray-300 rounded" value="{{row.Greige_Start_Date|date:'Y-m-d'}}">
+            </td>
+            <td class="bg-cyan-100">
+                <input type="date" id="greige_end_{{ forloop.counter }}" name="greige_end_{{ forloop.counter }}" class="date-input w-full px-3 py-1 border border-gray-300 rounded" value="{{row.Greige_End_Date|date:'Y-m-d'}}">
+            </td>
+            <td class="bg-cyan-100">
+                <input type="date" id="fob_rcv_{{ forloop.counter }}" name="fob_rcv_{{ forloop.counter }}" class="date-input w-full px-3 py-1 border border-gray-300 rounded" value="{{row.FOB_Rcv_Date|date:'Y-m-d'}}">
+            </td>
+            <td class="bg-cyan-100">
+                <input type="date" id="process_start_{{ forloop.counter }}" name="process_start_{{ forloop.counter }}" class="date-input w-full px-3 py-1 border border-gray-300 rounded" value="{{row.Process_Start_Date|date:'Y-m-d'}}">
+            </td>
+            <td class="bg-cyan-100">
+                <input type="date" id="process_end_{{ forloop.counter }}" name="process_end_{{ forloop.counter }}" class="date-input w-full px-3 py-1 border border-gray-300 rounded" value="{{row.Process_End_Date|date:'Y-m-d'}}">
+            </td>
+            <td>{{ row.RECEIVE_QTY|format_number }}</td>
+            <td>{{ row.Balance_Qty|format_number }}</td>
+            <td>{{ row.PROD_ISSUE_QTY|format_number }}</td>
+            <td class="w-full bg-cyan-100">
+                <textarea id="cmts_{{ forloop.counter }}" name="cmts_{{ forloop.counter }}" placeholder="Type here" cols="22" rows="1" class="w-full border border-black rounded px-2 single-line">{{row.Saved_Remarks}}</textarea>
+            </td>
+
+            <td> 
+                <ul class="list-decimal list-inside m-0 pl-5">
+                    {% for po_no in row.PO_NO|split:',' %}
+                        <li class="whitespace-nowrap text-xs">{{ po_no }}</li>
+                    {% endfor %}
+                </ul>
+            </td>
+        </tr>
+    {% endfor %}
+{% else %}
+    <tr>
+        <td colspan="{{ search_indices|length }}" class="text-center text-md">No Records</td>
+    </tr>
+{% endif %}
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    document.addEventListener('DOMContentLoaded', function () {
+        enableColumnSearch('example')
+    })
+
+    $('#save-unique').on('click',function(){
+        let buyer_code = $("#buyer_code").val()
+
+        if (buyer_code){
+            $('input[type="submit"]').trigger('click')
+        }else{
+            alert('Kindly fill data properly.')
+        }
+    })
+
+
+    // Simple column search for a table
+    function enableColumnSearch(tableId) {
+        const table = document.getElementById(tableId);
+        const inputs = table.querySelectorAll('thead tr:nth-child(3) input');
+        const tbodyRows = table.querySelectorAll('tbody tr');
+
+        inputs.forEach((input, colIndex) => {
+            input.addEventListener('keyup', () => {
+                const filters = Array.from(inputs).map(inp => inp.value.toLowerCase());
+
+                tbodyRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let show = true;
+
+                    filters.forEach((filter, i) => {
+                        const cellText = (cells[i]?.textContent || '').toLowerCase();
+                        if (filter && !cellText.includes(filter)) {
+                            show = false;
+                        }
+                    });
+
+                    row.style.display = show ? '' : 'none';
+                });
+            });
+        });
+    }
+
+    
+    document.querySelector(".form-exists").addEventListener("keydown", function(event) {
+        if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") {
+            event.preventDefault();
+        }
+    });
+
+    
+    // function to send the the selected option into url
+    $(document).ready(function () {
+        $('#go-btn').click(function () {
+            const from_date = $('#from_date').val();
+            const to_date = $('#to_date').val();
+            const buyer_code = $('#buyer_code').val();
+            const item_code = $('#item_code').val();
+            const shipped_status = $('#shipped_status').prop('checked') ? 'S' : 'I';
+
+            window.location = `?from_date=${from_date}&to_date=${to_date}&buyer_code=${buyer_code}&item_code=${item_code}&shipped_status=${shipped_status}`;
+        });
+    });
+
+
+    // // function to get the fabric's Management Excel
+    // function Fabric_Excel() {
+    //     const url = new URL(window.location.href);
+    //     url.searchParams.set('call', 'get_excel');
+
+    //     window.location.href = url.toString();  // Triggers file download
+    // }
+
+    function Fabric_Excel() {
+        // Optional: show loading spinner or disable button
+        fetch(window.location.pathname + '?call=get_excel', {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'  // Optional for Django to detect AJAX
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Failed to generate Excel");
+            }
+            return response.blob();  // Receive the Excel file as a Blob
+        })
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "Special_Report.xlsx";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+
+            // Optional: hide loading spinner
+        })
+        .catch(error => {
+            console.error("Error downloading Excel:", error);
+            alert("There was a problem generating the Excel file.");
+            // Optional: hide spinner
+        });
+    }
+
+</script>
+{% endblock extraJs %}
+
+{% block extraHtml %}
+    <div class="px-4 py-2 flex flex-wrap justify-end items-center">
+        <label class="bg-emerald-400 text-white px-4 rounded font-semibold cursor-pointer" onclick="Fabric_Excel()"> Excel </label>
+    </div>
+{% endblock extraHtml %}

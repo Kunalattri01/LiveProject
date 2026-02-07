@@ -1,0 +1,235 @@
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+
+        .invoice-box {
+            max-width: 900px;
+            padding: 20px;
+            border: 1px solid #000;
+            line-height: 1.5;
+        }
+
+        .logo-invoice {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        h1 {
+            text-align: right;
+            border: 2px solid black;
+            padding: 0px 10px;
+            font-size: 18px;
+        }
+
+        .company-info {
+            /* margin-top: 10px; */
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+        }
+
+        .comments {
+            border: 1px solid #000;
+            padding: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        table, th, td {
+            border: 1px solid black;
+        }
+
+        th, td {
+            padding: 5px;
+            text-align: left;
+        }
+
+        .footer {
+            text-align: center;
+            padding-top: 10px;
+            font-weight: bolder;
+            border-bottom: 1px solid gray;
+        }
+        .fw-400 {
+            font-weight: 500;
+        }
+        .company-new {
+            margin-top: 30px;
+            margin-bottom: 0px;
+        }
+        p {
+          margin: 0px;
+        }
+        .signature {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .signature-para {
+            /* margin-top: 60px; */
+            text-align: right;
+            /* padding-right: 50px; */
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .signature-name {
+            display: block;
+            font-family: 'Brush Script MT', cursive;
+            font-size: 24px;
+            color: #000;
+        }
+
+        .signature-date {
+            display: block;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .signature-label {
+            display: block;
+            font-size: 16px;
+            font-weight: bold;
+            text-decoration: underline;
+            color: #333;
+        }
+
+    </style>
+</head>
+<body>
+<button onclick="printInvoice()">Print Requirement Sheet</button>
+<div class="invoice-box">
+    
+    <div class="logo-invoice">
+        <h1>Requirement Sheet</h1>
+    </div>
+
+
+    {% for row in final_data %}
+        <div class="company-info">
+            {% if forloop.counter == 1%}
+                <p><strong>ISHMAN INTERNATIONAL</strong><br>
+                    <span class="fw-400">{{ row.Unit_Name }}</span> / 
+                    <span class="fw-400">Noida </span><br>
+                </p>
+                <p>
+                    <strong>Requirement No : </strong>  
+                    <span style="text-decoration: underline; color: blue;">{{ row.Req_Code }}</span><br>
+
+                    <strong>Req Date : </strong> 
+                    <span style="text-decoration: underline; color: blue;">{{ row.Req_Date|date:'d-M-y' }}</span>
+                </p>
+            {% else %}
+                <div class="company-new">
+                    <p><strong>Requirement No : </strong> <span style="text-decoration: underline; color: blue;">{{ row.Req_Code }}</span><br>
+                    <strong>Req Date : </strong><span style="text-decoration: underline; color: blue;">{{ row.Req_Date|date:'d-M-y' }}</span></p>
+                </div>
+            {% endif %}
+        </div>
+
+    <!-- <div style="clear: both;"></div> -->
+
+    <!-- <div class="comments">
+        <strong>COMMENTS OR SPECIAL INSTRUCTIONS:</strong><br>
+        ____________________________________________________________________
+    </div> -->
+            <table>
+                <thead>
+                <tr>
+                    {% for head in thead %}
+                        <th>{{ head }}</th>
+                    {% endfor %}
+                </tr>
+                </thead>
+                <tbody>
+                {% for dtls in row.details %}
+                <tr>
+                    {% if request.GET.req_type == '1' %}
+                        <td> {{ dtls.Machine_No }} </td>
+                        <td> {{ dtls.Parts_Name }} </td>
+                        <td> {{ dtls.Quantity|indian_format }} </td>
+                        <td> {{ dtls.UOM }} </td>
+                        <td> {{ dtls.Last_Requirement_Qty|indian_format }} </td>
+                        <td> {{ dtls.Last_Requirement_Date|date:'d-M-y' }} </td>
+                        <td> {{ dtls.Remarks }} </td>
+                        <td> {{ dtls.Parts_Rate }} </td>
+                        <td> {{ dtls.Total|indian_format }} </td>
+                        <td>{{ dtls.MGT_Approval_Status|yesno:"Approved,Not Approved" }}</td>
+                    {% elif request.GET.req_type == '2' %}
+                        <td> {{ dtls.Item_Group }} </td>
+                        <td> {{ dtls.Item_Sub_Group }} </td>
+                        <td> {{ dtls.Item_Code }} </td>
+                        <td> {{ dtls.Quantity|indian_format }} </td>
+                        <td> {{ dtls.UOM }} </td>
+                        <td> {{ dtls.Last_Requirement_Qty|indian_format }} </td>
+                        <td> {{ dtls.Last_Requirement_Date|date:'d-M-y' }} </td>
+                        <td> {{ dtls.Remarks }} </td>
+                        <td> {{ dtls.Parts_Rate }} </td>
+                        <td> {{ dtls.Total|indian_format }} </td>
+                        <td>{{ dtls.MGT_Approval_Status|yesno:"Approved,Not Approved" }}</td>
+                    {% else %}
+                        <td> {{ dtls.Dept_From_Name }} </td>
+                        <td> {{ dtls.Dept_To_Name }} </td>
+                        <td> {{ dtls.Requirement }} </td>
+                        <td> {{ dtls.Remarks }} </td>
+                        <td>{{ dtls.MGT_Approval_Status|yesno:"Approved,Not Approved" }}</td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+                <!-- Add more rows as needed -->
+                </tbody>
+            </table>
+            {% for app in row.approval_dtls %}
+            <div class="signature">
+                <p class="signature-para">
+                    <span class="signature-name">{{ app.Entry_by }}</span>
+                    <span class="signature-date">{{ app.Entry_Date|date:'d-M-y' }}</span>
+                    <strong class="signature-label">Prepared By</strong>
+                </p>
+                <p class="signature-para">
+                    <span class="signature-name">{{ app.GM_Approve_Name|default:'' }}</span>
+                    <span class="signature-date">{{ app.GM_Approve_Date|date:'d-M-y' }}</span>
+                    <strong class="signature-label">GM Approval</strong>
+                </p>
+                <p class="signature-para">
+                    <span class="signature-name">{{ app.MGT_Approve_Name|default:'' }}</span>
+                    <span class="signature-date">{{ app.MGT_Approve_Date|date:'d-M-y' }}</span>
+                    <strong class="signature-label">Closed By</strong>
+                </p>
+            </div>
+            {% endfor %}
+    {% endfor %}
+
+    <!-- <div class="footer">
+        Thank You!
+    </div> -->
+</div>
+
+<script>
+    function printInvoice() {
+        const originalContents = document.body.innerHTML;
+        const invoiceContents = document.querySelector('.invoice-box').innerHTML;
+
+        document.body.innerHTML = invoiceContents;
+        window.print();
+        document.body.innerHTML = originalContents;
+        location.reload();  // Optional: to reload styles/scripts after restoring content
+    }
+</script>
+
+
+</body>
+</html>

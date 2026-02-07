@@ -1,0 +1,1182 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} BOM Handover Status {% endblock Title %}
+{% block pageName %} BOM Handover Status {% endblock pageName %}
+{% block titleRight %}
+
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.1/css/all.min.css" integrity="sha512-5Hs3dF2AEPkpNAR7UiOHba+lRSJNeM2ECkwxUIxC1Q/FLycGTbNapWXB4tP889k5T5Ju8fs4b1P5z/iB4nMfSQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+
+<style>
+      .select2-container--default .select2-selection--single {
+        border: 1px solid #93c5fd; /* Default border */
+        border-radius: 0.375rem; /* Rounded corners */
+        height: 24px; /* Height similar to default select */
+        width: 170px;
+        background-color: white; /* Background color */
+        padding: 0.25rem;
+        display: flex; /* Use flex for alignment */
+        align-items: center; /* Center items vertically */
+        font-family: cursive;
+      }
+
+      .select2-container--default .select2-selection--single:focus {
+        outline: none;
+      }
+
+      .separate {
+        border-left: 4px solid #3b82f6 !important;
+      }
+</style>
+
+<div class="flex flex-wrap sm:text-sm">
+    <div class="pt-1 pe-1 sm:w-auto w-3/4 flex gap-x-2">
+        <label for="buyer">Buyer: </label>
+        <select name="buyer" id="buyer" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4 select-2">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+            <option value="{{ row.BUYER_CODE }}" {% if request.GET.buyer == row.BUYER_CODE %} selected {% endif %}>
+                {{ row.BUYER_NAME }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Entry Booking Date from :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered"
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" min="2024-07-01"
+            required>
+    </div>
+
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Entry Booking Date to :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered"
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}"
+            required>
+    </div>
+
+    <input type="text" class="form-input hidden" name="logged_Designation" id="logged_Designation" value="{{ logged_Designation.0 }}">
+
+    <div class="pt-1 pe-1 sm:w-auto w-3/4 flex gap-x-2">
+      <label for="status">Status: </label>
+      <select name="status" id="statusDropdown" class="flex-wrap border rounded text-sm input-xs sm:w-40 w-3/4 select-2">
+        <option value="All"  {% if request.GET.status == "All" %} selected {% endif %}>All</option>
+        <option value="Pending" {% if request.GET.status == "Pending" %} selected {% endif %}>Pending</option>
+        <option value="Handover" {% if request.GET.status == "Handover" %} selected {% endif %}>Handover</option>
+        <option value="Handover_received" {% if request.GET.status == "Handover_received" %} selected {% endif %}>Handover received</option>
+      </select>
+    </div>
+
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+
+</div>
+{% endblock titleRight %}
+<form action="" method="post">
+  {% block thead %}
+  <div class="flex gap-x-2 mb-2">
+    <div class="flex gap-x-2">
+      <div class="w-6 h-6 border border-1 border-black" style="background-color: #FEF08A;"></div>
+      <span>Task Pending</span>
+    </div>
+
+    <div class="flex gap-x-2">
+      <div class="w-6 h-6 border border-1 border-black" style="background-color: #90EE90;"></div>
+      <span>Task Completed</span>
+    </div>
+  <tr>
+      <th>S. NO.</th>
+      <th>Buyer Name</th>
+      <th>Style No</th>
+      <th>Order No</th>
+      <th>Entry Date</th>
+      <th>BOM Submitted</th>
+      <th>BOM Submit Date</th>
+      <th>Merchant Comments</th>
+      <th class="separate">BOM Received</th>
+      <th>BOM Received Date</th>
+      <th>Store Comments</th>
+      <th>Merchant Name</th>
+  </tr>
+  
+  <tr class="p-0">
+      {% for i in search_indices %}
+          {% if i == 5 or i == 7 or i == 10 %}
+              <th></th>
+          {% elif i == 8 %}
+              <th class="separate"></th>
+          {% else %}
+              <th>
+                  <input type="text" placeholder="Search"
+                    class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+              </th>
+          {% endif %}
+      {% endfor %}
+  </tr>
+  {% endblock thead %}
+  {% block tbody %}
+  {% for row in data %}
+    <tr id="table-row">
+        <td> {{forloop.counter}} </td>
+        <td>
+          {{ row.BUYER_NAME }}
+        </td>
+        <td> {{row.STYLE_NO}} </td>
+        <td> {{row.ORDER_NO}} </td>
+
+        <td> {{row.BOM_ENTRY_DATE}} </td>
+          
+        
+        <td>
+          <!-- Submit checkbox -->
+          <input 
+          type="checkbox" id="merchant-checkbox" class="bom-submitted-data bom-submitted block mx-auto px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" 
+            onchange="submitCheckbox(this, '{{ row.BUYER_NAME }}', '{{ row.BUYER_CODE }}', '{{ row.STYLE_NO }}', '{{ row.ORDER_NO }}', '{{ row.BOM_ENTRY_DATE }}', '{{row.MERCHANDISER}}')" data-bom-submitted="{{ row.bom_submitted }}" 
+          {% if row.bom_submitted %}
+            checked
+          {% endif %} > 
+        </td>
+      
+        <td>
+          <!-- Submit date -->
+          <input 
+            type="date" min=""
+            class="bom-submit-date block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" 
+            {% if row.bom_submit_date %}
+              value="{{ row.bom_submit_date|date:'Y-m-d' }}"
+            {% endif %}
+              disabled
+          >
+        </td>
+    
+        
+    
+        <td>
+                <div class="flex justify-center items-center">
+                  <button 
+                    type="button" 
+                    class="bom-merchant-data bg-transparent py-2 px-4 rounded merchant-modal" 
+                    onclick="openMerchantModal('{{ row.BUYER_CODE }}', '{{ row.STYLE_NO }}', '{{ row.ORDER_NO }}')" disabled>
+                    <i class="fa-regular fa-comment"></i>
+                  </button>
+                </div>
+        </td>
+        
+
+
+        <td class="separate"> 
+          <!-- Received checkbox -->
+          <input type="checkbox" id="store-checkbox" class="bom-received-data bom-received block mx-auto px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" onchange="receiveCheckbox(this, '{{ row.BUYER_CODE }}', '{{ row.STYLE_NO }}', '{{ row.ORDER_NO }}')" 
+          {% if row.bom_received %}
+            checked
+          {% endif %}
+          data-bom-received="{{ row.bom_received }}"> 
+        </td>
+
+        <td>
+          <!-- Received date -->
+          <input type="date" min="" name="received-date" class="bom-receive-date block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" 
+          {% if row.bom_receive_date %}
+              value="{{ row.bom_receive_date|date:'Y-m-d' }}"
+          {% endif %}
+          disabled>
+
+        </td>
+    
+        <td>
+          <div class="flex justify-center items-center">
+            <button 
+              type="button" 
+              class="bom-store-data bg-transparent py-2 px-4 rounded store-modal" 
+              onclick="openStoreModal('{{ row.BUYER_CODE }}', '{{ row.STYLE_NO }}', '{{ row.ORDER_NO }}')" disabled>
+              <i class="fa-regular fa-comment"></i>
+            </button>
+          </div>
+        </td>
+    
+        <td>
+            {{row.MERCHANDISER}}
+        </td>
+    </tr>
+  {% endfor %}
+  {% endblock tbody %}
+  
+</form>
+
+{% block extraHtml %}
+<!-- Submit Checkbox -->
+<input type="text" id="submit-checkboxes" name="submit-checkboxes" class="hidden" />
+
+<!-- Submit date -->
+<input type="text" id="submit-buyers" name="submit-buyers" class="hidden" />
+<input type="text" id="submit-styles" name="submit-styles" class="hidden" />
+<input type="text" id="submit-orders" name="submit-orders" class="hidden" />
+<input type="text" id="submit-entry-dates" name="submit-entry-dates" class="hidden" />
+<input type="text" id="merchandiser" name="merchandiser" class="hidden" />
+
+<!-- Receive Checkbox -->
+<input type="text" id="receive-checkboxes" name="receive-checkboxes" class="hidden" />
+
+<!-- Receive date -->
+<input type="text" id="receive-buyers" name="receive-buyers" class="hidden" />
+<input type="text" id="receive-styles" name="receive-styles" class="hidden" />
+<input type="text" id="receive-orders" name="receive-orders" class="hidden" />
+
+  <!-- Merchant Modal -->
+    <div id="MerchantModal" class="fixed inset-0 hidden z-50 bg-black bg-opacity-50 flex justify-center items-center">
+      <div class="bg-white rounded-lg w-11/12 md:w-1/2">
+        <div class="flex justify-between items-center px-4 py-2 border-b">
+          <h5 class="text-lg font-semibold">Merchant Comments </h5>
+          <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="default-modal" onclick="closeModal()">
+            <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+            </svg>
+            <span class="sr-only">Close</span>
+          </button>
+        </div>
+        <div class="p-4">
+            {% csrf_token %}
+            <table class="w-full border-collapse border border-gray-300">
+              <thead>
+                <tr>
+                  <th class="border border-gray-300 w-1/5 text-center">Date</th>
+                  <th class="border border-gray-300 w-1/5 text-center">User</th>
+                  <th class="border border-gray-300 w-3/5 px-2 text-center">Comments</th>
+                 </tr>
+              </thead>
+              <tbody id="merchant-comment-body">   
+            
+              </tbody>
+            </table>
+            
+            <label for="small-input" class="block my-2 text-sm font-medium text-gray-900 text-left">Add a comment</label>
+            <input type="text" autofocus id="submit-comment" class="block w-1/2 p-2 mt-2 text-gray-900 border border-gray-500 rounded-lg bg-gray-50 text-xs focus:outline-none" onchange="submitComment(event)">
+            <input type="text" id="submit-input" name="submit-comment" class="hidden">
+          </div>
+          <div class="flex justify-end gap-2 px-4 py-2 border-t">
+            <button 
+            type="button" 
+            class="bg-gray-500 text-white py-2 px-4 rounded"  id="close-btn"
+            onclick="closeModal()">
+            Close
+          </button>
+          <button 
+            type="button"
+            class="bg-blue-500 text-white py-2 px-4 rounded" id="submit-save">
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+
+     <!-- Store Modal -->
+     <div id="StoreModal" class="fixed inset-0 hidden z-50 bg-black bg-opacity-50 flex justify-center items-center">
+      <div class="bg-white rounded-lg w-11/12 md:w-1/2">
+        <div class="flex justify-between items-center px-4 py-2 border-b">
+          <h5 class="text-lg font-semibold">Store Comments </h5>
+          <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="default-modal" onclick="closeModal()">
+            <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+            </svg>
+            <span class="sr-only">Close</span>
+          </button> 
+        </div>
+        <div class="p-4">
+            {% csrf_token %}
+            <table class="w-full border-collapse border border-gray-300">
+              <thead>
+                <tr>
+                  <th class="border border-gray-300 w-1/5 text-center">Date</th>
+                  <th class="border border-gray-300 w-1/5 text-center">User</th>
+                  <th class="border border-gray-300 w-3/5 px-2 text-center">Comments</th>
+                 </tr>
+              </thead>
+              <tbody id="store-comment-body">   
+                
+              </tbody>
+            </table>
+            
+            <label for="small-input" class="block my-2 text-sm font-medium text-gray-900 text-left">Add a comment</label>
+            <input type="text" autofocus id="receive-comment" class="block w-1/2 p-2 mt-2 text-gray-900 border border-gray-500 rounded-lg bg-gray-50 text-xs focus:outline-none" onchange="receiveComment(event)" autofocus>
+            <input type="text" id="receive-input" name="receive-comment" class="hidden">
+          </div>
+          <div class="flex justify-end gap-2 px-4 py-2 border-t">
+            <button 
+            type="button" 
+            class="bg-gray-500 text-white py-2 px-4 rounded"  id="close-btn"
+            onclick="closeModal()">
+            Close
+          </button>
+          <button 
+            type="button"
+            class="bg-blue-500 text-white py-2 px-4 rounded" id="receive-save">
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mail Modal -->
+      <div id="MailModal" class="fixed inset-0 hidden z-50 bg-black bg-opacity-50 flex justify-center items-center">
+      <div class="bg-white rounded-lg w-11/12 md:w-1/3">
+        <div class="flex justify-between items-center px-4 py-2 border-b">
+          <h5 class="text-lg font-semibold">E-Mail </h5>
+          <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="default-modal" onclick="closeModal()">
+            <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+            </svg>
+            <span class="sr-only">Close</span>
+          </button>
+        </div>
+        <div class="p-4">
+            {% csrf_token %}
+            <form>
+         
+                <div class="border-b border-gray-900/10 pb-3">
+                     
+                  <div class="grid gap-y-2">
+            
+                    <div class="col-span-full flex gap-x-2 items-center">
+                      <label for="to" class="text-md font-medium text-gray-900">To: </label>
+
+                      <div class="w-full">
+                        <input id="to" name="to" type="email" autocomplete="email" class="block w-full rounded-md bg-white px-3 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6" value="accstore@ishman.net" multiple required>                        
+                      </div>
+                    </div>
+                    <div class="col-span-full flex gap-x-2 items-center">
+                      <label for="cc" class="text-md font-medium text-gray-900">CC: </label>
+                      <div class="w-full">
+                        <input id="cc" name="cc" type="email" autocomplete="email" class="block w-full rounded-md bg-white px-3 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6" value="" multiple>
+                      </div>
+                    </div>
+                    <div class="col-span-full flex gap-x-2 items-center">
+                      <label for="bcc" class="text-md font-medium text-gray-900">BCC: </label>
+                      <div class="w-full">
+                        <input id="bcc" name="bcc" type="email" autocomplete="email" class="block w-full rounded-md bg-white px-3 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6" value="" multiple>
+                      </div>
+                    </div>
+
+                    <div class="col-span-full flex gap-x-2 items-center">
+                      <label for="email" class="text-md font-medium text-gray-900">Subject: </label>
+                      <div class="w-full">
+                        <input id="subject" name="subject" type="text" autocomplete="email" class="block w-full rounded-md bg-white px-3 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6" value="Bom Handover" readonly>
+                      </div>
+                    </div>
+                  </div>
+            
+                  <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-6">
+                    <div class="col-span-full">
+                      <label for="about" class="block text-sm/6 font-medium text-gray-900"></label>
+                      <div class="mt-2">
+                        <textarea name="mail-body" id="mail-body" rows="3" class="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6" placeholder="Type mail body here"></textarea>
+                      </div>
+                    </div>
+ 
+                    <div class="col-span-full">
+
+                    <!-- PDF Upload Section -->
+                    <label for="uploadFile1"
+                    class="bg-white text-gray-500 font-semibold text-base rounded max-w-md h-28 mt-2 flex flex-col items-center justify-center cursor-pointer border-2 border-gray-300 border-dashed mx-auto font-[sans-serif]"
+                    id="uploadSection">
+                    <div id="filePreview" class="flex flex-col items-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-11 mb-2 fill-gray-500" viewBox="0 0 32 32">
+                        <path
+                          d="M23.75 11.044a7.99 7.99 0 0 0-15.5-.009A8 8 0 0 0 9 27h3a1 1 0 0 0 0-2H9a6 6 0 0 1-.035-12 1.038 1.038 0 0 0 1.1-.854 5.991 5.991 0 0 1 11.862 0A1.08 1.08 0 0 0 23 13a6 6 0 0 1 0 12h-3a1 1 0 0 0 0 2h3a8 8 0 0 0 .75-15.956z"
+                          data-original="#000000" />
+                        <path
+                          d="M20.293 19.707a1 1 0 0 0 1.414-1.414l-5-5a1 1 0 0 0-1.414 0l-5 5a1 1 0 0 0 1.414 1.414L15 16.414V29a1 1 0 0 0 2 0V16.414z"
+                          data-original="#000000" />
+                      </svg>
+                      <p>Upload PDF Files</p>
+                    </div>
+                    <input type="file" id="uploadFile1"  name="pdf_files" class="hidden" accept=".pdf" multiple onchange="previewPDFs(this)" />
+                    <p class="text-xs font-medium text-gray-400 mt-2">Only PDF files up to 2 MB are allowed.</p>
+                  </label>
+                  <div id="fileList" class="mt-4 max-w-md mx-auto space-y-2"></div>
+                  
+                    </div>
+                  </div>
+                </div>
+            
+             
+                
+        
+            
+            
+              <div class="flex items-center justify-end gap-x-6 pt-3">
+                <button type="button" class="text-sm/6 font-semibold text-gray-900" onclick="closeModal()">Cancel</button>
+                <button type="submit" name="send-button" value="send" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" id="mail-send">Send </button>
+              </div>
+            </form>
+            
+        </div>
+      
+      </div>
+    </div> 
+     
+{% endblock extraHtml %}
+
+<!-- JS of the page -->
+{% block extraJs %}
+<script>
+
+    // function to send the the selected option into url 
+  
+    $('#go-btn').click(function () {
+        var buyer = $('#buyer').val();
+        var fromDate = $('#from_date').val();
+        var toDate = $('#to_date').val();
+        var status = $('#statusDropdown').val();
+
+        // console.log(merchantBuyer)
+
+        window.location = "?from_date=" + fromDate 
+                      + '&to_date=' + toDate 
+                      + '&buyer=' + buyer
+                      + '&status=' + status;
+      })
+
+
+// JS to upload pdf file in modal
+  function previewPDFs(input) {
+    const files = input.files;
+    const fileList = document.getElementById("fileList");
+
+    fileList.innerHTML = ""; // Clear previous file previews
+
+    Array.from(files).forEach((file) => {
+      // Validate file type
+      if (file.type !== "application/pdf") {
+        alert(`${file.name} is not a valid PDF file.`);
+        return;
+      }
+
+      // Validate file size
+      if (file.size > 2 * 1024 * 1024) {
+        alert(`${file.name} exceeds the 2MB file size limit.`);
+        return;
+      }
+
+      // Create file preview
+      const fileItem = document.createElement("div");
+      fileItem.className = "flex items-center space-x-2 p-2 bg-gray-50 border rounded";
+
+      const pdfIcon = document.createElement("svg");
+      pdfIcon.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      pdfIcon.setAttribute("viewBox", "0 0 24 24");
+      pdfIcon.setAttribute("class", "w-6 h-6 fill-red-500");
+      pdfIcon.innerHTML = `
+        <path d="M19 2H8a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6l-5-4zm-5 7H8v2h6v-2zm0 4H8v2h6v-2zm2-4h2v2h-2v-2zm0 4h2v2h-2v-2zm-2-8h4.5L14 3.5V5z"></path>
+      `;
+
+      const fileName = document.createElement("span");
+      fileName.className = "text-sm font-medium text-gray-800";
+      fileName.textContent = file.name;
+
+      fileItem.appendChild(pdfIcon);
+      fileItem.appendChild(fileName);
+      fileList.appendChild(fileItem);
+    });
+  }
+
+
+ // ========================= [ save comment button ] ========================================
+    
+    // function submitComment(event) {
+    //   document.getElementById("submit-save").addEventListener("click", ()=> {
+    //     let submitBox = document.getElementById("submit-comment")
+    //     let submitComments = document.getElementById("submit-input");
+
+    //     submitComments.value = event.target.value;
+    //     submitBox.value=""
+    //     ('input[type="submit"]').trigger('click');
+    //   })
+    // }
+
+  // submit merchant comment 
+  function submitComment(event) {
+    document.getElementById("submit-save").addEventListener("click", () => {
+      let submitBox = document.getElementById("submit-comment");
+      let submitComments = document.getElementById("submit-input");
+
+      submitComments.value = event.target.value;
+      
+      // Trigger the submit action
+      if (submitBox.value.trim()) {
+        document.querySelector('input[type="submit"]').click();
+        submitBox.value = "";
+        $('#MerchantModal').addClass('hidden');
+      } 
+    });
+  }
+  // submit merchant comment End
+
+  // function receiveComment(event) {
+  
+  //   let receiveBox = document.getElementById("receive-comment")
+  //     let receiveComments = document.getElementById("receive-input");
+
+  //     receiveComments.value = event.target.value;
+  //     receiveBox.value = "";
+
+  //         // Trigger the submit action
+  //   document.querySelector('input[type="submit"]').click();
+  // }
+
+  // document.getElementById("receive-save").addEventListener("click", receiveComment);
+
+  let receiveComments = []
+    function receiveComment(event) {
+      document.getElementById("receive-save").addEventListener("click", ()=> {
+        let receiveBox = document.getElementById("receive-comment")
+        let receiveCommentsField = document.getElementById("receive-input");
+
+        console.log(receiveBox.value)
+        if (receiveBox.value.trim()) {
+            if(receiveComments.length > 0 && receiveComments[receiveComments.length-1] == '') {
+            receiveComments.pop()
+          }
+
+          if (receiveBox.value.trim() !== '') {
+            receiveComments.push(event.target.value)
+          }
+
+        receiveCommentsField.value = receiveComments.join(',');
+          receiveBox.value = "";
+          $('#StoreModal').addClass('hidden');
+        } 
+        
+      })
+  } 
+
+  ["submit-comment", "receive-comment"].forEach(id => {
+      document.getElementById(id).addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+        }
+      });
+  });
+
+
+    const today = new Date();
+
+    const day = String(today.getDate()).padStart(2, '0');
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const year = today.getFullYear();
+
+    const formattedDate = `${day}-${month}-${year}`;
+
+
+    //====================[Modal]=========================
+
+    function openMerchantModal(buyerCode, styleNo, orderNo) {
+      
+      // Create the query string with the parameters
+      var queryString ='?merchant_buyer=' + encodeURIComponent(buyerCode)
+      + '&merchant_style=' + encodeURIComponent(styleNo)
+      + '&merchant_order=' + encodeURIComponent(orderNo);
+
+      document.getElementById("merchant-comment-body").innerHTML="";      
+      let merchantInput = document.getElementById("submit-input");
+   
+        // Send the GET request using AJAX
+      $.ajax({
+        url: '' + queryString, 
+        method: 'GET',
+        success: function(response) {
+          let merchantComments = response.merchant_comment; 
+          let handoverID = response.handover_id;
+          console.log(merchantComments)
+
+          let htmlContent = '';
+          merchantComments.forEach(comment => {
+            if (comment.comment_id == handoverID && comment.merchant_comments) {
+              htmlContent += `
+              <tr>
+                <td class="border border-gray-300 w-1/5 px-2 text-center">${comment.merchant_date}</td>
+                <td class="border border-gray-300 w-1/5 px-2 text-center">${comment.username}</td>
+                <td class="border border-gray-300 w-3/5 px-2">${comment.merchant_comments}</td>
+                </tr>
+                `; 
+              } 
+          });
+
+          // if (merchantInput.value.trim() !== '') {
+          //   for(let i=0; i < submitComments.length; i++) {
+          //     if(submitComments[i] !=='')
+          //     htmlContent +=  `
+          //           <tr>
+          //             <td class="border border-gray-300 w-2/5 px-2 text-center">${formattedDate}</td>
+          //             <td class="border border-gray-300 w-3/5 px-2">${submitComments[i]}</td>
+          //           </tr>
+          //             `
+          //   }
+          // }
+
+          $('#merchant-comment-body').html(htmlContent);            
+
+      
+        },
+        error: function(xhr, status, error) {
+          // Handle errors
+          console.error("Error: " + status + " " + error);
+        }
+      });
+      
+      
+      $('#MerchantModal').removeClass('hidden');
+    }
+
+    function openStoreModal(buyerCode, styleNo, orderNo) {
+      
+      // Create the query string with the parameters
+      var queryString ='?merchant_buyer=' + encodeURIComponent(buyerCode)
+                    + '&merchant_style=' + encodeURIComponent(styleNo)
+                    + '&merchant_order=' + encodeURIComponent(orderNo);
+
+      document.getElementById("store-comment-body").innerHTML="";
+      let storeInput = document.getElementById("receive-input");
+
+
+        // Send the GET request using AJAX
+      $.ajax({
+        url: '' + queryString,  // Replace '/your-endpoint/' with your server URL
+        method: 'GET',
+        success: function(response) {
+          let storeComments = response.store_comment; 
+          let handoverID = response.handover_id;
+          let htmlContent = '';
+         
+          storeComments.forEach(comment => {
+            if (comment.comment_id == handoverID && comment.store_comments) {
+              htmlContent += `
+                <tr>
+                    <td class="border border-gray-300 w-1/5 px-2 text-center">${comment.store_date}</td>
+                    <td class="border border-gray-300 w-1/5 px-2 text-center">${comment.username}</td>
+                    <td class="border border-gray-300 w-3/5 px-2">${comment.store_comments}</td>
+                </tr>
+            `; 
+            }
+          });
+
+
+          if (storeInput.value.trim() !== '') {
+              for (i = 0; i < receiveComments.length-1; i++) {
+                if (receiveComments[i] !== '' && receiveBuyers[i] == buyerCode && receiveStyles[i] == styleNo && receiveOrders[i] == orderNo) {
+                  htmlContent +=  `
+                  <tr>
+                    <td class="border border-gray-300 w-2/5 px-2 text-center">${formattedDate}</td>
+                    <td class="border border-gray-300 w-3/5 px-2">${receiveComments[i]}</td>
+                  </tr>
+                  `
+                }
+              }  
+          }
+            
+            
+        $('#store-comment-body').html(htmlContent);
+        
+        },
+        error: function(xhr, status, error) {
+          // Handle errors
+          console.error("Error: " + status + " " + error);
+        }
+      });
+
+      $('#StoreModal').removeClass('hidden');
+    }
+
+    function closeModal() {
+      $('#MerchantModal').addClass('hidden');
+      $('#StoreModal').addClass('hidden');
+      $('#MailModal').addClass('hidden');
+    }
+
+    // =================================== [ Submit Checkbox ] =========================
+
+    function submitCheckbox(checkbox, buyerName, buyerCode, styleNo, orderNo, entryDate, merchandiser) {
+      let submitCheckboxes = document.getElementById("submit-checkboxes");
+      let submitBuyers = document.getElementById("submit-buyers");
+      let submitStyles = document.getElementById("submit-styles");
+      let submitOrders = document.getElementById("submit-orders");
+      let submitEntryDates = document.getElementById("submit-entry-dates");
+      let merchant = document.getElementById("merchandiser");
+      let mailBody = document.getElementById("mail-body");
+
+      if (checkbox.checked && !checkbox.disabled) {
+        submitCheckboxes.value = checkbox.checked
+        submitBuyers.value = buyerCode;
+        submitStyles.value = styleNo;
+        submitOrders.value = orderNo;
+        submitEntryDates.value = entryDate;
+        merchant.value = merchandiser;
+        
+        mailBody.value = `Buyer Name: ${buyerName}\nStyle No: ${styleNo}\nOrder No: ${orderNo}`
+      }
+      else if (!checkbox.checked) {
+        submitCheckboxes.value = ""
+        submitBuyers.value = "";
+        submitStyles.value = "";
+        submitOrders.value = "";
+        submitEntryDates.value = "";
+        
+        mailBody.value = "";
+      }
+        console.log(mailBody.value)
+    }
+
+
+    // =============================== [ Receive Checkbox ] ===================================
+
+    // function receiveCheckbox(checkbox) {
+    //   let receiveCheckboxes = document.getElementById("receive-checkboxes")
+    //   if (checkbox.checked) {
+    //     receiveCheckboxes.value = checkbox.checked
+    //   }
+    // }
+
+    let receiveCheckboxes = [];
+    let receiveBuyers = [];
+    let receiveStyles = [];
+    let receiveOrders = [];
+
+    function receiveCheckbox(checkbox, buyerCode, styleNo, orderNo) {
+      let receiveCheckboxesField = document.getElementById("receive-checkboxes")
+      let receiveBuyersField = document.getElementById("receive-buyers");
+      let receiveStylesField = document.getElementById("receive-styles");
+      let receiveOrdersField = document.getElementById("receive-orders");
+      let receiveCommentsField = document.getElementById("receive-input");
+
+    
+      if (checkbox.checked) {
+        receiveCheckboxes.push(checkbox.checked) 
+        receiveBuyers.push(buyerCode);
+        receiveStyles.push(styleNo);
+        receiveOrders.push(orderNo);
+        receiveComments.push('')
+
+
+        // Update hidden inputs with the values stored in arrays
+        receiveBuyersField.value = receiveBuyers.join(',');
+        receiveStylesField.value = receiveStyles.join(',');
+        receiveOrdersField.value = receiveOrders.join(',');
+      }
+      
+      else if (!checkbox.checked) {
+        receiveCheckboxes.pop(checkbox.checked)
+        receiveBuyers.pop(buyerCode);
+        receiveStyles.pop(styleNo);
+        receiveOrders.pop(orderNo);
+        receiveComments.pop('')
+      }
+
+  receiveCheckboxesField.value = receiveCheckboxes.join(',');
+}
+
+
+   // =================================== [ Submit Date ] ==========================
+
+    // function submitDate(date, buyerCode,styleNo, orderNo, entryDate) {
+
+      
+      
+    //   let submitBuyers = document.getElementById("submit-buyers");
+    //   let submitStyles = document.getElementById("submit-styles");
+    //   let submitOrders = document.getElementById("submit-orders");
+    //   let submitEntryDates = document.getElementById("submit-entry-dates");
+    //   submitBuyers.value = buyerCode;
+    //   submitStyles.value = styleNo;
+    //   submitOrders.value = orderNo;
+    //   submitEntryDates.value = entryDate;
+      
+    // }
+
+    // ================================ [ Received Date ] ==========================================
+
+    // function receiveDate(date, buyerCode, styleNo, orderNo) {
+    //   let receiveBuyers = document.getElementById("receive-buyers");
+    //   let receiveStyles = document.getElementById("receive-styles");
+    //   let receiveOrders = document.getElementById("receive-orders");
+
+    //   receiveBuyers.value = buyerCode;
+    //   receiveStyles.value = styleNo;
+    //   receiveOrders.value = orderNo;
+
+    // }
+
+    // let receiveBuyers = [];
+    // let receiveStyles = [];
+    // let receiveOrders = [];
+
+    // function receiveDate(date, buyerCode, styleNo, orderNo) {
+    //   let receiveBuyersField = document.getElementById("receive-buyers");
+    //   let receiveStylesField = document.getElementById("receive-styles");
+    //   let receiveOrdersField = document.getElementById("receive-orders");
+    //   let receiveCommentsField = document.getElementById("receive-input");
+
+
+    //   receiveBuyers.push(buyerCode);
+    //   receiveStyles.push(styleNo);
+    //   receiveOrders.push(orderNo);
+    //   receiveComments.push('')
+
+
+    //   // Update hidden inputs with the values stored in arrays
+    //   receiveBuyersField.value = receiveBuyers.join(',');
+    //   receiveStylesField.value = receiveStyles.join(',');
+    //   receiveOrdersField.value = receiveOrders.join(',');
+
+    // }
+
+    // ============================= [ Checkbox condition ] ================================
+
+
+ document.querySelectorAll(".bom-submitted").forEach((submittedCheckbox, i) => {
+  const submitDateInput = document.querySelectorAll(".bom-submit-date")[i];
+  const receivedCheckbox = document.querySelectorAll(".bom-received")[i];
+  const receiveDateInput = document.querySelectorAll(".bom-receive-date")[i];
+  const merchantModal = document.querySelectorAll(".merchant-modal")[i];
+  const storeModal = document.querySelectorAll(".store-modal")[i];
+
+  const today = new Date().toISOString().split('T')[0];
+  submitDateInput.setAttribute('min', today);
+  receiveDateInput.setAttribute('min', today);
+
+  const bomSubmitted = submittedCheckbox.dataset.bomSubmitted === "True"; // Get the value from the data attribute
+
+  if (bomSubmitted) {
+    submittedCheckbox.checked = true;
+    submittedCheckbox.disabled = true;
+    merchantModal.disabled = false;
+    receivedCheckbox.disabled = false;
+
+  }
+
+  const bomReceived = receivedCheckbox.dataset.bomReceived === "True"; // Get the value from the data attribute
+
+  if (bomReceived) {
+    receivedCheckbox.checked = true;
+    receivedCheckbox.disabled = true;
+    storeModal.disabled = false;
+  }
+
+    // Listener for BOM Submitted checkbox
+    submittedCheckbox.addEventListener("change", () => {
+    // Check if any non-disabled checkbox in the group is already checked
+    const issubmitChecked = Array.from(
+      document.querySelectorAll(".bom-submitted")
+    ).some(
+      (box) =>
+        box !== submittedCheckbox &&
+        box.checked 
+        && !box.disabled // Ignore disabled checkboxes
+    );
+
+    if (issubmitChecked) {
+      alert("You can tick only one checkbox");
+      if (!bomSubmitted) {
+        submittedCheckbox.checked = false;
+      }
+      return; // Stop further processing for this row
+    } 
+
+    if (submittedCheckbox.checked) {
+      submitDateInput.value = today;
+      merchantModal.disabled = false;
+      // receivedCheckbox.disabled = false;
+    
+    } else {
+      submitDateInput.value = ""; // Reset date
+      merchantModal.disabled = true;
+      // receivedCheckbox.disabled = true;
+    }
+
+    // Trigger the onchange event of the date input
+  });
+ 
+
+  merchantModal.addEventListener("click", () => {
+    submittedCheckbox.dispatchEvent(new Event("change"));
+  })
+
+  // Listener for BOM Received checkbox
+   // Listener for BOM Received checkbox
+   receivedCheckbox.addEventListener("change", () => {
+      if (receivedCheckbox.checked) {
+        receiveDateInput.value = today;
+        // receiveDateInput.disabled = false;
+        storeModal.disabled = false;
+      } else {
+        // receiveDateInput.disabled = true;
+        receiveDateInput.value = ""; // Reset date
+        storeModal.disabled = true;
+      }
+
+      // Trigger the onchange event of the date input
+    receiveDateInput.dispatchEvent(new Event("change"));
+  });
+  storeModal.addEventListener("click", () => {
+    receivedCheckbox.dispatchEvent(new Event("change"));
+  })
+});
+
+
+
+$('#form-save-btn').on('click', function () {
+    var from_date = $("#from_date").val();
+    var to_date = $("#to_date").val();  
+
+
+    var merchantCheckbox =  Array.from(
+    document.querySelectorAll(".bom-submitted")
+  ).some(
+    (box) =>
+      box.checked &&
+      !box.disabled // Ignore disabled checkboxes
+  );
+ 
+    var storeCheckbox =  Array.from(
+    document.querySelectorAll(".bom-received")
+  ).some(
+    (box) =>
+      box.checked &&
+      !box.disabled // Ignore disabled checkboxes
+  );
+
+    if (from_date && to_date) {
+      if (storeCheckbox || (receiveComments.length > 0 && !receiveComments.every(item => item === ''))) {
+        $('input[type="submit"]').trigger('click');
+      }
+      else if(merchantCheckbox) {
+        $('#MailModal').removeClass('hidden');
+      }
+    } else {
+        alert('Kindly fill in the data properly.');
+    }
+
+});
+
+
+
+// Changed
+$('#mail-send').on('click', function (e) {
+  console.log("File length: ",$('#uploadFile1')[0].files.length)
+  if ($('#uploadFile1')[0].files.length === 0) {
+    alert("Please attach BOM Sheet");
+    e.preventDefault();
+  }
+  else {
+    $('input[type="submit"]').trigger('click');
+  }
+})
+
+
+
+
+// Function to update the background color of a row based on checkbox states
+function updateRowBackground(rowElement) {
+  const bomSubmitted = rowElement.querySelector('.bom-submitted');
+  const bomReceived = rowElement.querySelector('.bom-received');
+  const cells = rowElement.querySelectorAll('td');
+
+  // Reset all cell colors except the last column
+  cells.forEach((cell, index) => {
+    if (index !== cells.length - 1) {
+      cell.style.backgroundColor = '';
+    }
+  });
+
+  // Define the color logic
+  if (bomSubmitted.checked && bomReceived.checked) {
+    // If both checkboxes are checked, entire row (except the last column) turns green
+    cells.forEach((cell, index) => {
+      if (index !== cells.length - 1) {
+        cell.style.backgroundColor = "#90EE90"; // Light green
+      }
+    });
+  } else if (bomSubmitted.checked && !bomReceived.checked) {
+    // If only submit checkbox is checked, green until merchant modal, rest yellow
+    cells.forEach((cell, index) => {
+      if (index <= 7) { // Columns up to merchant comments modal
+        cell.style.backgroundColor = "#90EE90"; // Light green
+      } else if (index !== cells.length - 1) {
+        cell.style.backgroundColor = "#FEF08A"; // Light yellow
+      }
+    });
+  } else {
+    // If none of the checkboxes are checked, entire row (except the last column) turns red
+    cells.forEach((cell, index) => {
+      if (index !== cells.length - 1) {
+        cell.style.backgroundColor = "#FEF08A"; // Light Yellow 
+      }
+    });
+    
+  }
+
+    var loggedDetail = $('#logged_Designation').val();
+    console.log("loggedDetail: ", loggedDetail)
+
+    if (loggedDetail === 'MERCHANT') {
+        $('.bom-submitted-data').each(function() {
+            if ($(this).is(':checked')) {
+                // If the checkbox is already checked, keep it disabled
+                // $(this).attr('disabled', true);
+            } else {
+                // Enable checkboxes that are not checked
+                // $(this).attr('disabled', false); 
+            }
+        });
+
+
+        // Ensure bom-received-data remains disabled
+        $('.bom-received-data').attr('disabled', true);
+        $('.bom-store-data').attr('disabled', true);
+    } else if (loggedDetail === 'STORE INCHARGE') {
+         // Always disable .bom-submitted-data
+    $('.bom-submitted-data').attr('disabled', true);
+
+// Iterate through each .bom-submitted-data
+$('.bom-submitted-data').each(function(index) {
+    const isSubmittedChecked = $(this).is(':checked');
+    const receivedCheckbox = $('.bom-received-data').eq(index);
+
+    // If bom-submitted-data is checked
+    if (isSubmittedChecked) {
+        // Enable bom-received-data only if it's not already checked
+        if (!receivedCheckbox.is(':checked')) {
+            receivedCheckbox.attr('disabled', false);
+        }
+    } else {
+        // Disable bom-received-data if bom-submitted-data is unchecked
+        receivedCheckbox.attr('disabled', true);
+    }
+
+
+});
+
+// Always disable .bom-merchant-data
+$('.bom-merchant-data').attr('disabled', true);
+     
+    } else if (loggedDetail === 'Developer') {
+        // $('.bom-submitted-data').attr('disabled', false);
+        // $('.bom-received-data').attr('disabled', false);
+    } else {
+        $('.bom-submitted-data').attr('disabled', true);
+        $('.bom-received-data').attr('disabled', true);
+    }
+
+}
+
+// Initialize row background colors and attach event listeners after DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+  const table = new DataTable('#example', {
+    ordering: true,  // Enables sorting for all columns
+    scrollX: true, // Enables horizontal scrolling
+    scrollY: '450px',
+    dom: '<"top"lB>rt<"bottom"ip>',
+    buttons: ['excel'],
+    lengthMenu: [15, 25, 100, { label: "All", value: -1 }],
+    initComplete: function() {
+      // Apply the search for each column
+      this.api().columns().every(function() {
+        var that = this;
+
+        // Select the search input in the second header row
+        $('input', this.header()).on('keyup change clear', function() {
+          if (that.search() !== this.value) {
+            that
+              .search(this.value)
+              .draw();
+          }
+        });
+      });
+    }
+
+    
+  });
+
+  // Reapply background color updates on every draw event (including page changes)
+  table.on('draw', function() {
+    document.querySelectorAll('tr').forEach(row => {
+      const bomSubmitted = row.querySelector('.bom-submitted');
+      const bomReceived = row.querySelector('.bom-received');
+
+      if (bomSubmitted && bomReceived) {
+        // Initialize the row's background color
+        updateRowBackground(row);
+
+        // Attach event listeners to update the background color on checkbox changes
+        bomSubmitted.addEventListener('change', () => updateRowBackground(row));
+        bomReceived.addEventListener('change', () => updateRowBackground(row));
+      }
+    });
+  });
+
+  // Trigger the draw event manually to initialize colors for the first page
+  table.draw();
+
+
+});
+
+// $(document).ready(function(){
+//     var loggedDetail = $('#logged_Designation').val()
+
+//     if (loggedDetail === 'MERCHANT'){
+//         $('.bom-submitted-data').attr('disabled',false)
+//         $('.bom-received-data').attr('disabled',true)
+//     }else if (loggedDetail === 'STORE INCHARGE'){
+//         $('.bom-received-data').attr('disabled',false)
+//         $('.bom-submitted-data').attr('disabled',true)
+//     }else if(loggedDetail == 'Developer'){
+//             $('.bom-submitted-data').attr('disabled',false)
+//             $('.bom-received-data').attr('disabled',false)
+//     }else{
+//         $('.bom-submitted-data').attr('disabled',true)
+//         $('.bom-received-data').attr('disabled',true)
+//     }
+// })
+
+// $(document).ready(function() {
+//     var loggedDetail = $('#logged_Designation').val();
+
+//     if (loggedDetail === 'MERCHANT') {
+//         $('.bom-submitted-data').each(function() {
+//             if ($(this).is(':checked')) {
+//                 // If the checkbox is already checked, keep it disabled
+//                 $(this).attr('disabled', true);
+//             } else {
+//                 // Enable checkboxes that are not checked
+//                 $(this).attr('disabled', false);
+//             }
+//         });
+//         // Ensure bom-received-data remains disabled
+//         $('.bom-received-data').attr('disabled', true);
+//     } else if (loggedDetail === 'STORE INCHARGE') {
+//         $('.bom-received-data').each(function() {
+//             if ($(this).is(':checked')) {
+//                 // If the checkbox is already checked, keep it disabled
+//                 $(this).attr('disabled', true);
+//             } else {
+//                 // Enable checkboxes that are not checked
+//                 $(this).attr('disabled', false);
+//             }
+//         });
+//         // $('.bom-received-data').attr('disabled', false);
+//         $('.bom-submitted-data').attr('disabled', true);
+//     } else if (loggedDetail === 'Developer') {
+//         $('.bom-submitted-data').attr('disabled', false);
+//         $('.bom-received-data').attr('disabled', false);
+//     } else {
+//         $('.bom-submitted-data').attr('disabled', true);
+//         $('.bom-received-data').attr('disabled', true);
+//     }
+// });
+
+// $(document).ready(function() {
+    
+// });
+
+</script>
+{% endblock extraJs %}
+

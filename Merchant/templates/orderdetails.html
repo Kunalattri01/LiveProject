@@ -1,0 +1,918 @@
+{% extends './base/base-form-table.html' %}
+{% block Title %} Order Booking {% endblock Title %}
+{% block pageName %} Order Booking {% endblock pageName %}
+
+{% if show_block %}
+{% block bodyContent %}
+
+<input type="text" name="counter" id="counter" value="0" class="form-input hidden">
+
+<input type="text" id="garment_pic_path"  name="garment_pic_path" value="" placeholder="Type here" class="hidden form-input w-full "/>
+<input type="text" id="confirm_pic_path"  name="confirm_pic_path" value="" placeholder="Type here" class="hidden form-input w-full "/>
+
+<div class="row border-b border-b-red-400 pb-3 w-full">
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="cbr_code" class="text-xs font-bold italic">Booking Code :</label>
+        <select id="cbr_code" name="cbr_code" class="form-input select-2" onchange="getData()" disabled>
+        <option value="">---</option>
+        {% for row in cbr_code_list %}
+            <option value="{{row.cbr_code}}" class="hidden-options cbr_code_option" {% if request.GET.cbr_code == row.cbr_code %}selected{% endif %}>{{row.cbr_code}}</option>
+        {% endfor %}
+        </select>
+    </div>
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="merchant_head" class="text-xs font-bold italic">Head Merchant :</label>
+        <select id="merchant_head" name="merchant_head" class="form-input select-2" required>
+        <option value="">Select an option</option>
+        {% for row in head_merchant %}
+            <option value="{{ row.empcode }}">{{ row.empname }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <!-- live -->
+    <div class="p-1 w-1/2 md:w-1/6">
+        <input type="checkbox" name="" id="is_selected" onchange="GetSelectedStyles()"> 
+        <label for="is_selected">Import From Design Inquiry</label> 
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="selected_styles" class="text-xs font-bold italic">Selected Styles :</label>
+        <select id="selected_styles" name="selected_styles" class="form-input select-2" onchange="filldetails()">
+        <option value="">Select an option</option>
+        </select>
+    </div>
+    <!-- live ends  -->
+
+</div>
+
+<!-- hidden in UI -->
+<div class="p-1 w-1/2 md:w-1/6 hidden">
+    <label for="cbr_date" class="form-labels">Booking Date :</label>
+    <input id="cbr_date" type="date" name="cbr_date" class="form-input w-full" onchange="CbrGeneration()" readonly/>
+</div>
+
+<!-- row 2 -->
+<div class="row border-b border-b-red-400 pt-2 w-full flex flex-wrap relative">
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="buyer_code" class="text-xs font-bold italic">Buyer Name :</label>
+        <select id="buyer_code" name="buyer_code" class="form-input select-2" required  onchange="GetSelectedStyles()">
+        <option value="">Select an option</option>
+        {% for row in buyer_data %}
+            <option value="{{ row.buyer_code }}">{{ row.buyer_name }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="season" class="text-xs font-bold italic">Season :</label>
+        <select id="season" name="season" class="form-input select-2" required>
+        <option value="">Select an option</option>
+        {% for row in seasons %}
+            <option value="{{ row.code_id }}">{{ row.season_name }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <!-- <div class="input-container w-1/2 md:w-1/6">
+        <label for="style_no">Style No</label>
+        <input type="text" id="style_no" name="style_no" placeholder="Style No">
+    </div>  
+    <div class="input-container w-1/2 md:w-1/6">
+        <label for="order_no">Order No</label>
+        <input type="text" id="order_no" name="order_no" placeholder="Order No">
+    </div>  
+    <div class="input-container w-1/2 md:w-1/6">
+        <label for="rcv_date">Rcv Date</label>
+        <input type="date" id="rcv_date" name="rcv_date">
+    </div>   -->
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="style_no" class="text-xs font-bold italic">Style No :</label>
+        <input id="style_no" type="text" name="style_no"  placeholder="Style No" class="form-input" onblur="checkStyleNo()" required/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="order_no" class="text-xs font-bold italic">Order No :</label>
+        <input id="order_no" type="text" name="order_no"  placeholder="Order No" class="form-input" required/>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="rcv_date" class="text-xs font-bold italic">Order RCV Date :</label>
+        <input id="rcv_date" type="date" name="rcv_date" min="minDate"  placeholder="Type here" class="form-input w-full" required />
+    </div>
+
+    <!-- Text to show on the same line -->
+    <span class="text-gray-700 font-semibold text-sm bg-white absolute bottom-[-8px] left-4 px-2">Garment Description</span>
+</div>
+
+<!-- GARMENT DESCRIPTION  -->
+<div class="row border-b border-b-red-400 py-4 w-full flex flex-wrap relative">
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="order_group" class="text-xs font-bold italic">Order Group :</label>
+        <select name="order_group" id="order_group" class="form-input select-2" required>
+        <option value="">Select an option</option>
+        {% for row in order_group_data%}
+            <option value="{{row.order_group_code}}">{{row.order_group_name}}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="product_category" class="text-xs font-bold italic">Product Category :</label>
+        <select name="product_category" id="product_category" class="form-input select-2" required>
+        <option value="">Select an option</option>
+        {% for row in product_categories %}
+            <option value="{{row.code_id}}">{{row.product_name}}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="is_lining" class="text-xs font-bold italic">Contains Lining? :</label>
+        <select name="is_lining" id="is_lining" class="form-input select-2" required onchange="togglelining()">
+        <option value="">Select an option</option>
+       <option value="1">Yes</option>
+       <option value="0">No</option>
+        </select>
+    </div>
+
+    <!-- Text to show on the same line -->
+    <span class="text-gray-700 font-semibold text-sm bg-white absolute bottom-[-8px] left-4 px-2">Fabric Description</span>
+</div>
+
+<!-- FABRIC DESCRIPTION -->
+<div class="row py-3 border-b border-b-red-400 w-full flex flex-wrap relative">
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="shell_fab_type" class="text-xs font-bold italic">Shell Fabric Type :</label>
+        <select name="shell_fab_type" id="shell_fab_type" class="form-input select-2" multiple>
+        <option value="">Select an option</option>
+        {% for row in fabric_type_data %}
+            <option value="{{ row.fabric_type_name }}">{{ row.fabric_type_name }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="shell_fab_qlty" class="text-xs font-bold italic">Shell Fabric Quality :</label>
+        <select name="shell_fab_qlty" id="shell_fab_qlty" class="form-input select-2" multiple>
+        <!-- <option value="">Select an option</option> -->
+        {% for row in shell_qlty %}
+            <option value="{{ row.ITEM_SUBGROUP }}">{{ row.ITEM_SUBGROUP }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="shell_sustainable" class="text-xs font-bold italic">Shell Sustainable Fabric :</label>
+        <select id="shell_sustainable" name="shell_sustainable" class="form-input select-2"  multiple>
+        {% for row in sustainable_fabric_data %}
+            <option value="{{ row.su_fabric_name }}">{{ row.su_fabric_name }}</option>
+        {% endfor %}
+        </select>
+    </div>
+    <!-- <div class="input-container w-full">
+        <label for="shell_width">Shell Fabric Width</label>
+        <input type="number" id="shell_width" name="shell_width" placeholder="Shell Width" min="0">
+    </div>   -->
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="shell_width" class="text-xs font-bold italic">Shell Fabric Width :</label>
+        <input id="shell_width" type="number" name="shell_width"  placeholder="Shell Width" min="0" class="form-input w-full" required/>
+    </div>
+
+    <!-- <div class="input-container w-full">
+        <label for="shell_average">Shell Fabric Average</label>
+        <input type="number" id="shell_average" name="shell_average" placeholder="Shell Average" step="0.01" min="0">
+    </div>   -->
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="shell_average" class="text-xs font-bold italic">Shell Fabric Average :</label>
+        <input id="shell_average" type="number" name="shell_average"  placeholder="Shell Average" min="0" step="0.01" class="form-input w-full" required/>
+    </div>
+
+    <!-- lining inputs -->
+	<div class="p-1 w-1/2 md:w-1/6">
+        <label for="lining_fab_qlty" class="text-xs font-bold italic">Lining Fabric Quality :</label>
+        <select name="lining_fab_qlty" id="lining_fab_qlty" class="form-input select-2" multiple disabled>
+        {% for row in lining_qlty %}
+            <option value="{{ row.ITEM_SUBGROUP }}">{{ row.ITEM_SUBGROUP }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="lining_sustainability" class="text-xs font-bold italic">Lining Sustainable Fabric :</label>
+        <select id="lining_sustainability" name="lining_sustainability" class="form-input select-2"  multiple disabled>
+        {% for row in sustainable_fabric_data %}
+            <option value="{{ row.su_fabric_name }}">{{ row.su_fabric_name }}</option>
+        {% endfor %}
+        </select>
+    </div>
+
+    <!-- <div class="input-container w-full">
+        <label for="lining_width">Lining Fabric Width</label>
+        <input type="number" id="lining_width" name="lining_width" placeholder="Lining Width" min="0" readonly>
+    </div>   -->
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="lining_width" class="text-xs font-bold italic">Lining Fabric Width :</label>
+        <input id="lining_width" type="number" name="lining_width"  placeholder="Lining Width" min="0" class="form-input w-full" required/>
+    </div>
+
+    <!-- <div class="input-container w-full">
+        <label for="lining_average">Lining Fabric Average</label>
+        <input type="number" id="lining_average" name="lining_average" placeholder="Lining Average" min="0" step="0.01" readonly>
+    </div>   -->
+
+    <div class="p-1">
+        <label for="lining_average" class="text-xs font-bold italic">Lining Fabric Average :</label>
+        <input id="lining_average" type="number" name="lining_average"  placeholder="Lining Average" min="0" step="0.01" class="form-input w-full" required/>
+    </div>
+
+    <div class="w-full">
+        <div class="p-1 w-1/2 md:w-1/6">
+            <label for="process_type" class="text-xs font-bold italic">Process Type :</label>
+            <select name="process_type" id="process_type" class="form-input select-2" multiple>
+            {% for row in process_type_data %}
+                <option value="{{ row.process_type_name }}">{{ row.process_type_name }}</option>
+            {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- Text to show on the same line -->
+    <span class="text-gray-700 font-semibold text-sm bg-white absolute bottom-[-8px] left-4 px-2">Planning</span>
+</div>
+
+<!-- PLANNING -->
+<div class="row border-b border-b-red-400 !pt-6 !px-1 w-full flex flex-wrap relative">
+    <!-- <div class="input-container w-full">
+        <label for="pcd_date">PCD Date</label>
+        <input type="date" id="pcd_date" name="pcd_date">
+    </div> -->
+
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="pcd_date" class="text-xs font-bold italic">PCD Date :</label>
+        <input id="pcd_date" type="date" name="pcd_date" class="form-input w-full" required/>
+    </div>
+
+    <!-- Text to show on the same line -->
+    <span class="text-gray-700 font-semibold text-sm bg-white absolute bottom-[-8px] left-4 px-2">Order Attachments</span>
+</div>
+
+<!-- OTHER FILEDS  -->
+<div class="row w-full flex flex-wrap py-2">
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="garment_pickup" class="text-xs font-bold italic">Garment Image :</label>
+        <input id="garment_pickup" type="file" name="garment_pickup"  placeholder="Type here" class="form-input w-full" accept=".jpg,.jpeg" onchange="garmentPicValidation()" required/>
+        <div id="garment_path" class="text-xs"></div>
+    </div>
+    <div class="p-1 w-1/2 md:w-1/6">
+        <label for="confirm_mail" class="text-xs font-bold italic">Order Confirm Mail :</label>
+        <input id="confirm_mail" type="file" name="confirm_mail"  placeholder="Type here" class="form-input w-full" accept=".jpg,.jpeg" onchange="confirmValidation()" required/>
+        <div id="confirm_path" class="text-xs"></div>
+    </div>
+</div>
+
+<style>
+/* .input-container {
+    display: flex; 
+    flex-direction: column; 
+    justify-content: flex-end; 
+    position: relative;
+    width: 250px;
+    padding: 8px;  ------ [comment(padding)] ---------
+    box-sizing: border-box;
+}
+
+.input-container input {
+    width: 100%;
+    border: 2px solid #6b7280;
+    border-radius: 6px;
+    outline: none;
+    padding: 4px 8px;
+    font-size: 16px;
+    color: #333;
+    max-height: fit-content;
+    box-sizing: border-box;
+}
+
+.input-container label {
+    position: absolute;
+    top: -8px;
+    left: 12px;
+    background-color: #fff;
+    padding: 0 5px;
+    font-size: 12px;
+    color: #000;
+    font-weight: bold;
+}
+
+.input-container input:focus {
+    border-color: #0ea5e9;
+    box-shadow: 0 0 2px #0ea5e9;
+    color: #333;
+} */
+.row {
+    display: flex; /* Enable flexbox */
+    align-items: flex-end; /* Align children to the bottom */
+    flex-wrap: wrap; /* Allow wrapping for responsiveness */
+    gap: 16px; /* Spacing between input containers */
+    padding: 6px 4px 20px 0px; /* Optional padding for the row */
+}
+</style>
+{% endblock bodyContent %}
+{% endif %}
+
+{% block thead %}
+<tr>
+    <th>S no.</th>
+    <th>Hit</th>
+    <th>Ex-Factory Date</th>
+    <th>Order Quantity</th>
+    <th>Action</th>
+</tr>
+{% endblock thead %}
+
+{% block tbody %}
+<tr class="bg-gray-100">
+    <td>1</td>  
+    <td><input type="text" placeholder="Type here" value="1" class="input input-bordered input-xs w-full hit" name="hit[0]" id="hit[0]"/></td>
+    <td><input type="date" placeholder="Type here" class="input input-bordered input-xs w-full ex_factory_date" name="ex_factory_date[0]" id="ex_factory_date[0]"/></td>
+    <td><input type="number" placeholder="Type here" min="0" class="input input-bordered input-xs w-full qty " name="hit_quantity[0]" id="hit_quantity[0]"/></td>
+    <td>
+        <label class="btn btn-xs btn-info bg-blue-500 text-white px-4 py-1 rounded-md" onclick="addRow()">+</label>
+        <label class="btn btn-xs bg-red-500 text-white px-4 py-1 rounded" onclick="removeRow(this)">-</label>
+    </td>
+</tr>
+{% endblock tbody %}
+
+{% block extraJs %}
+{% if request.GET.cbr_code %}
+    <script>
+        $(document).ready(function(){
+            getData()
+        })
+    </script>
+{% endif %}
+
+<script>
+
+    // function to Get the selected style No of a buyer 
+    function GetSelectedStyles(){
+        let isChecked = $('#is_selected').prop('checked');
+        let buyer = $('#buyer_code').val()
+
+        if(isChecked && buyer){
+            $.ajax({
+                url : '',
+                data : {
+                    'call' : 'get_selectedstyle',
+                    'buyer': buyer
+                },success: function(response){
+                    console.log('response selected styles : ', response)
+
+                    let selectedStyleDropdown = $('#selected_styles')
+                    selectedStyleDropdown.empty()
+                    selectedStyleDropdown.append('<option value=""> select an option </select> ')
+
+                    if(response){
+                        response.forEach(function(item){
+                            selectedStyleDropdown.append(
+                                $('<option></option>').val(item.Style_No).text(item.Style_No)
+                            );
+                        });
+                    }
+
+                },error: function(xhr,data,error){
+                    console.log('unable to fetch the selected styles : ', error)
+                }
+            })
+        }
+    }
+
+    // function to auto fill the details of a auto selected style 
+    function filldetails(){
+        $.ajax({
+            url: '',
+            data:{
+                'call': 'get_fillDtls',
+                'Style': $('#selected_styles').val(),
+                'buyer': $('#buyer_code').val()
+            },success: function(response){
+                console.log('response fill details : ', response)
+
+                let result = response[0]
+                
+                $('#merchant_head').val(result['Merchant_Code']).trigger('change');
+                $('#style_no').val(result['Style_No']).attr('readonly', true);
+                $('#order_group').val(result['Order_Group']).trigger('change');
+                $('#shell_fab_qlty').val(result['Shell_Fab_Qlty']).trigger('change');
+                $('#shell_width').val(result['Shell_Width']);
+                $('#shell_average').val(result['Shell_Avg']);
+
+                if(result['Lining_Fab_Qlty']){
+                    $('#is_lining').val(1).trigger('change');
+                    $('#lining_fab_qlty').val(result['Lining_Fab_Qlty']).trigger('change');
+                    $('#lining_width').val(result['Lining_Width']);
+                    $('#lining_average').val(result['Lining_Avg']);
+                }else{
+                    $('#is_lining').val(0).trigger('change');
+                    $('#lining_fab_qlty').val('').trigger('change');
+                    $('#lining_width').val('');
+                    $('#lining_average').val('');
+                }
+            },error: function(xhr,data,error){
+                console.log('alert unable to get filling details : ', error)
+            }
+        })
+    }
+
+
+    function checkStyleNo(){
+        $.ajax({
+            url : '',
+            data : {
+                'Call': 'get_data',
+                'styleNo': $('#style_no').val(),
+            },success: function(response){
+                console.log(response)
+                var styleNo = $('#style_no').val()
+                var cbr_code =$('#cbr_code').val()
+                console.log("styleNo",styleNo)
+                if(response.length !== 0 && !cbr_code){
+                    if(response[0].style_no == styleNo){
+                        // $('#style_no').css('border', '2px solid red')// Reset to default border
+                        alert("The Enter Style No already Exists")
+                    }
+                    else{
+                        // $('#style_no').css('border', '2px solid #15d44b') // Reset to default border
+                    }
+                }
+                else{
+                    // $('#style_no').css('border', '2px solid #15d44b')
+                }
+            }
+        })
+    }
+
+
+
+    // function to format the Date in YYYY-MM-DD  Note: Don't touch this function
+    function formatDateToISO(date) {
+        var year = date.getFullYear();
+        var month = String(date.getMonth() + 1).padStart(2, '0'); // Months are zero-indexed
+        var day = String(date.getDate()).padStart(2, '0');
+        
+        return `${year}-${month}-${day}`;
+    }
+
+    // function to change the Pcd, RcvDate as per CbrDate
+    function CbrGeneration(){
+        var cbr_generate = $("#cbr_date").val()
+        var cbr_generate_object = new Date(Date.parse(cbr_generate));
+
+        var cbr_formatted = formatDateToISO(cbr_generate_object);
+        console.log('cbr_formatted',cbr_formatted)
+
+        var rcvDateObject = new Date(cbr_generate_object);
+        rcvDateObject.setDate(rcvDateObject.getDate() - 2);
+
+        var rcvFormattedDate = formatDateToISO(rcvDateObject);
+        var pcdDate = cbr_formatted
+        var fodDate = cbr_formatted
+
+        $("#fod_date").attr('min',fodDate)
+        $("#pcd_date").attr('min',pcdDate)
+        $('#rcv_date').attr('min',rcvFormattedDate)
+    }
+
+    // function for the UI Response for Image Size and Extension
+    function garmentPicValidation(){
+        var fileInput = $('#garment_pickup')[0]
+        var file = fileInput.files[0];
+        var allowedExtension = /(\.jpg|\.jpeg)$/i;
+        var maxSizeMB = 2
+        var maxSizeBytes = maxSizeMB*1024*1024;
+
+        if (file){
+            var filePath = file.name;
+            var fileSize = file.size;
+
+            var fileExtension = filePath.split('.').pop().toLowerCase();
+
+            if (allowedExtension.test('.' + fileExtension) && fileSize <= maxSizeBytes) {
+                $('#garment_pickup').addClass('input-success').removeClass('input-error'); // Reset to default border
+
+            } else {
+                    if(fileSize > maxSizeBytes && !allowedExtension.test('.' + fileExtension)){
+                        alert(`The Image Size [ ${Math.round(fileSize / 1024 / 1024)} MB ] Exceeds the Allowed Limit of ${maxSizeMB} MB and The Image With Uploaded Extension [ ${fileExtension} ] is Not Allowed`);
+                    }
+                    else if(!allowedExtension.test('.' + fileExtension)){
+                        alert(`Invalid file type: "${fileExtension}". Please upload an image with one of the following extensions: .jpg, .jpeg.`);
+                    }else if(fileSize > maxSizeBytes){
+                        alert(`The Image Size [ ${Math.round(fileSize / 1024 / 1024)} MB ] Exceeds the Allowed Limit of ${maxSizeMB} MB`)
+                    }
+
+                    $('#garment_pickup').removeClass('input-success').addClass('input-error') // Set red border for invalid file
+                    fileInput.value = ''; // Set file input value to empty string
+                    $('#garment_pickup').val(''); // jQuery alternative
+            }
+        }
+    }
+    
+    // function for the UI Response for Image Size and Extension
+    function confirmValidation() {
+        var fileInput = $('#confirm_mail')[0];       // Get the file input element
+        var file = fileInput.files[0];              // Get the first file from the file input
+        var allowedExtension = /(\.jpg|\.jpeg)$/i; // Define allowed extensions here
+        var maxSizeMB = 2
+        var maxSizeBytes = maxSizeMB*1024*1024;
+
+        if (file) {
+            var filePath = file.name;
+            var fileSize = file.size;
+            
+            // Extract the file extension
+            var fileExtension = filePath.split('.').pop().toLowerCase(); // Extract file extension
+                        
+            // Check if the file extension matches the allowed extensions
+            if (allowedExtension.test('.' + fileExtension) && fileSize <= maxSizeBytes) {
+                $('#confirm_mail').addClass('input-success').removeClass('input-error'); // Reset to default border
+
+            } else {
+                if(fileSize > maxSizeBytes && !allowedExtension.test('.' + fileExtension)){
+                    alert(`The Image Size [ ${Math.round(fileSize / 1024 / 1024)} MB ] Exceeds the Allowed Limit of ${maxSizeMB} MB and The Image With Uploaded Extension [ ${fileExtension} ] is Not Allowed`);
+                }
+                else if(!allowedExtension.test('.' + fileExtension)){
+                    alert(`Invalid file type: "${fileExtension}". Please upload an image with one of the following extensions: .jpg, .jpeg.`);
+                }else if(fileSize > maxSizeBytes){
+                    alert(`The Image Size [ ${Math.round(fileSize / 1024 / 1024)} MB ] Exceeds the Allowed Limit of ${maxSizeMB} MB`)
+                }
+
+                $('#confirm_mail').removeClass('input-success').addClass('input-error') // Set red border for invalid file
+                fileInput.value = ''; // Set file input value to empty string
+                $('#confirm_mail').val(''); // jQuery alternative
+            }
+        }
+    }
+
+    $(document).ready(function(){
+
+        const CurrentDate = new Date().toISOString().split('T')[0];
+        if(!$("#cbr_code").val()){
+            
+            $("#cbr_date").val(CurrentDate)
+            $("#pcd_date").attr('min',CurrentDate)
+            $("#fod_date").attr('min',CurrentDate)
+            $(".ex_factory_date").attr('min',CurrentDate)    
+            
+            const today = new Date();
+            today.setDate(today.getDate() - 2)
+            const minDate = today.toISOString().split('T')[0];
+            $("#rcv_date").attr('min',minDate).attr('max',CurrentDate)
+        }
+        else{
+            cbr_date = $("#cbr_date").val()
+            $("#rcv_date").attr('min',cbr_date)
+        }
+
+        // Image Reupload Alert
+        $('#garment_pickup').on('click', function(event) {
+                // Check if the hidden input field has a value
+                var garmentPicPath = $('#garment_pic_path').val();
+                
+                if (garmentPicPath) {
+                    // Show alert and prevent the default action if the user clicks "Cancel"
+                    var confirmation = confirm('Uploading a new image will remove the old image permanently. Do you want to continue?');
+                    if (!confirmation || confirmation) {
+                        event.preventDefault(); // Prevent the file dialog from opening
+                    }
+                }
+        });
+
+        // Image Reupload Alert for Confirm Mail
+        $('#confirm_mail').on('click', function(event) {
+                // Check if the hidden input field has a value
+                var garmentPicPath = $('#confirm_pic_path').val();
+                
+                if (garmentPicPath) {
+                    // Show alert and prevent the default action if the user clicks "Cancel"
+                    var confirmation = confirm('Uploading a new image will remove the old image permanently. Do you want to continue?');
+                    if (!confirmation || confirmation) {
+                        event.preventDefault(); // Prevent the file dialog from opening
+                    }
+                }
+        });
+
+        //  form save.....
+        $('#form-save-btn').on('click',function(){
+            is_valid = formValidation()
+            if (!is_valid){
+                return false
+            }
+            $('input[type="submit"]').trigger('click')
+        })
+    })
+
+    // function to add the row in the Grid
+    function addRow() {
+        var allFilled = true;
+        
+        // Check if all inputs in the last row are filled
+        $("#example tbody tr:last").find('input').each(function() {
+            if ($.trim($(this).val()) === '') {
+                allFilled = false;
+                return false; // Break the loop
+            }
+        });
+
+        if (!allFilled) {
+            alert('Please fill all input fields in the current row.');
+        } else {
+            var $tableBody = $('#example tbody');
+            var $newRow = $tableBody.find('tr:first').clone();
+            $newRow.find('input').val(''); // Clear the values in the cloned row
+
+            // Update the serial number
+            var lastSrNo = parseInt($tableBody.find('tr:last td:first').text());
+            $newRow.find('td:first').text(lastSrNo + 1);
+
+            // Increment the second column's value
+            // var last_hit = parseInt($tableBody.find('tr:last td:nth-child(2)').val());
+            var last_hit = parseInt($tableBody.find('tr:last td:nth-child(2) input').val());
+            console.log(last_hit)
+            $newRow.find('td:nth-child(2) input').val(last_hit + 1);
+
+            
+            // Increment the counter
+            var counter = parseInt($('#counter').val() || 0) + 1;
+            $('#counter').val(counter); // Update the counter value
+
+            // Update the name and id attributes of each input in the new row
+            $newRow.find('input').each(function() {
+                var nameAttr = $(this).attr('name');
+                var newNameAttr = nameAttr.replace(/\[\d+\]/, '[' + counter + ']');
+                $(this).attr('name', newNameAttr);
+
+                var idAttr = $(this).attr('id');
+                var newIdAttr = idAttr.replace(/\[\d+\]/, '[' + counter + ']');
+                $(this).attr('id', newIdAttr);
+            });
+
+            // Append the new row to the table
+            $newRow.appendTo($tableBody);
+        }
+    }
+
+    // function to add the row in the Grid
+    function removeRow($this) {
+        var row = $($this).closest('tr');
+        var allEmpty = true;
+        
+        // Ensure the row to be removed is not the first row
+        if (row.prev().length === 0) {
+            alert("The first row cannot be removed.");
+            return;
+        }
+
+        // Check if the last row's inputs are empty
+        $("#example tbody tr:last").find('input').each(function() {
+            if ($.trim($(this).val()) !== '') {
+                allEmpty = false;
+                return false; // Break the loop
+            }
+        });
+
+        if (!allEmpty) {
+            // If not all fields in the last row are empty, show an alert
+            alert("Cannot be removed because the last row contains data.");
+        } else {
+            // Remove the row if all inputs are empty
+            row.remove();
+            var counter = parseInt($('#counter').val() || 0) - 1;
+            $('#counter').val(counter); // Update the counter value
+        }
+    }
+
+    // To check that grid should contains the value 
+    function formValidation(){
+        var is_valid = true
+        
+        $('tbody tr').each(function(){
+            if (!$(this).find('.hit').val() || !$(this).find('.ex_factory_date').val() || !$(this).find('.qty').val()){
+                is_valid = false
+                alert('Kindly fill data properly.')
+                return false
+            }
+        })
+        return is_valid
+    }
+
+    // Updation of the CBR using the function 
+    function getData(){
+        $.ajax({
+            url : '',
+            data : { 
+                'call' : 'get_data',
+                'cbr_code' : $('#cbr_code').val()
+            },success: function(response){
+
+                // Construct the image URLs
+                var garmentPicPath = response.hdr_data[0].garment_pic;
+                var confimPath = response.hdr_data[0].confirm_mail;
+
+                // Extract the part of the path after 'uploaded_images/'
+                var garmentpathStart = 'uploaded_images/';
+                var displaygarmentPath = garmentPicPath.includes(garmentpathStart) ? 
+                                  garmentPicPath.split(garmentpathStart)[1] : garmentPicPath;
+
+                // Extract the part of the path after 'confirm_mail/'
+                var confimpathStart = 'confirm_mail/';
+                var displayconfirmPath = confimPath.includes(confimpathStart) ? 
+                                    confimPath.split(confimpathStart)[1] : confimPath;
+
+                // Log URLs to verify they are correct              
+                var hdr_data = response.hdr_data[0]
+            
+                //========================= [Hdr data] =========================
+                var minDate = new Date(hdr_data['cbr_date'])
+                minDate.setDate(minDate.getDate() - 2)
+                minDate = minDate.toISOString().split('T')[0];
+
+                $('#cbr_date').val(hdr_data['cbr_date'])
+                $('#style_no').val(hdr_data['style_no'])
+                $('#order_no').val(hdr_data['order_no'])
+                $('#rcv_date').val(hdr_data['order_rcv_date']).attr('min', minDate)
+                $('#pcd_date').val(hdr_data['pcd_date']).attr('min',hdr_data['cbr_date'])
+                $('#shell_width').val(hdr_data['shell_fab_width'])
+                $('#shell_average').val(hdr_data['shell_fab_avg'])
+                $('#lining_width').val(hdr_data['lining_fab_width'])
+                $('#lining_average').val(hdr_data['lining_fab_avg'])
+                $('#order_group').val(hdr_data['order_group'])
+                $('#garment_path').text(displaygarmentPath)
+                $("#confirm_path").text(displayconfirmPath)
+                $('#garment_pic_path').val(hdr_data['garment_pic'])
+                $('#confirm_pic_path').val(hdr_data['confirm_mail'])
+
+                // Logic To making File Input UnRequired in updation
+                var GarmentPicPath = $("#garment_pic_path").val()
+                var GarmentPicInput = $("#garment_pickup")
+
+                if (GarmentPicPath){
+                    GarmentPicInput.removeAttr('required')
+                }else{
+                    GarmentPicInput.attr('required', 'required');
+                }
+
+                // for comfirm_mail 
+                var ConfirmPicPath = $("#confirm_pic_path").val()
+                var ConfirmPicInput = $("#confirm_mail")
+
+                if (ConfirmPicPath){
+                    ConfirmPicInput.removeAttr('required')
+                }else{
+                    ConfirmPicInput.attr('required', 'required');
+                }
+
+                if (!response.base_rights.includes('W')){
+                    $('#order_no').attr('readonly', true)
+                }
+                
+
+                $('#buyer_code option').each(function(){
+                    if ($(this).val() == hdr_data['buyer_code']){
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                $('#merchant_head option').each(function(){
+                    if ($(this).val() == hdr_data['dgm']){
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                $('#season option').each(function(){
+                    if($(this).val() == hdr_data['season']){
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                $('#is_lining option').each(function(){
+                    if($(this).val() == hdr_data['contains_lining']){
+                        $(this).attr('selected',true)
+                    }
+                    togglelining()
+                })
+
+                $('#product_category option').each(function(){
+                    if($(this).val() == hdr_data['product_category']){
+                        $(this).attr('selected',true)
+                    }
+                })
+                
+                var shell_fab_type = (hdr_data['shell_fab_type']).split(",") // we convert string to array 
+
+                $('#shell_fab_type option').each(function(){
+                    if (shell_fab_type.includes($(this).val())){ // for using 'in' in javascript we use include
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                var shell_fab_qlty = (hdr_data['shell_fab_qlty']).split(",") // we convert string to array 
+                $('#shell_fab_qlty option').each(function(){
+                    if (shell_fab_qlty.includes($(this).val())){ // for using 'in' in javascript we use include
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                var shell_sustainable = (hdr_data['shell_sustainable_fab']).split(",") // we convert string to array 
+                $('#shell_sustainable option').each(function(){
+                    if (shell_sustainable.includes($(this).val())){ // for using 'in' in javascript we use include
+                        $(this).attr('selected',true)
+                    }
+                })
+                var lining_fab_qlty = (hdr_data['lining_fab_qlty']).split(",") // we convert string to array 
+                $('#lining_fab_qlty option').each(function(){
+                    if (lining_fab_qlty.includes($(this).val())){ // for using 'in' in javascript we use include
+                        $(this).attr('selected',true)
+                    }
+                })
+                var lining_sustainability = (hdr_data['lining_sustainable_fab']).split(",") // we convert string to array 
+                $('#lining_sustainability option').each(function(){
+                    if (lining_sustainability.includes($(this).val())){ // for using 'in' in javascript we use include
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                var process_type = (hdr_data['process_type']).split(",")
+                $('#process_type option').each(function(){
+                    if(process_type.includes($(this).val())){
+                        $(this).attr('selected',true)
+                    }
+                })
+
+                //========================= [Hdr data] =========================
+                var tr_row = ''
+                for (let i = 0; i < response.dtl_data.length; i++){
+                    var row = response.dtl_data[i]
+                    tr_row += `<tr class="bg-gray-100">
+                                <td>${i+1}<input type="number" class = 'hidden' value="${row['id']}" name="dtid[${i}]" /></td>  
+                                <td><input type="text" placeholder="Type here" class="input input-bordered input-xs w-full hit" value="${row['hit']}" name="hit[${i}]" id="hit[${i}]"/></td>
+                                <td><input type="date" placeholder="Type here" class="input input-bordered input-xs w-full ex_factory_date" value="${row['ex_factory_date']}" name="ex_factory_date[${i}]" id="ex_factory_date[${i}]"/></td>
+                                <td><input type="number" placeholder="Type here" class="input input-bordered input-xs w-full qty" value="${row['qty']}" name="hit_quantity[${i}]" id="hit_quantity[${i}]"/></td>
+                                <td>
+                                    <label class="btn btn-xs btn-info bg-blue-500 text-white px-4 py-1 rounded-md" onclick="addRow()">+</label>
+                                    <label class="btn btn-xs bg-red-500 text-white px-4 py-1 rounded" onclick="removeRow(this)">-</label>
+                                </td>
+                            </tr>`
+                    $('#counter').val(i)
+                }
+                $('tbody').html(tr_row)
+
+
+                $('.select-2').select2()
+                $('.select2-search__field').prop('readonly', true);
+            },error(){
+                alert('Unable to get Data.')
+            }
+        })
+    }
+
+    // ========================= [ To Disable/Enable Lining Dropdowns ] ===========================
+    function togglelining() {
+        const Lining = $('#is_lining').val();
+
+        if (Lining === '1') {
+            $('#lining_fab_qlty').prop('disabled', false);
+            $('#lining_sustainability').prop('disabled', false);
+            $('#lining_width').prop('readonly', false); 
+            $('#lining_average').prop('readonly', false); 
+        } else if (Lining === '0') {
+            $('#lining_fab_qlty').prop('disabled', true).val(null).trigger('change');
+            $('#lining_sustainability').prop('disabled', true).val(null).trigger('change')
+            $('#lining_width').prop('readonly', true).val('').addClass('bg-gray-100');
+            $('#lining_average').prop('readonly', true).val('').addClass('bg-gray-100');
+        }
+    }
+
+    // ======================== [ For consistent Averages Inputs ] ================
+    var ShellAverage = $('#shell_average');
+    var LiningAverage = $('#lining_average');
+
+    ShellAverage.on('blur', function() {
+        let value = parseFloat(ShellAverage.val()); // Use .val() to get the value
+        if (!isNaN(value)) {
+            ShellAverage.val(value.toFixed(2)); // Use .val() to set the value
+        }
+    });
+
+    LiningAverage.on('blur',function(){
+        let value = parseFloat(LiningAverage.val());
+        if(!isNaN(value)){
+            LiningAverage.val(value.toFixed(2));
+        }
+    })
+</script>
+{% endblock extraJs %}

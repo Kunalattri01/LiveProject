@@ -1,0 +1,301 @@
+{% extends './base/base-form-table.html' %}
+{% load custom_filters %}
+{% block Title %} TNA | Trims TNA PVA {% endblock Title %}
+{% block pageName %} Trims TNA PVA {% endblock pageName %}
+
+{% block titleRight %} 
+
+<style>
+    /* Set a fixed width for the Select2 container */
+    .select2-container--default {
+        width: 16rem; 
+    }
+
+    /* Ensure the Select2 selection box has a fixed width */
+    .select2-container--default .select2-selection--single {
+        width: 100%; 
+        max-width: 16rem; 
+        height: 24px;
+        /* padding: 0.25rem; */
+        display: flex; 
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Fix the width of the dropdown */
+    .select2-container--default .select2-dropdown {
+        width: 100%; 
+        min-width: 13rem; 
+        max-width: 12rem; 
+        z-index: 70;
+    }
+
+    /* Handle overflow for long selected options */
+    .select2-container--default .select2-selection__rendered {
+        overflow: hidden; /* Hide overflow content */
+        text-overflow: ellipsis; /* Show ellipsis for long text */
+        white-space: nowrap; /* Prevent wrapping of selected text */
+        width: 12rem; /* Prevent the dropdown from expanding */
+    }
+    .dataTables_wrapper table.dataTable tbody td {
+        padding: 14px; /* Adjust the padding value as needed */
+    }
+
+    th{
+        font-weight: 500 !important;
+    }
+
+    td{
+        font-family: 'Courier New', Courier, monospace !important;
+        font-weight: 700 !important;
+        padding: 2px 10px !important;
+    }
+
+    .icon-disable{
+        cursor: not-allowed;
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    #example_length select {
+        outline: 1px solid gray; /* Add a gray outline */
+        border-radius: 4px; /* Rounded corners */
+        transition: outline-color 0.3s ease; /* Smooth transition for focus state */
+    }
+
+    #example_length select:focus {
+        outline-color: 2px solid gray; /* Change the outline color on focus */
+    }
+
+    .dataTables_empty{
+        padding: 8px !important;
+    }
+
+    input[type="search"]{
+        outline : 2px solid rgb(193, 193, 193);
+    }
+
+    input[type="search"]:focus{
+        outline : 2px solid black;
+    }
+
+</style>
+
+<div class="flex flex-wrap leading-3 space-x-2">
+    <input type="text" class="hidden" name="cmt_right" id="cmt_right" value="{{ rights }}">
+    <div class="p-1 sm:w-auto w-full">
+        <label for="from_date">Order Dt From :</label>
+        <input type="date" name="from_date" id="from_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.from_date %}{{ request.GET.from_date }}{% else %}{{ from_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    <div class="p-1 sm:w-auto w-full">
+        <label for="to_date">Order Dt To :</label>
+        <input type="date" name="to_date" id="to_date" class="input input-xs input-bordered" 
+            value="{% if request.GET.to_date %}{{ request.GET.to_date }}{% else %}{{ to_date|date:'Y-m-d' }}{% endif %}" required>
+    </div>
+    <div class="flex items-center space-x-2 w-64">
+        <label for="buyer" class="text-md">Buyer:</label>
+        <select name="buyer" id="buyer" class="select-2 w-full border rounded text-xs sm:text-sm input-xs">
+            <option value="">Select an option</option>
+            {% for row in dropdown_buyers %}
+            <option value="{{ row.app_buyer_code }}" {% if request.GET.buyer == row.app_buyer_code %} selected {% endif %}>
+            {{ row.buyer_name }} [{{ row.app_buyer_code }}]
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="p-1">
+        <label class="btn btn-xs btn-info text-white sm:px-8 px-4 py-1" id="go-btn">Show</label>
+    </div>
+</div>
+
+{% endblock titleRight %}
+
+
+
+{% block thead %}
+<tr>
+    <th>S NO</th>
+    <th>ACTION</th>
+    <th>BUYER</th>
+    <th>STYLE</th>
+    <th>ORDER</th>
+    <th>ORDER RCV DATE</th>
+    <th>DELIVERY DATE</th>
+    <th>ITEM GROUP</th>
+    <th>ITEM CODE</th>
+    <th>PLAN START DATE</th>
+    <th>PLAN END DATE</th>
+    <th>REQ QTY</th>
+    <th>PLAN QTY</th>
+    <th>RCV QTY</th>
+    <th>BAL_QTY</th>
+    <th>BAL_PERC</th>
+    <th>AUTHENTICATE</th>
+    <th>PO NO</th>
+    <th>PO DATE</th>
+
+</tr>
+
+<tr>
+    {% for row in search_indices %}
+        <th>
+            <input type="text" placeholder="Search" class="block w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs shadow-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-500 focus:border-gray-500" />
+        </th>
+    {% endfor %}
+</tr>
+{% endblock thead %}
+
+
+{% block tbody %}
+    {% for row in report_data %}
+        <tr {% if row.Tna_Id %} style="background-color: rgb(185, 248, 185);" {% else %} 
+                style="background-color: #f8f88a;" {% endif %}>
+            <td>{{ forloop.counter }}</td>
+            <td>
+                {% if not row.Tna_Id %}
+                    <a href="/tna/trims_tna/?buyer={{ row.BUYER_CODE }}&style={{row.STYLE_NO}}&Order={{row.ORDER_NO}}&item_group={{row.ITEM_GROUP}}" target="_blank" class="inline-flex items-center px-3 py-0.5 text-sm font-semibold text-blue-900 bg-sky-100 rounded hover:bg-sky-200 transition duration-150 ease-in-out shadow-sm border border-gray-300" title="Add new embroidered fabric TNA">
+                        ➕ Add
+                    </a>
+                {% endif %}
+            </td>
+            <td>{{ row.BUYER_NAME }}</td>
+            <td style="background-color: lightcyan; align-items: center;">
+                <a href="#" onclick="openInNewWindow('/master/trims_print/?buyer={{ row.BUYER_CODE }}&style={{row.STYLE_NO}}&Order={{row.ORDER_NO}}&is_process=T'); return false;">
+                    <span class="underline">{{ row.STYLE_NO }}</span>
+                </a>
+            </td>
+            <td>{{ row.ORDER_NO }}</td>
+            <td>{{ row.ORDER_DATE|date:'d-M-y' }}</td>
+            <td>{{ row.DELIVERY_DATE|date:'d-M-y' }}</td>
+            <td>{{ row.ITEM_GROUP }}</td>
+            <td>{{ row.ITEM_CODE }}</td>
+            <td>{{ row.PLAN_START_DATE|date:'d-M-y' }}</td>
+            <td>{{ row.PLAN_END_DATE|date:'d-M-y' }}</td>
+            <td>{{ row.REQ_QTY|format_number }}</td>
+            <td>{{ row.PLAN_QTY|format_number }}</td>
+            <td>{{ row.RCV_QTY|format_number }}</td>
+            <td>{{ row.BAL_QTY|format_number }}</td>
+            <td>{{ row.BAL_PERC|format_number }} % </td>
+            <td {% if row.AUTHENTICATE == 'N' %} style="background-color: rgb(248, 185, 185); font-weight: 600;" {% elif row.AUTHENTICATE == 'Y' %} style="background-color: rgb(185, 248, 196); font-weight: 600;" {% endif %}>{{ row.AUTHENTICATE }}</td>
+            <td>{{ row.PO_NO|default:'' }}</td>
+            <td>{{ row.PO_DATE|date:'d-M-y' }}</td>
+        </tr>
+    {% endfor %}
+
+    <tfoot class="bg-gray-200">
+        <tr class="text-right text-sm">
+            <td class="font-bold bg-gray-200">Current Rows Total</td>
+            <td colspan="10"></td>
+            <td id="REQ_QTY" class="font-bold bg-gray-200 text-red-600">0</td>
+            <td id="PLAN_QTY" class="font-bold bg-gray-200 text-blue-600">0</td>
+            <td id="RCV_QTY" class="font-bold bg-gray-200 text-green-600">0</td>
+            <td id="BAL_QTY" class="font-bold bg-gray-200 text-gray-600">0</td>
+            <td colspan="4"></td>
+        </tr>
+    </tfoot>
+
+{% endblock tbody %}
+
+{% block extraJs %}
+<script>
+
+    // Datatable Initialization with Few Special Codns
+    $(document).ready(function () {
+        
+        var hasData = $('#example tbody tr').length > 0; // Check if table has data
+        let isLargeScreen = window.innerWidth >= 1500;
+
+        // Initialize DataTable with FixedColumns and Buttons
+        var table = $('#example').DataTable({
+            ordering: true, // Enables sorting for all columns
+            scrollX: true, // Enables horizontal scrolling
+            scrollY: hasData ? "400px" : "", // Conditionally set scrollY if there is data
+            // dom: '<"top"lB>rt<"bottom"ip>',
+            dom: '<"top flex justify-between items-center p-2"<"left-section"l><"right-section flex gap-2"B>>rt<"bottom"ip>',
+            buttons: [
+                {
+                    extend: 'excel',
+                    text: 'Excel',
+                    footer: true,  // Includes <tfoot> totals
+                    autoFilter: false, // Optional: Enables filter in Excel
+                    exportOptions: {
+                        columns: ':visible', // Export only visible columns
+                        modifier: {
+                            page: 'all' // Export all data, not just current page
+                        },
+                        format: {
+                            header: function (data, columnIdx) {
+                                // Get only the first header row's cell text (ignores search inputs)
+                                return $('#example thead tr:eq(0) th').eq(columnIdx).text().trim();
+                            }
+                        }
+                    }
+                }
+            ],
+            "lengthMenu": [[15, 25, 50, -1], [15, 25, 50, "All"]],
+            footerCallback: function(row, data, start, end, display) {
+                var api = this.api();
+
+                function safeParseFloat(val) {
+                    if (typeof val === 'string') {
+                        val = val.replace(/,/g, '');
+                    }
+                    return parseFloat(val) || 0;
+                }
+
+                var filteredREQ_QTY = 0;
+                var filteredPLAN_QTY = 0;
+                var filteredRCV_QTY = 0;
+                var filteredBAL_QTY = 0;
+                
+                // Accumulate totals over filtered rows
+                api.rows({ page: 'current' }).every(function() {
+                    var rowData = this.data();
+                    filteredREQ_QTY += safeParseFloat(rowData[11]);
+                    filteredPLAN_QTY += safeParseFloat(rowData[12]);
+                    filteredRCV_QTY += safeParseFloat(rowData[13]);
+                    filteredBAL_QTY += safeParseFloat(rowData[14]);
+                });
+
+                // Update footer totals once after accumulation
+                $('#REQ_QTY').html(filteredREQ_QTY.toLocaleString('en-IN'));
+                $('#PLAN_QTY').html(filteredPLAN_QTY.toLocaleString('en-IN'));
+                $('#RCV_QTY').html(filteredRCV_QTY.toLocaleString('en-IN'));
+                $('#BAL_QTY').html(filteredBAL_QTY.toLocaleString('en-IN'));
+
+
+                var filteredRows = api.rows({ filter: 'applied' }).count();
+                if (filteredRows > 0) {
+                    $('tfoot').show();  // Show the footer if there are filtered rows
+                } else {
+                    $('tfoot').hide();  // Hide the footer if no rows are visible
+                }
+            },
+            initComplete: function () {
+                // Apply the search for each column
+                this.api().columns().every(function () {
+                    var that = this;
+
+                    // Select the search input in the second header row
+                    $('input', this.header()).on('keyup change clear', function () {
+                        if (that.search() !== this.value) {
+                            that.search(this.value).draw();
+                        }
+                    });
+                });
+            }
+        });
+
+        $('#go-btn').click(function () {
+            window.location = ""+"?from_date="+$('#from_date').val()+'&to_date='+$('#to_date').val()+'&buyer='+$('#buyer').val()
+        });
+    });
+
+    // Open The Plan Vs Actual Window
+    function openInNewWindow(url) {
+        window.open(url, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes');
+    }
+
+</script>
+{% endblock extraJs %}
